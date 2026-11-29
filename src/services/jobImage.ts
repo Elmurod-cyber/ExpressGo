@@ -1,5 +1,4 @@
 import { Image } from "react-native";
-import * as ImageManipulator from "expo-image-manipulator";
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() ?? "";
@@ -22,6 +21,7 @@ function bytesOf(base64: string): Uint8Array {
 /** Qurilish rasmini siqib, ochiq `job-images` chelakka yuklaydi. Bazaga faqat https manzil yoziladi. */
 export async function uploadJobImage(localUri: string): Promise<string> {
   if (!url || !key) throw new Error("Rasm saqlanmadi. Supabase sozlanmagan.");
+  const ImageManipulator = await import("expo-image-manipulator");
   const size = await sizeOf(localUri).catch(() => null);
   const actions = size && size.width > 1024 ? [{ resize: { width: 1024 } }] : [];
   const image = await ImageManipulator.manipulateAsync(localUri, actions, {
