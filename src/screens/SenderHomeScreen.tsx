@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useActivePoll } from "../hooks/useActivePoll";
 import { Alert, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -113,13 +114,9 @@ function useSenderOrders(userId?: string) {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    if (!userId) return;
-    const id = setInterval(() => {
-      void api.listSenderOrders(userId).then(setOrders).catch(() => undefined);
-    }, 2000);
-    return () => clearInterval(id);
-  }, [userId]);
+  useActivePoll(() => {
+    void api.listSenderOrders(userId ?? "").then(setOrders).catch(() => undefined);
+  }, 15000, Boolean(userId));
 
   return { orders, error, setError, load };
 }

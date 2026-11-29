@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { OrderStatus, Role } from "../types";
-import type { AddressUse, DeliveryOrder, DeliveryRepository, DeliveryUser, LoginChallenge, OtpRow, SessionRow } from "./deliveryRepo";
+import type { OrderStatus, Role, VehicleKind } from "../types";
+import { asVehicle } from "./rules";
+import type { AddressUse, DeliveryOrder, DeliveryRepository, DeliveryUser, LiveFeedOrder, LoginChallenge, OtpRow, SessionRow } from "./deliveryRepo";
 import { markDeliveryDatabaseReady, setDeliveryDatabaseReason, useDeliveryRepository } from "./deliveryService";
 
 type Queryable = {
@@ -197,6 +198,49 @@ class PgDeliveryRepository implements DeliveryRepository {
 
   async listOrders(): Promise<DeliveryOrder[]> {
     const result = await this.db().query("select body from public.eg_delivery_orders order by (body->>'postedAt')::bigint desc");
+    return result.rows.map((row) => asOrder(row.body));
+  }
+
+  async listLiveOrders(limit: number): Promise<LiveFeedOrder[]> {
+    const result = await this.db().query(
+      `select id, status,
+              coalesce(body->>'pickup', '') as pickup,
+              coalesce(body->>'dropoff', '') as dropoff,
+              coalesce(body->>'item', '') as item,
+              coalesce(body->>'vehicle', '') as vehicle,
+              coalesce((body->>'deliveryFee')::double precision, 0) as delivery_fee,
+              coalesce((body->>'readyAt')::bigint, (body->>'postedAt')::bigint, 0) as ready_at,
+              coalesce((body->>'postedAt')::bigint, 0) as posted_at,
+              (body->>'pickupLat')::double precision as pickup_lat,
+              (body->>'pickupLng')::double precision as pickup_lng
+       from public.eg_delivery_orders
+       where status in ('posted', 'accepted', 'picked_up')
+       order by coalesce((body->>'postedAt')::bigint, 0) desc
+       limit $1`,
+      [limit],
+    );
+    return result.rows.map((row) => ({
+      id: String(row.id),
+      status: row.status === "accepted" || row.status === "picked_up" ? row.status : "posted",
+      pickup: String(row.pickup ?? ""),
+      dropoff: String(row.dropoff ?? ""),
+      item: String(row.item ?? ""),
+      vehicle: asVehicle(String(row.vehicle ?? "") as VehicleKind),
+      deliveryFee: Number(row.delivery_fee) || 0,
+      readyAt: Number(row.ready_at) || 0,
+      postedAt: Number(row.posted_at) || 0,
+      pickupLat: row.pickup_lat == null ? null : Number(row.pickup_lat),
+      pickupLng: row.pickup_lng == null ? null : Number(row.pickup_lng),
+    }));
+  }
+
+  async listOrdersForSender(senderId: string): Promise<DeliveryOrder[]> {
+    const result = await this.db().query(
+      `select body from public.eg_delivery_orders
+       where sender_id = $1
+       order by coalesce((body->>'postedAt')::bigint, 0) desc`,
+      [senderId],
+    );
     return result.rows.map((row) => asOrder(row.body));
   }
 

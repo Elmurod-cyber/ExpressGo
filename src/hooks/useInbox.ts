@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
+import { useActivePoll } from "./useActivePoll";
 import { api } from "../services/api";
 import type { InboxBundle } from "../types";
 import { useSession } from "../context/Session";
@@ -41,11 +42,7 @@ export function useInbox(userId?: string | null, quiet = false) {
     void reload();
   }, [reload]);
 
-  useEffect(() => {
-    if (!userId) return;
-    const id = setInterval(() => void reload(), 2000);
-    return () => clearInterval(id);
-  }, [userId, reload]);
+  useActivePoll(() => void reload(), 15000, Boolean(userId));
 
   async function markRead(noteId?: string | null) {
     if (!userId) return;

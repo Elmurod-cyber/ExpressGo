@@ -38,7 +38,7 @@ function asJob(row: Record<string, unknown>): StoredConstructionJob {
     address: text(row.address),
     text: text(row.description),
     photo: images[0] ?? null,
-    photos: images.filter((item) => item.startsWith("data:image/")).slice(0, 4),
+    photos: images.filter((item) => item.startsWith("data:image/") || /^https?:\/\//i.test(item)).slice(0, 4),
     price: price != null && Number.isFinite(price) ? price : null,
     payKind: pay === "deal" || pay === "fixed" ? pay : "",
     term: term === "day" || term === "temp" || term === "steady" ? term : "",

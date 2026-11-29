@@ -1023,11 +1023,9 @@ function optionalPhoto(uri: string | null | undefined): string | null {
 
 function jobPhotos(list: string[] | null | undefined, single: string | null | undefined): string[] {
   const raw = Array.isArray(list) && list.length > 0 ? list : single ? [single] : [];
-  const photos = raw.map((item) => String(item).trim()).filter((item) => item.startsWith("data:image/"));
+  const photos = raw.map((item) => String(item).trim()).filter((item) => /^https?:\/\//i.test(item));
+  if (raw.some((item) => String(item).trim().startsWith("data:image/"))) fail("Rasmni avval yuklang.");
   if (photos.length > 4) fail("4 tadan ko'p rasm bo'lmaydi.");
-  for (const shot of photos) {
-    if (shot.length > 400_000) fail("Rasm juda katta. Boshqa rasm tanlang.");
-  }
   return photos;
 }
 

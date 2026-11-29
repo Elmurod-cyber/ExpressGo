@@ -12,6 +12,7 @@ import { formatMoney } from "../services/money";
 import { useNight } from "../services/theme";
 import { formatUzPhone } from "../services/phoneMask";
 import { useSession, useT } from "../context/Session";
+import { useActivePoll } from "../hooks/useActivePoll";
 import { RegisterScreen } from "../screens/RegisterScreen";
 import type { FoodTicket, KitchenDesk } from "../types";
 
@@ -211,12 +212,10 @@ function PlaceMenu({
       }).catch(() => undefined);
     };
     tick();
-    const id = setInterval(tick, 2000);
-    return () => {
-      stop = true;
-      clearInterval(id);
-    };
   }, [place.id]);
+  useActivePoll(() => {
+    void api.foodPlaceOpen(place.id).then(setAccepting).catch(() => undefined);
+  }, 15000);
 
   useEffect(() => {
     if (!tracked) return;
@@ -226,12 +225,17 @@ function PlaceMenu({
         if (!stop && row) setTracked(row);
       }).catch(() => undefined);
     };
-    const id = setInterval(tick, 2000);
+    tick();
     return () => {
       stop = true;
-      clearInterval(id);
     };
   }, [tracked?.id]);
+  useActivePoll(() => {
+    if (!tracked) return;
+    void api.getFoodTicket(tracked.id).then((row) => {
+      if (row) setTracked(row);
+    }).catch(() => undefined);
+  }, 15000, Boolean(tracked));
 
   useEffect(() => {
     if (!open) return;
@@ -690,11 +694,8 @@ export function KitchenPanel({ userId, onSent }: { userId: string; onSent: () =>
 
   useEffect(() => {
     void load();
-    const id = setInterval(() => {
-      void load();
-    }, 2000);
-    return () => clearInterval(id);
   }, [load]);
+  useActivePoll(() => void load(), 15000);
 
   async function act(ticketId: string, work: () => Promise<unknown>, sentCourier = false) {
     setBusy(ticketId);

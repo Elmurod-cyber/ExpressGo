@@ -157,7 +157,7 @@ test("ish e'loniga 4 tagacha ixtiyoriy rasm qo'shiladi", async () => {
   const code = readDevOtp(phone);
   if (!code) throw new Error("Kod saqlanmadi.");
   const pass = await verifyGuestCode("employer", phone, code, "Sardor");
-  const shot = "data:image/jpeg;base64,abc";
+  const shot = "https://example.com/job-images/paint.jpg";
   const card = await postBuilder({
     kind: "job",
     name: "Sardor",
@@ -195,6 +195,24 @@ test("ish e'loniga 4 tagacha ixtiyoriy rasm qo'shiladi", async () => {
       photos: [shot, shot, shot, shot, shot],
     }),
     /4 tadan/,
+  );
+  await assert.rejects(
+    postBuilder({
+      kind: "job",
+      name: "Sardor",
+      phone,
+      guestToken: pass.token,
+      trade: "paint",
+      region: "Andijon",
+      area: "Shahrixon",
+      address: "Bog ko'cha 8",
+      text: "Bo'yoqchi kerak, 2 kunlik ish.",
+      payKind: "deal",
+      term: "day",
+      workers: 1,
+      photos: ["data:image/jpeg;base64,abc"],
+    }),
+    /yuklang/,
   );
 });
 

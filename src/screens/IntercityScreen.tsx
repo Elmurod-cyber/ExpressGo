@@ -14,6 +14,7 @@ import { nearestPlace, placeByName, placeGroups } from "../server/places";
 import { findPlace } from "../services/geo";
 import { RegisterScreen } from "./RegisterScreen";
 import type { TripCard } from "../types";
+import { useActivePoll } from "../hooks/useActivePoll";
 
 type Side = "pick" | "rider";
 type RiderPane = "home" | "post" | "mine";
@@ -515,9 +516,8 @@ function LiveTrips() {
 
   useEffect(() => {
     void load();
-    const timer = setInterval(() => void load(), 4000);
-    return () => clearInterval(timer);
   }, [load]);
+  useActivePoll(() => void load(), 18000);
 
   if (loading && trips.length === 0) {
     return (

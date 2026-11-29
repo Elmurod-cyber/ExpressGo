@@ -90,6 +90,21 @@ export type DeliveryOrder = {
   updatedAt: number;
 };
 
+/** Asosiy lenta uchun yengil qator. To'liq buyurtma JSONB si emas. */
+export type LiveFeedOrder = {
+  id: string;
+  status: "posted" | "accepted" | "picked_up";
+  pickup: string;
+  dropoff: string;
+  item: string;
+  vehicle: VehicleKind;
+  deliveryFee: number;
+  readyAt: number;
+  postedAt: number;
+  pickupLat: number | null;
+  pickupLng: number | null;
+};
+
 export type AddressUse = {
   key: string;
   label: string;
@@ -115,6 +130,8 @@ export type DeliveryRepository = {
   readLoginChallengeByChat(chatId: number): Promise<LoginChallenge | null>;
   readOrder(id: string): Promise<DeliveryOrder | null>;
   listOrders(): Promise<DeliveryOrder[]>;
+  listLiveOrders(limit: number): Promise<LiveFeedOrder[]>;
+  listOrdersForSender(senderId: string): Promise<DeliveryOrder[]>;
   insertOrder(order: DeliveryOrder): Promise<void>;
   claimPosted(id: string, courierId: string, at: number): Promise<DeliveryOrder | null>;
   saveOrderIf(expectedStatus: OrderStatus, order: DeliveryOrder): Promise<DeliveryOrder | null>;
@@ -252,6 +269,34 @@ export function createFileDeliveryRepository(file: string): DeliveryRepository {
     },
     async listOrders() {
       return gate(() => clone(data.orders));
+    },
+    async listLiveOrders(limit) {
+      return gate(() =>
+        clone(
+          data.orders
+            .filter((order) => order.status === "posted" || order.status === "accepted" || order.status === "picked_up")
+            .sort((a, b) => b.postedAt - a.postedAt)
+            .slice(0, limit)
+            .map((order) => ({
+              id: order.id,
+              status: order.status === "accepted" || order.status === "picked_up" ? order.status : "posted",
+              pickup: order.pickup,
+              dropoff: order.dropoff,
+              item: order.item,
+              vehicle: order.vehicle,
+              deliveryFee: order.deliveryFee,
+              readyAt: order.readyAt,
+              postedAt: order.postedAt,
+              pickupLat: order.pickupLat,
+              pickupLng: order.pickupLng,
+            })),
+        ),
+      );
+    },
+    async listOrdersForSender(senderId) {
+      return gate(() =>
+        clone(data.orders.filter((order) => order.senderId === senderId).sort((a, b) => b.postedAt - a.postedAt)),
+      );
     },
     async insertOrder(order) {
       await gate(() => {

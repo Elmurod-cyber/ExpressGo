@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useActivePoll } from "../hooks/useActivePoll";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../services/api";
@@ -37,11 +38,7 @@ export function ChatBox({
     void load();
   }, [load]);
 
-  useEffect(() => {
-    if (!open && !expanded) return;
-    const id = setInterval(() => void load(), 2000);
-    return () => clearInterval(id);
-  }, [open, expanded, load]);
+  useActivePoll(() => void load(), 5000, open || expanded);
 
   async function send() {
     const next = text.trim();

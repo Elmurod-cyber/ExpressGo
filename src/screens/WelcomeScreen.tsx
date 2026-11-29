@@ -23,6 +23,7 @@ import { BuildScreen } from "./BuildScreen";
 import { DeliveryEntry } from "./DeliveryEntry";
 import { CityTabBar, type CityBarTab, type CityTab } from "../components/CityTabBar";
 import { useInbox } from "../hooks/useInbox";
+import { useActivePoll } from "../hooks/useActivePoll";
 import type { SenderPage } from "../components/SenderTabBar";
 
 type Gate = "sender" | "rider";
@@ -67,9 +68,8 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
 
   useEffect(() => {
     void load();
-    const timer = setInterval(() => void load(), 4000);
-    return () => clearInterval(timer);
   }, [load]);
+  useActivePoll(() => void load(), 18000, feed === "all" && gate === null);
 
   function pickFeed(next: Exclude<Feed, "all">) {
     setDetail(null);

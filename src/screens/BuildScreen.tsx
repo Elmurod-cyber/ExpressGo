@@ -12,6 +12,8 @@ import { getSessionToken } from "../services/sessionToken";
 import type { BuildProfile } from "../services/buildProfile";
 import { formatMoney } from "../services/money";
 import { formatUzPhone } from "../services/phoneMask";
+import { uploadJobImage } from "../services/jobImage";
+import { useActivePoll } from "../hooks/useActivePoll";
 import { useNight } from "../services/theme";
 import type { BuilderCard, BuilderKind, BuilderPay, BuilderTerm } from "../types";
 
@@ -159,9 +161,8 @@ function PublicAds() {
 
   useEffect(() => {
     void load();
-    const timer = setInterval(() => void load(), 4000);
-    return () => clearInterval(timer);
   }, [load]);
+  useActivePoll(() => void load(), 18000);
 
   const shown = rows.filter((card) => matchesArea(area.place, card.region, card.area));
 
@@ -377,18 +378,17 @@ function AdForm({
     }
     const picked = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
-      quality: 0.35,
-      base64: true,
+      quality: 1,
     });
-    const shot = picked.canceled ? "" : picked.assets[0]?.base64 ?? "";
-    if (!shot) return;
-    const uri = `data:image/jpeg;base64,${shot}`;
-    if (uri.length > 400_000) {
-      setError(t("build.photo_big"));
-      return;
+    const uri = picked.canceled ? "" : picked.assets[0]?.uri ?? "";
+    if (!uri) return;
+    try {
+      const stored = await uploadJobImage(uri);
+      setPhotos((prev) => (prev.length >= 4 ? prev : [...prev, stored]));
+      setError(null);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t("build.photo_big"));
     }
-    setPhotos((prev) => (prev.length >= 4 ? prev : [...prev, uri]));
-    setError(null);
   }
 
   async function submit() {

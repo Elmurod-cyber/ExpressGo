@@ -923,11 +923,8 @@ function publicPlace(text: string): string {
 }
 
 export async function liveJobs(): Promise<LiveJob[]> {
-  const orders = await repo().listOrders();
-  return orders
-    .filter((order) => order.status === "posted" || order.status === "accepted" || order.status === "picked_up")
-    .slice(0, 20)
-    .map((order) => {
+  const orders = await repo().listLiveOrders(20);
+  return orders.map((order) => {
       const area = listingArea(order.pickup, order.pickupLat, order.pickupLng);
       return {
         id: order.id,
@@ -1088,7 +1085,7 @@ export async function updateDelivery(
 
 export async function listMine(actor: Actor): Promise<SenderOrder[]> {
   if (actor.role !== "sender") fail("Bu bo'lim buyurtmachi uchun.");
-  const orders = (await repo().listOrders()).filter((order) => order.senderId === actor.id);
+  const orders = await repo().listOrdersForSender(actor.id);
   const views: SenderOrder[] = [];
   for (const order of orders) {
     views.push(senderView(order, await nameOf(order.courierId)));

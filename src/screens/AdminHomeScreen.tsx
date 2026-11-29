@@ -25,6 +25,7 @@ import { InboxPanel } from "../components/InboxPanel";
 import { ProfilePanel } from "../components/ProfilePanel";
 import { useInbox } from "../hooks/useInbox";
 import { useSession } from "../context/Session";
+import { useActivePoll } from "../hooks/useActivePoll";
 import { useNight } from "../services/theme";
 
 type AdminTab = "jobs" | "users" | "docs" | "checks" | "ads" | "sms" | "push";
@@ -149,12 +150,9 @@ export function AdminHomeScreen() {
     ]);
   }
 
-  useEffect(() => {
-    const id = setInterval(() => {
-      void api.getAdminBoard().then(setBoard);
-    }, 3000);
-    return () => clearInterval(id);
-  }, []);
+  useActivePoll(() => {
+    void api.getAdminBoard().then(setBoard);
+  }, 20000);
 
   const jobs = useMemo(() => {
     return board.jobs.filter((job) => liveStatuses.includes(job.status));
