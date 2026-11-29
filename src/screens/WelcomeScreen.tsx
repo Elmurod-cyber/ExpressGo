@@ -228,9 +228,6 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
             <Text className="text-xl font-bold text-ink" numberOfLines={1}>
               Express Go
             </Text>
-            <Text className="text-xs font-semibold text-[#FF8A00]" numberOfLines={2}>
-              {t("welcome.slogan")}
-            </Text>
           </View>
           <LanguageSwitch light={night} compact />
           <Pressable
