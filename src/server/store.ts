@@ -1,6 +1,6 @@
 import { kmBetween, type MapPoint } from "../services/distance";
 import { addressScore, latinKey } from "../services/uzbekAddress";
-import { sendLoginCode, smsTestMode, SMS_TEST_CODE } from "./sms";
+import { makeOtpCode, sendLoginCode, smsTestMode, SMS_TEST_CODE } from "./sms";
 import { sameHash, sha256 } from "./sha256";
 import { listingArea } from "./places";
 import { roadRoute, roadTrip, routeTargetKey } from "../services/route";
@@ -735,7 +735,7 @@ type GuestSession = {
 
 const guestOtps: GuestOtp[] = [];
 const guestSessions: GuestSession[] = [];
-const GUEST_OTP_MS = 5 * 60_000;
+const GUEST_OTP_MS = 3 * 60_000;
 const GUEST_TRIES = 5;
 const GUEST_SESSION_MS = 30 * 24 * 60 * 60_000;
 
@@ -747,7 +747,7 @@ type OtpRecord = {
   tries: number;
 };
 
-const OTP_MS = 5 * 60_000;
+const OTP_MS = 3 * 60_000;
 const OTP_TRIES = 5;
 
 const SMS_NOTE: Record<string, SmsKind> = {
@@ -1904,7 +1904,7 @@ function sendOtp(_phone: string, _code: string) {
 
 function issueOtp(role: Role, phone: string): OtpChallenge {
   const test = smsTestMode();
-  const code = test ? SMS_TEST_CODE : String(1000 + Math.floor(Math.random() * 9000));
+  const code = test ? SMS_TEST_CODE : makeOtpCode();
   const until = Date.now() + OTP_MS;
   const existing = otps.find((item) => item.role === role && item.phone === phone);
   if (existing) {
@@ -3907,7 +3907,7 @@ export async function requestGuestCode(kind: string, phone: string): Promise<Otp
   const key = phoneKey(phone);
   if (key.length < 9) fail("Telefon raqamini to'liq yozing.");
   const test = smsTestMode();
-  const code = test ? SMS_TEST_CODE : String(1000 + (Number.parseInt(randomHex(2), 16) % 9000));
+  const code = test ? SMS_TEST_CODE : makeOtpCode();
   const until = Date.now() + GUEST_OTP_MS;
   if (!test) await sendLoginCode(key, code);
   const hash = sha256(code);

@@ -154,18 +154,18 @@ export function RegisterScreen({ role, onBack }: RegisterScreenProps) {
               label={t("otp.code")}
               icon="call-outline"
               value={code}
-              onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 4))}
-              placeholder="0000"
+              onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, challenge.testCode?.length || 5))}
+              placeholder={(challenge.testCode?.length || 5) === 4 ? "0000" : "00000"}
               keyboardType="number-pad"
             />
             {error ? <Text className="mb-4 text-sm text-red-600">{error}</Text> : null}
             <Pressable
               onPress={() => void confirmOtp()}
-              disabled={busy || code.length < 4}
+              disabled={busy || code.length < (challenge.testCode?.length || 5)}
               accessibilityRole="button"
-              className={`items-center rounded-2xl py-4 ${busy || code.length < 4 ? "bg-slate-200" : "bg-[#121212] active:opacity-90"}`}
+              className={`items-center rounded-2xl py-4 ${busy || code.length < (challenge.testCode?.length || 5) ? "bg-slate-200" : "bg-[#121212] active:opacity-90"}`}
             >
-              <Text className={`text-base font-semibold ${busy || code.length < 4 ? "text-slate-500" : "text-white"}`}>
+              <Text className={`text-base font-semibold ${busy || code.length < (challenge.testCode?.length || 5) ? "text-slate-500" : "text-white"}`}>
                 {busy ? t("auth.wait") : t("otp.ok")}
               </Text>
             </Pressable>

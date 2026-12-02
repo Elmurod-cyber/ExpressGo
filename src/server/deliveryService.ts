@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Actor } from "./actorContext";
 import {
   createFileDeliveryRepository,
@@ -8,7 +8,7 @@ import {
   type LoginChallenge,
 } from "./deliveryRepo";
 import { t } from "../i18n";
-import { sendLoginCode, smsTestMode, SMS_TEST_CODE } from "./sms";
+import { makeOtpCode, sendLoginCode, smsTestMode, SMS_TEST_CODE } from "./sms";
 import { kmBetween } from "../services/distance";
 import { addressScore, latinKey } from "../services/uzbekAddress";
 import { sendPushNotification } from "./expoPush";
@@ -50,7 +50,7 @@ import type {
   VehicleKind,
 } from "../types";
 
-const OTP_MS = 5 * 60_000;
+const OTP_MS = 3 * 60_000;
 const OTP_TRIES = 5;
 const SESSION_MS = 30 * 24 * 60 * 60_000;
 
@@ -440,7 +440,7 @@ async function issueOtp(role: Role, phone: string): Promise<OtpChallenge> {
   const user = await store.readUserByPhone(phone, role);
   if (!user) fail("Bu telefon bilan hisob topilmadi. Avval ro'yxatdan o'ting.");
   const test = smsTestMode();
-  const code = test ? SMS_TEST_CODE : String(randomInt(1000, 10000));
+  const code = test ? SMS_TEST_CODE : makeOtpCode();
   const until = Date.now() + OTP_MS;
   if (!test) await sendLoginCode(phone, code);
   await store.writeOtp({ phone, role, codeHash: sha256(code), expiresAt: until, tries: 0 });
@@ -650,7 +650,7 @@ export async function requestPhoneChange(actor: Actor, phone: string): Promise<O
   const taken = (await repo().listUsers()).find((item) => item.id !== user.id && item.role === user.role && digits(item.phone) === next);
   if (taken) fail("Bu telefon bilan boshqa hisob bor.");
   const test = smsTestMode();
-  const code = test ? SMS_TEST_CODE : String(randomInt(1000, 10000));
+  const code = test ? SMS_TEST_CODE : makeOtpCode();
   const until = Date.now() + OTP_MS;
   if (!test) await sendLoginCode(next, code);
   await repo().writeOtp({ phone: next, role: user.role, codeHash: sha256(code), expiresAt: until, tries: 0 });

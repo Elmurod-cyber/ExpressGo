@@ -336,8 +336,8 @@ function EditProfile({
           </Text>
           <TextInput
             value={code}
-            onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 4))}
-            placeholder="0000"
+            onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, challenge.testCode?.length || 5))}
+            placeholder={(challenge.testCode?.length || 5) === 4 ? "0000" : "00000"}
             placeholderTextColor="#98A2B3"
             keyboardType="number-pad"
             className="mt-2 h-12 rounded-xl border border-line bg-card px-3 text-base text-ink"
@@ -348,11 +348,11 @@ function EditProfile({
       <View className={overlap > 0 ? "mt-6" : "mt-auto pt-6"}>
         <Pressable
           onPress={() => void (challenge ? confirm() : save())}
-          disabled={busy || (challenge ? code.length < 4 : false)}
+          disabled={busy || (challenge ? code.length < (challenge.testCode?.length || 5) : false)}
           accessibilityRole="button"
-          className={`h-12 items-center justify-center rounded-xl ${busy || (challenge && code.length < 4) ? "bg-slate-200" : "bg-[#FF8A00] active:opacity-90"}`}
+          className={`h-12 items-center justify-center rounded-xl ${busy || (challenge && code.length < (challenge.testCode?.length || 5)) ? "bg-slate-200" : "bg-[#FF8A00] active:opacity-90"}`}
         >
-          <Text className={`text-base font-bold ${busy || (challenge && code.length < 4) ? "text-slate-500" : "text-[#171717]"}`}>
+          <Text className={`text-base font-bold ${busy || (challenge && code.length < (challenge.testCode?.length || 5)) ? "text-slate-500" : "text-[#171717]"}`}>
             {busy ? t("saving") : challenge ? t("otp.ok") : phoneChanged ? t("otp.title") : t("save")}
           </Text>
         </Pressable>

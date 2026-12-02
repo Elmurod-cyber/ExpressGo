@@ -89,7 +89,7 @@ export function PhoneCodeBox({
           </Text>
           <TextInput
             value={code}
-            onChangeText={setCode}
+            onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, testCode?.length || 5))}
             placeholder={t("otp.code")}
             placeholderTextColor="#98A2B3"
             keyboardType="number-pad"
