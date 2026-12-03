@@ -82,6 +82,23 @@ export async function connectConstructionDatabase(): Promise<{ ok: true } | { ok
   }
 }
 
+export async function forgetMasterPhone(phone: string): Promise<void> {
+  if (!pool) return;
+  const digits = phone.replace(/\D/g, "").slice(-9);
+  if (digits.length < 9) return;
+  await pool.query(
+    `update public.construction_jobs
+     set phone_number = 'deleted', title = 'O''chirilgan', description = '', address = null, images = '{}'
+     where right(regexp_replace(phone_number, '\\D', '', 'g'), 9) = $1`,
+    [digits],
+  );
+  await pool.query(
+    `delete from public.master_subscriptions
+     where right(regexp_replace(master_phone, '\\D', '', 'g'), 9) = $1`,
+    [digits],
+  );
+}
+
 export function constructionRepository(): ConstructionRepository {
   return {
     async listJobs() {

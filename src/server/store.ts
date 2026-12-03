@@ -1839,6 +1839,36 @@ export function quoteFee(input: {
   return quoteDeliveryFee(input);
 }
 
+export function forgetPartnerMemory(phone: string): void {
+  const key = phoneKey(phone);
+  if (key.length < 9) fail("Telefon raqamini to'liq yozing.");
+  for (const trip of trips) {
+    if (!samePhone(trip.phone, key)) continue;
+    trip.phone = "deleted";
+    trip.passengerName = "O'chirilgan";
+    trip.photo = null;
+    trip.note = "";
+  }
+  for (let i = tripAccounts.length - 1; i >= 0; i -= 1) {
+    if (samePhone(tripAccounts[i].phone, key)) tripAccounts.splice(i, 1);
+  }
+  for (let i = tripPasses.length - 1; i >= 0; i -= 1) {
+    if (samePhone(tripPasses[i].phone, key)) tripPasses.splice(i, 1);
+  }
+  for (let i = masterSubs.length - 1; i >= 0; i -= 1) {
+    if (samePhone(masterSubs[i].phone, key)) masterSubs.splice(i, 1);
+  }
+  for (const row of builders) {
+    if (!samePhone(row.phone, key)) continue;
+    row.phone = "deleted";
+    row.name = "O'chirilgan";
+    row.photo = null;
+    row.photos = [];
+    row.text = "";
+    row.address = "";
+  }
+}
+
 export function deleteAccount(userId: string): void {
   const index = users.findIndex((item) => item.id === userId);
   if (index < 0) fail("Hisob topilmadi.");

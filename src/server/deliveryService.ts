@@ -13,9 +13,10 @@ import { kmBetween } from "../services/distance";
 import { addressScore, latinKey } from "../services/uzbekAddress";
 import { sendPushNotification } from "./expoPush";
 import { setAccountNotify } from "./notifyBus";
+import { forgetMasterPhone } from "./constructionDb";
 import { forgetFoodPhone } from "./foodDb";
 import { forgetTripPhone } from "./tripDb";
-import { attachSignedInUser, profilePhoto, setPushToken } from "./store";
+import { attachSignedInUser, forgetPartnerMemory, profilePhoto, setPushToken } from "./store";
 import { listingArea } from "./places";
 import {
   asVehicle,
@@ -717,6 +718,15 @@ export async function deleteOwnAccount(actor: Actor): Promise<void> {
   await store.deleteLoginChallenges(phone, role);
   await forgetFoodPhone(phone).catch(() => undefined);
   await forgetTripPhone(phone).catch(() => undefined);
+  await forgetMasterPhone(phone).catch(() => undefined);
+}
+
+export async function deletePartnerAccount(phone: string): Promise<void> {
+  const key = digits(phone);
+  if (key.length < 9) fail("Telefon raqamini to'liq yozing.");
+  forgetPartnerMemory(key);
+  await forgetTripPhone(key).catch(() => undefined);
+  await forgetMasterPhone(key).catch(() => undefined);
 }
 
 function timing(order: DeliveryOrder): JobTiming {
