@@ -17,7 +17,8 @@ export const RPC = {
     throw new Error("Sinov hisobi o'chirilgan.");
   },
   getAccount: (_userId?: string) => delivery.accountOf(requireActor()),
-  updateProfile: (_userId: string, input: Parameters<typeof store.updateProfile>[1]) => store.updateProfile(me(), input),
+  updateProfile: (_userId: string, input: Parameters<typeof delivery.updateProfile>[1]) =>
+    delivery.updateProfile(requireActor(), input),
   setPushToken: (_userId: string, token: string) => delivery.savePushToken(requireActor(), token),
   listInbox: (_userId: string) => store.listInbox(me()),
   markInboxRead: (_userId: string, noteId?: string | null) => store.markInboxRead(me(), noteId),
@@ -55,8 +56,9 @@ export const RPC = {
   listSenderOrders: (_senderId: string) => delivery.listMine(requireActor()),
   listLiveJobs: () => delivery.liveJobs(),
   cancelOrder: (_senderId: string, orderId: string) => delivery.cancelDelivery(requireActor(), orderId),
-  getCourierBoard: (_courierId: string) => delivery.courierBoard(requireActor()),
-  pingLocation: (_courierId: string, lat: number, lng: number) => delivery.pingCourier(requireActor(), lat, lng),
+  getCourierBoard: (_courierId: string, awake?: boolean) => delivery.courierBoard(requireActor(), awake !== false),
+  pingLocation: (_courierId: string, lat: number, lng: number, awake?: boolean) =>
+    delivery.pingCourier(requireActor(), lat, lng, awake !== false),
   acceptOrder: (_courierId: string, orderId: string) => delivery.acceptDelivery(requireActor(), orderId),
   declineOrder: (_courierId: string, orderId: string) => delivery.declineDelivery(requireActor(), orderId),
   markPickedUp: (_courierId: string, orderId: string, _photo: string) => delivery.pickupDelivery(requireActor(), orderId),

@@ -66,6 +66,7 @@ import {
   COMMISSION_PERCENT,
   DOC_LABEL,
   GPS_STALE_MS,
+  listRadiusKm,
   matchRadiusKm,
   MAX_DROPOFFS,
   MAX_PINGS,
@@ -131,6 +132,7 @@ type UserRecord = {
   vehicleNote: string | null;
   phoneVerified: boolean;
   pushToken?: string | null;
+  avatar?: string | null;
   updatedAt?: number;
 };
 
@@ -992,6 +994,7 @@ function toAccount(user: UserRecord): Account {
     shiftStartedAt: user.role === "courier" ? user.shiftStartedAt : null,
     docs: toDocs(user),
     isAdmin: false,
+    avatar: typeof user.avatar === "string" && user.avatar.startsWith("data:image/") ? user.avatar : null,
   };
 }
 
@@ -1367,7 +1370,7 @@ function visiblePosted(job: GeoJob, courier: UserRecord): boolean {
   if (!pickup) return true;
   const here = freshCourierPoint(courier);
   if (!here) return false;
-  return kmBetween(here, pickup) <= matchRadiusKm(courier.vehicle);
+  return kmBetween(here, pickup) <= listRadiusKm();
 }
 
 function freshCourierPoint(courier: UserRecord): MapPoint | null {
@@ -1886,7 +1889,7 @@ export function getAccount(userId: string): Account {
   return toAccount(requireUser(userId));
 }
 
-export function updateProfile(userId: string, input: { name?: string; phone?: string }): Account {
+export function updateProfile(userId: string, input: { name?: string; phone?: string; avatar?: string | null }): Account {
   const user = requireUser(userId);
   const name = (input.name ?? user.name).trim();
   const phone = phoneKey(input.phone ?? user.phone);
@@ -1903,6 +1906,12 @@ export function updateProfile(userId: string, input: { name?: string; phone?: st
   const oldPhone = user.phone;
   user.name = name;
   user.phone = phone;
+  if ("avatar" in input) {
+    const photo = typeof input.avatar === "string" ? input.avatar.trim() : "";
+    if (!photo) user.avatar = null;
+    else if (!photo.startsWith("data:image/") || photo.length > 480_000) fail("Rasm juda katta. Yaqinroq rasm tanlang.");
+    else user.avatar = photo;
+  }
   for (const other of users) {
     if (other.id !== user.id && other.phone === oldPhone) {
       other.name = name;

@@ -12,7 +12,7 @@ import {
   touchCourierLocation,
 } from "./bridge";
 import { getApiUrl } from "./endpoint";
-import { assertOnline, postRpc } from "./rpcCall";
+import { assertOnline, postAuth, postRpc } from "./rpcCall";
 import { getSessionToken } from "./sessionToken";
 import type { AuthSession } from "../types";
 import { t } from "../i18n";
@@ -76,6 +76,10 @@ const SHARED_RPC = new Set([
   "login",
   "requestOtp",
   "verifyOtp",
+  "authMethod",
+  "beginTelegramSignup",
+  "telegramSignupStatus",
+  "finishTelegramSignup",
   "getAccount",
   "creditCourier",
   "topUp",
@@ -97,6 +101,13 @@ const SHARED_RPC = new Set([
   "releaseOrder",
   "getAdminBoard",
 ]);
+
+async function remoteAuth<T>(path: string, body: unknown, local: () => T | Promise<T>): Promise<T> {
+  const base = getApiUrl();
+  assertOnline(base, t("delivery.server_need"));
+  if (!base) return call(local);
+  return postAuth(base, path, body, getSessionToken(), t("delivery.server_need"));
+}
 
 async function invoke<T>(method: string, args: unknown[], local: () => T | Promise<T>): Promise<T> {
   const base = getApiUrl();
@@ -130,13 +141,31 @@ export const api = {
     return invoke("register", [input], () => server.register(input));
   },
   login(input: { role: Role; phone: string }): Promise<OtpChallenge> {
-    return invoke("login", [input], () => server.login(input));
+    return remoteAuth("/send-code", input, () => server.login(input));
   },
   requestOtp(input: { role: Role; phone: string }): Promise<OtpChallenge> {
-    return invoke("requestOtp", [input], () => server.requestOtp(input));
+    return remoteAuth("/send-code", input, () => server.requestOtp(input));
+  },
+  authMethod(): Promise<{ mode: "telegram"; username: string } | { mode: "code" }> {
+    return invoke("authMethod", [], () => ({ mode: "code" as const }));
+  },
+  beginTelegramSignup(input: { role: "courier"; name: string; phone: string }): Promise<{ id: string; expiresAt: number }> {
+    return invoke("beginTelegramSignup", [input], () => {
+      throw new Error(t("delivery.server_need"));
+    });
+  },
+  telegramSignupStatus(id: string): Promise<{ state: "wait" | "confirmed" | "expired" }> {
+    return invoke("telegramSignupStatus", [id], () => {
+      throw new Error(t("delivery.server_need"));
+    });
+  },
+  finishTelegramSignup(input: { id: string }): Promise<AuthSession> {
+    return invoke("finishTelegramSignup", [input], () => {
+      throw new Error(t("delivery.server_need"));
+    });
   },
   verifyOtp(input: { role: Role; phone: string; code: string }): Promise<AuthSession> {
-    return invoke("verifyOtp", [input], () => {
+    return remoteAuth("/login", input, () => {
       throw new Error(t("delivery.server_need"));
     });
   },
@@ -146,7 +175,7 @@ export const api = {
   getAccount(userId: string): Promise<Account> {
     return invoke("getAccount", [userId], () => server.getAccount(userId));
   },
-  updateProfile(userId: string, input: { name?: string; phone?: string }): Promise<Account> {
+  updateProfile(userId: string, input: { name?: string; phone?: string; avatar?: string | null }): Promise<Account> {
     return invoke("updateProfile", [userId, input], () => server.updateProfile(userId, input));
   },
   setPushToken(userId: string, token: string): Promise<void> {
@@ -267,11 +296,14 @@ export const api = {
   cancelOrder(senderId: string, orderId: string): Promise<SenderOrder> {
     return invoke("cancelOrder", [senderId, orderId], () => server.cancelOrder(senderId, orderId));
   },
-  getCourierBoard(courierId: string): Promise<CourierBoard> {
-    return withBridge(courierId, invoke("getCourierBoard", [courierId], () => server.getCourierBoard(courierId)));
+  getCourierBoard(courierId: string, awake = true): Promise<CourierBoard> {
+    return withBridge(
+      courierId,
+      invoke("getCourierBoard", [courierId, awake], () => server.getCourierBoard(courierId)),
+    );
   },
-  pingLocation(courierId: string, lat: number, lng: number): Promise<CourierBoard> {
-    return invoke("pingLocation", [courierId, lat, lng], () => server.pingLocation(courierId, lat, lng)).then(async (board) => {
+  pingLocation(courierId: string, lat: number, lng: number, awake = true): Promise<CourierBoard> {
+    return invoke("pingLocation", [courierId, lat, lng, awake], () => server.pingLocation(courierId, lat, lng)).then(async (board) => {
       await touchCourierLocation(courierId, lat, lng);
       return mergeDeliveries(board, courierId);
     });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, AppState, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
@@ -12,16 +12,18 @@ import { useSession } from "../context/Session";
 import { alertPing } from "../services/alert";
 import { api } from "../services/api";
 import { startBackgroundGps, stopBackgroundGps } from "../services/backgroundGps";
+import { isDemoToken } from "../services/demoAuth";
 import { formatMoney } from "../services/money";
 import { takeProofPhoto } from "../services/photo";
+import { getSessionToken } from "../services/sessionToken";
 import type { MapPoint } from "../services/distance";
-import { VEHICLE_LABEL, lastDropoff, matchRadiusKm } from "../server/rules";
+import { VEHICLE_LABEL, lastDropoff, listRadiusKm } from "../server/rules";
 import type { Account, CourierBoard, CourierOrder, ErrandJob, ErrandOffer } from "../types";
 import { OrderDetailSheet, actionLabel, stopViews } from "../components/OrderDetailSheet";
 import { CourierKassaCard } from "../components/CourierKassaCard";
 import { BrandMark } from "../components/BrandMark";
-import { InboxPanel } from "../components/InboxPanel";
 import { ProfilePanel } from "../components/ProfilePanel";
+import { RoleSwitcher } from "../components/RoleSwitcher";
 import { AdminEntry } from "../components/DemoDock";
 import { CourierTabBar, type CourierPage } from "../components/CourierTabBar";
 import { HistoryStats } from "../components/HistoryStats";
@@ -47,7 +49,7 @@ function confirmRelease(
   );
 }
 
-type ListTab = "active" | "map" | "history";
+type ListTab = "active" | "history";
 type Opened = { kind: "order" | "errand"; id: string };
 type ProofDraft = { id: string; pickup?: string; dropoff?: string; signature?: string };
 
@@ -85,32 +87,18 @@ function useMsLeft(until: number | null): number {
   return left;
 }
 
-export function CourierHomeScreen({
-  lockedPage,
-  showTabBar = true,
-  onBack,
-  openActive = false,
-  onActiveOpened,
-}: {
-  lockedPage?: CourierPage;
-  showTabBar?: boolean;
-  onBack?: () => void;
-  openActive?: boolean;
-  onActiveOpened?: () => void;
-} = {}) {
+export function CourierHomeScreen() {
   const { account, replaceAccount, t } = useSession();
   const insets = useSafeAreaInsets();
   const userId = account?.id;
-  const { inbox, markRead } = useInbox(userId);
+  const { inbox } = useInbox(userId);
   const [board, setBoard] = useState<CourierBoard>(emptyBoard);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<ListTab>("active");
-  const [page, setPage] = useState<CourierPage>(lockedPage ?? "home");
-  const [notice, setNotice] = useState<string | null>(null);
+  const [page, setPage] = useState<CourierPage>("map");
+  const [profileOpen, setProfileOpen] = useState(false);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [draft, setDraft] = useState<ProofDraft | null>(null);
-  const [mapOpen, setMapOpen] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pingPlayer = useAudioPlayer(offerSound);
 
@@ -123,11 +111,11 @@ export function CourierHomeScreen({
   }
 
   const load = useCallback(async () => {
-    if (!userId) return;
+    if (!userId || isDemoToken(getSessionToken())) return;
     try {
       const [nextAccount, nextBoard] = await Promise.all([
         api.getAccount(userId),
-        api.getCourierBoard(userId),
+        api.getCourierBoard(userId, AppState.currentState === "active"),
       ]);
       replaceAccount(nextAccount);
       setBoard(nextBoard);
@@ -142,7 +130,7 @@ export function CourierHomeScreen({
   }, [load]);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || isDemoToken(getSessionToken())) return;
     const id = userId;
     let cancelled = false;
     async function beat() {
@@ -151,7 +139,7 @@ export function CourierHomeScreen({
         if (permission.status !== "granted" || cancelled) return;
         const here = await Location.getCurrentPositionAsync({});
         if (cancelled) return;
-        const next = await api.pingLocation(id, here.coords.latitude, here.coords.longitude);
+        const next = await api.pingLocation(id, here.coords.latitude, here.coords.longitude, AppState.currentState === "active");
         if (!cancelled) {
           setBoard(next);
           setError(null);
@@ -159,7 +147,7 @@ export function CourierHomeScreen({
       } catch {
         if (!cancelled) {
           try {
-            const next = await api.getCourierBoard(id);
+            const next = await api.getCourierBoard(id, AppState.currentState === "active");
             if (!cancelled) setBoard(next);
           } catch {
             // Keyingi urinishda.
@@ -170,7 +158,7 @@ export function CourierHomeScreen({
     void beat();
     const gps = setInterval(() => void beat(), 10_000);
     const poll = setInterval(() => {
-      void api.getCourierBoard(id).then((next) => {
+      void api.getCourierBoard(id, AppState.currentState === "active").then((next) => {
         if (!cancelled) setBoard(next);
       });
     }, 2000);
@@ -207,17 +195,11 @@ export function CourierHomeScreen({
     if (!incoming) return;
     if (pingShown.current === incoming.id) return;
     pingShown.current = incoming.id;
+    setProfileOpen(false);
     setPage("orders");
     setOpened({ kind: incomingOrder ? "order" : "errand", id: incoming.id });
-    setNotice(
-      incoming.courierKm != null
-        ? `${t("courier.offer")}: ${t("courier.from_you", { km: incoming.courierKm })}`
-        : incomingOrder
-          ? t("courier.ping_order")
-          : t("courier.ping_errand"),
-    );
     void alertPing(pingPlayer);
-  }, [board.ping, board.errandPing, pingPlayer, t]);
+  }, [board.ping, board.errandPing, pingPlayer]);
 
   useEffect(() => {
     if (!opened) {
@@ -257,6 +239,10 @@ export function CourierHomeScreen({
 
   async function toggleShift(on: boolean) {
     if (!account) return;
+    if (isDemoToken(getSessionToken())) {
+      replaceAccount({ ...account, shiftOn: on, shiftStartedAt: on ? Date.now() : null });
+      return;
+    }
     await saveProfile(() => api.setShift(account.id, on));
   }
 
@@ -333,14 +319,6 @@ export function CourierHomeScreen({
     activeJump && page === "orders" && opened?.kind === activeJump.kind && opened.id === activeJump.id,
   );
 
-  const activeId = activeJump?.id ?? null;
-  const activeKind = activeJump?.kind ?? null;
-  useEffect(() => {
-    if (!openActive || !activeId || !activeKind) return;
-    setOpened({ kind: activeKind, id: activeId });
-    setPage("orders");
-    onActiveOpened?.();
-  }, [activeId, activeKind, onActiveOpened, openActive]);
   const pingUntil = liveOrder?.offeredToYou
     ? liveOrder.pingUntil
     : errandOffer?.offeredToYou
@@ -399,6 +377,7 @@ export function CourierHomeScreen({
       clearTimeout(closeTimer.current);
       closeTimer.current = null;
     }
+    setProfileOpen(false);
     setOpened(next);
     setPage("orders");
   }
@@ -471,8 +450,7 @@ export function CourierHomeScreen({
     }
   }
 
-  function activeJobs(trackOffset: boolean) {
-    const asMap = trackOffset && tab === "map";
+  function activeJobs() {
     return (
       <View className="mt-4">
         {board.active ? (
@@ -500,7 +478,7 @@ export function CourierHomeScreen({
                 item={order.item}
                 pickup={order.pickup}
                 dropoffs={offerDropoffs(order)}
-                map={asMap}
+                map={false}
                 km={order.courierKm}
                 ping={false}
                 fee={order.deliveryFee}
@@ -512,7 +490,7 @@ export function CourierHomeScreen({
               <ErrandOfferCard
                 key={errand.id}
                 errand={errand}
-                map={asMap}
+                map={false}
                 onOpen={() => openJob({ kind: "errand", id: errand.id })}
               />
             ))}
@@ -521,15 +499,16 @@ export function CourierHomeScreen({
         {nearby.length === 0 && errands.length === 0 && waiting.length === 0 && waitingErrands.length === 0 && !board.active && !board.activeErrand ? (
           <View className="rounded-3xl bg-white px-5 py-8">
             <Text className="text-base font-semibold text-ink">{t("courier.empty")}</Text>
-            <Text className="mt-2 text-sm text-muted">
-              {!account?.docs?.ready
+            {(() => {
+              const hint = !account?.docs?.ready
                 ? (account?.docs?.pending ?? 0) > 0
                   ? t("courier.need_review")
                   : t("courier.need_docs")
-                : !account.shiftOn
-                  ? t("courier.need_shift")
-                  : t("courier.need_jobs", { km: matchRadiusKm(account.vehicle) })}
-            </Text>
+                : account.shiftOn
+                  ? t("courier.need_jobs", { km: listRadiusKm() })
+                  : null;
+              return hint ? <Text className="mt-2 text-sm text-muted">{hint}</Text> : null;
+            })()}
           </View>
         ) : (
           nearby.map((order) => (
@@ -538,7 +517,7 @@ export function CourierHomeScreen({
               item={order.item}
               pickup={order.pickup}
               dropoffs={offerDropoffs(order)}
-              map={asMap}
+              map={false}
               km={order.courierKm}
               ping={order.offeredToYou}
               fee={order.deliveryFee}
@@ -548,10 +527,10 @@ export function CourierHomeScreen({
           ))
         )}
         {errands.map((errand) => (
-          <ErrandOfferCard
+            <ErrandOfferCard
             key={errand.id}
             errand={errand}
-            map={asMap}
+            map={false}
             onOpen={() => openJob({ kind: "errand", id: errand.id })}
           />
         ))}
@@ -559,58 +538,56 @@ export function CourierHomeScreen({
     );
   }
 
+  const fill = !profileOpen && (page === "map" || (page === "orders" && sheetOpen));
+  const pageTitle = profileOpen
+    ? t("nav.profile")
+    : page === "orders"
+      ? t("nav.jobs")
+      : t("tab.map");
+
   return (
     <View className="flex-1">
-    {onBack ? (
-      <Pressable
-        onPress={onBack}
-        accessibilityRole="button"
-        accessibilityLabel={t("build.back")}
-        className="absolute left-3 z-30 h-10 w-10 items-center justify-center rounded-full bg-white"
-        style={{ top: insets.top + 8, elevation: 4 }}
-      >
-        <Ionicons name="chevron-back" size={22} color="#171717" />
-      </Pressable>
-    ) : null}
-    <Screen
-      scrollRef={scrollRef}
-      scroll={page !== "home" && !(page === "orders" && sheetOpen)}
-      compact={page === "wallet" || page === "profile"}
-    >
-      <View className={page === "orders" && sheetOpen ? "flex-1 px-4 pt-1" : page === "home" ? "flex-1 px-4 pt-3" : "px-4 pt-3"}>
+    <Screen scroll={!fill} compact={profileOpen}>
+      <View className={fill ? "flex-1 px-4 pt-3" : "px-4 pt-3"}>
         <View className="flex-row items-center">
           <BrandMark />
-          <Text className="ml-3 flex-1 text-base font-semibold text-ink" numberOfLines={1}>
-            {page === "orders"
-              ? t("nav.jobs")
-              : page === "wallet"
-                ? t("nav.wallet")
-                : page === "profile"
-                  ? t("nav.profile")
-                  : t("sender.hello", { name: account?.name ?? t("dock.courier") })}
-          </Text>
+          <View className="ml-3 flex-1">
+            <Text className="text-base font-semibold text-ink" numberOfLines={1}>
+              {pageTitle}
+            </Text>
+            {!profileOpen && account?.name ? (
+              <Text className="text-lg font-bold text-ink" numberOfLines={1}>
+                {account.name.toLocaleUpperCase("uz-UZ")}
+              </Text>
+            ) : null}
+          </View>
+          <Pressable
+            onPress={() => setProfileOpen((open) => !open)}
+            accessibilityRole="button"
+            accessibilityLabel={profileOpen ? t("close") : t("nav.profile")}
+            className="h-10 w-10 items-center justify-center rounded-full bg-white"
+          >
+            <Ionicons name={profileOpen ? "close" : "person-circle-outline"} size={22} color="#171717" />
+          </Pressable>
         </View>
-        {notice && page !== "profile" ? <Text className="mt-2 text-xs text-muted">{notice}</Text> : null}
-        {error && page !== "profile" ? <Text className="mt-2 text-sm text-red-600">{error}</Text> : null}
+        {error && !profileOpen ? <Text className="mt-2 text-sm text-red-600">{error}</Text> : null}
 
-        {page === "profile" ? (
+        {profileOpen && account ? (
           <>
-            <ProfilePanel />
+            <ProfilePanel onClose={() => setProfileOpen(false)} />
+            <CourierKassaCard
+              userId={account.id}
+              onChanged={async () => {
+                replaceAccount(await api.getAccount(account.id));
+                setBoard(await api.getCourierBoard(account.id));
+              }}
+            />
             <AdminEntry />
+            <RoleSwitcher />
           </>
         ) : null}
 
-        {page === "wallet" && account ? (
-          <CourierKassaCard
-            userId={account.id}
-            onChanged={async () => {
-              replaceAccount(await api.getAccount(account.id));
-              setBoard(await api.getCourierBoard(account.id));
-            }}
-          />
-        ) : null}
-
-        {page === "orders" && liveOrder ? (
+        {page === "orders" && !profileOpen && liveOrder ? (
           <OrderDetailSheet
             item={liveOrder.item}
             who={liveOrder.senderName}
@@ -714,7 +691,7 @@ export function CourierHomeScreen({
           />
         ) : null}
 
-        {page === "orders" && liveErrand ? (
+        {page === "orders" && !profileOpen && liveErrand ? (
           <OrderDetailSheet
             item={liveErrand.item}
             who={errandJob ? errandJob.district : errandOffer!.district}
@@ -816,98 +793,47 @@ export function CourierHomeScreen({
           />
         ) : null}
 
-        {page === "home" ? (
-          <>
-            <Pressable
-              onPress={() => setMapOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel={t("create.map_open")}
-              className="mt-4 overflow-hidden rounded-3xl"
-            >
-              <View pointerEvents="none">
-                <MapBoard pins={board.pins} height={260} />
-              </View>
-            </Pressable>
-            {account?.docs && account.vehicle ? (
-              <View className="mt-3 flex-row items-center justify-between rounded-3xl bg-white px-4 py-3">
-                <Text className="text-lg font-bold text-ink">{t("duty.shift")}</Text>
-                <Pressable
-                  onPress={() => void toggleShift(!account.shiftOn)}
-                  accessibilityRole="switch"
-                  accessibilityState={{ checked: account.shiftOn }}
-                  accessibilityLabel={t("duty.shift")}
-                  className={`h-8 w-14 justify-center rounded-full px-1 ${account.shiftOn ? "bg-[#12B76A]" : "bg-slate-200"}`}
-                >
-                  <View className={`h-6 w-6 rounded-full bg-white ${account.shiftOn ? "self-end" : "self-start"}`} />
-                </Pressable>
-              </View>
-            ) : null}
-            <ScrollView
-              ref={scrollRef}
-              className="flex-1"
-              style={{ flex: 1, minHeight: 0 }}
-              contentContainerStyle={{ flexGrow: 1 }}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-            {activeJobs(false)}
-
-            {inbox.unread > 0 ? (
-              <InboxPanel
-                notes={inbox.notes}
-                onReadAll={() => void markRead()}
-                onOpen={(note) => {
-                  void markRead(note.id);
-                  if (note.jobId && note.jobKind) openJob({ kind: note.jobKind, id: note.jobId });
-                }}
+        {page === "map" && !profileOpen ? (
+          <View className="mt-3 flex-1">
+            <View className="flex-1 overflow-hidden rounded-3xl">
+              <MapBoard
+                pins={board.pins}
+                fill
+                followUser
+                navigate={
+                  (board.active?.status === "picked_up" && courierRoute(board.active, t) != null) ||
+                  (board.activeErrand?.status === "picked_up" && errandRoute(board.activeErrand, null, t) != null)
+                }
               />
-            ) : null}
-            </ScrollView>
-
-            <Modal visible={mapOpen} animationType="slide" onRequestClose={() => setMapOpen(false)}>
-              <View className="flex-1 bg-white" style={{ paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 12) }}>
-                <View className="flex-row items-center px-4 py-3">
-                  <Text className="flex-1 pr-3 text-lg font-bold text-ink">{t("tab.map")}</Text>
-                  <Pressable
-                    onPress={() => setMapOpen(false)}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("close")}
-                    className="p-1"
-                  >
-                    <Ionicons name="close" size={22} color="#667085" />
-                  </Pressable>
-                </View>
-                <View className="flex-1">
-                  {mapOpen ? <MapBoard pins={board.pins} fill /> : null}
-                </View>
-                <Text className="px-4 pt-3 text-xs text-muted">{t("courier.legend")}</Text>
+              <View style={{ position: "absolute", left: 16, right: 16, bottom: 16, alignItems: "center", pointerEvents: "box-none" }}>
                 <Pressable
-                  onPress={() => setMapOpen(false)}
+                  onPress={() => {
+                    if (!account?.docs?.ready) {
+                      setProfileOpen(true);
+                      return;
+                    }
+                    void toggleShift(!account.shiftOn);
+                  }}
                   accessibilityRole="button"
-                  className="mx-4 mt-3 items-center rounded-2xl bg-[#121212] py-3.5 active:opacity-90"
+                  accessibilityLabel={account?.shiftOn ? t("partner.line_off") : t("partner.line_on")}
+                  className={`items-center rounded-full px-8 py-5 ${account?.shiftOn ? "bg-white" : "bg-[#12B76A]"}`}
                 >
-                  <Text className="text-base font-bold text-white">{t("create.map_done")}</Text>
+                  <Text className={`text-center text-base font-extrabold ${account?.shiftOn ? "text-[#12B76A]" : "text-white"}`}>
+                    {account?.shiftOn ? t("partner.line_off") : t("partner.line_on")}
+                  </Text>
                 </Pressable>
               </View>
-            </Modal>
-          </>
+            </View>
+          </View>
         ) : null}
 
-        {page === "orders" && !sheetOpen ? (
+        {page === "orders" && !profileOpen && !sheetOpen ? (
           <>
             <View className="mt-4 flex-row">
               <Segment label={t("tab.active")} icon="list" selected={tab === "active"} onPress={() => setTab("active")} />
               <View className="w-2" />
-              <Segment label={t("tab.map")} icon="map" selected={tab === "map"} onPress={() => setTab("map")} />
-              <View className="w-2" />
               <Segment label={t("tab.history")} icon="time" selected={tab === "history"} onPress={() => setTab("history")} />
             </View>
-            {tab === "map" ? (
-              <View className="mt-3">
-                <MapBoard pins={board.pins} />
-                <Text className="mt-2 text-xs text-muted">{t("courier.legend")}</Text>
-              </View>
-            ) : null}
 
         {tab === "history" ? (
           <View className="mt-3">
@@ -968,7 +894,7 @@ export function CourierHomeScreen({
             ))}
           </View>
         ) : (
-          activeJobs(true)
+          activeJobs()
         )}
           </>
         ) : null}
@@ -983,7 +909,7 @@ export function CourierHomeScreen({
         style={{
           position: "absolute",
           right: 16,
-          bottom: Math.max(insets.bottom, 8) + (showTabBar ? 76 : 68),
+          bottom: Math.max(insets.bottom, 6) + 58,
           zIndex: 50,
           elevation: 12,
         }}
@@ -994,7 +920,14 @@ export function CourierHomeScreen({
         </Text>
       </Pressable>
     ) : null}
-    {showTabBar ? <CourierTabBar page={page} unread={inbox.unread} onChange={setPage} /> : null}
+    <CourierTabBar
+      page={page}
+      unread={inbox.unread}
+      onChange={(next) => {
+        setProfileOpen(false);
+        setPage(next);
+      }}
+    />
     </View>
   );
 }
@@ -1066,7 +999,7 @@ function Segment({
   selected,
   onPress,
 }: {
-  icon: "list" | "map" | "time";
+  icon: "list" | "time";
   label: string;
   selected: boolean;
   onPress: () => void;
@@ -1079,7 +1012,7 @@ function Segment({
       className={`flex-1 flex-row items-center justify-center rounded-2xl py-3 ${selected ? "bg-[#121212]" : "bg-white"}`}
     >
       <Ionicons
-        name={icon === "list" ? "list" : icon === "time" ? "time-outline" : "map-outline"}
+        name={icon === "list" ? "list" : "time-outline"}
         size={16}
         color={selected ? "#FFFFFF" : "#667085"}
       />

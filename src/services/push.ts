@@ -1,7 +1,7 @@
 import { isRunningInExpoGo } from "expo";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
-import { Alert, Platform } from "react-native";
+import { Alert, AppState, Platform } from "react-native";
 import { t } from "../i18n";
 import { drainRemotePushes, requeueRemotePushes, setPushToken } from "../server/store";
 import { getApiUrl } from "./endpoint";
@@ -28,13 +28,17 @@ function isLoudOffer(title: string | null, data: Record<string, unknown> | undef
 
 if (Notifications) {
   Notifications.setNotificationHandler({
-    handleNotification: async (notification) => ({
-      // Ilova ochiq: taklif ovozi ekranda chaladi. Shu xabar ovozi qo'shilmasin.
-      shouldPlaySound: !isLoudOffer(notification.request.content.title, notification.request.content.data),
-      shouldSetBadge: false,
-      shouldShowBanner: true,
-      shouldShowList: true,
-    }),
+    handleNotification: async (notification) => {
+      const loud = isLoudOffer(notification.request.content.title, notification.request.content.data);
+      const asleep = AppState.currentState !== "active";
+      return {
+        // Ilova ochiq: taklif ovozi ekranda chaladi. Ekran uyquda: xabar o'zi ovoz chiqaradi.
+        shouldPlaySound: asleep || !loud,
+        shouldSetBadge: false,
+        shouldShowBanner: true,
+        shouldShowList: true,
+      };
+    },
   });
 }
 
@@ -130,6 +134,23 @@ export async function flushRemotePushes() {
   } catch {
     requeueRemotePushes(batch);
   }
+}
+
+export async function alertBackgroundOffer(title: string, body: string, orderId: string) {
+  if (!Notifications) return;
+  const permission = await Notifications.getPermissionsAsync();
+  if (permission.status !== "granted") return;
+  await ensureChannels();
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title,
+      body,
+      data: { orderId },
+      sound: "order_alert.mp3",
+      ...(Platform.OS === "android" ? { channelId: ORDER_CHANNEL } : {}),
+    },
+    trigger: null,
+  });
 }
 
 export async function notifyLocal(title: string, body: string) {

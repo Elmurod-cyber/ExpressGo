@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Express Go",
+    "name": "Express Go Driver",
     "slug": "ProExpress",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -34,8 +34,13 @@
         "android.permission.FOREGROUND_SERVICE_LOCATION",
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
-      "package": "com.elmurodmobil.ProExpress",
-      "googleServicesFile": "./google-services.json"
+      "package": "com.expressgo.driver",
+      "googleServicesFile": "./google-services.json",
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyAgTaoIxRLzXE7qh_LDnwj82QRMFymtAp0"
+        }
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -73,7 +78,9 @@
         {
           "icon": "./assets/notification-icon.png",
           "color": "#155EEF",
-          "sounds": ["./assets/sounds/order_alert.mp3"]
+          "sounds": [
+            "./assets/sounds/order_alert.mp3"
+          ]
         }
       ],
       [
@@ -93,7 +100,9 @@
           "resizeMode": "contain",
           "backgroundColor": "#FFFFFF"
         }
-      ]
+      ],
+      "@react-native-firebase/app",
+      "@react-native-firebase/auth"
     ],
     "extra": {
       "eas": {
@@ -101,9 +110,7 @@
       }
     },
     "owner": "elmurod-mobil",
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "driver-1.0.0",
     "updates": {
       "enabled": true,
       "url": "https://u.expo.dev/a9f52885-12c0-4b17-8b15-4ebdba9d6cb0",

@@ -3,15 +3,19 @@ import type { AdPlan, AdSlot, CourierDocKind, DocStatus, FeeQuote, LedgerKind, O
 import { t } from "../i18n";
 
 export const COMMISSION_PERCENT = 15;
-/** Taklif masofasi: piyoda 1, moto 2, mashina 3, kargo 4 km. */
+/** Qabul taklifi: piyoda 1, velosiped-skuter 2, mashina 3, kargo 4 km. */
 export const MATCH_RADIUS_KM: Record<VehicleKind, number> = {
   walk: 1,
   moto: 2,
   car: 3,
   cargo: 4,
 };
-export const PING_MS = 7_000;
+/** E'lon ro'yxati va xarita: shu masofagacha ko'rinadi. */
+export const LIST_RADIUS_KM = 5;
+export const PING_MS = 45_000;
 export const GPS_STALE_MS = 120_000;
+/** Uyqudagi telefonga xabar: oxirgi joylashuv shu muddatdan yangi bo'lsa ham yuboriladi. */
+export const PUSH_GPS_MS = 15 * 60 * 1000;
 export const MAX_PINGS = 5;
 /** OSRM yo'l vaqti bo'lmasa, taxminiy tezlik. */
 export const CITY_SPEED_KMH = 20;
@@ -19,6 +23,7 @@ export const FEE_START_SOM = 8000;
 export const FEE_PER_KM_SOM = 3500;
 export const MAX_DROPOFFS = 3;
 export const DEMO_COURIER_DEPOSIT = 100_000;
+export const COURIER_GIFT_SOM = 50_000;
 export const MIN_CASHOUT_SOM = 10_000;
 export const CASHOUT_AMOUNTS = [20_000, 50_000, 100_000] as const;
 export const TOPUP_AMOUNTS = [50_000, 100_000, 200_000] as const;
@@ -156,6 +161,10 @@ export function asVehicle(value?: VehicleKind | null): VehicleKind {
 
 export function matchRadiusKm(vehicle?: VehicleKind | null): number {
   return MATCH_RADIUS_KM[asVehicle(vehicle)];
+}
+
+export function listRadiusKm(): number {
+  return LIST_RADIUS_KM;
 }
 
 const VEHICLE_RANK: Record<VehicleKind, number> = {

@@ -1,14 +1,15 @@
-import { createElement, useEffect, useRef } from "react";
+import { createElement, memo, useEffect, useRef } from "react";
 import { Platform, View } from "react-native";
 import { WebView } from "react-native-webview";
 import type { MapPin } from "../types";
 import { MAP_BOARD_HTML } from "./mapBoardHtml";
+import { samePins } from "./mapPins";
 
 type FrameNode = {
   contentWindow: { postMessage: (data: string, origin: string) => void } | null;
 };
 
-export function MapBoard({ pins, height = 240, fill = false }: { pins: MapPin[]; height?: number; fill?: boolean }) {
+function WebMapBoard({ pins, height = 240, fill = false }: { pins: MapPin[]; height?: number; fill?: boolean; followUser?: boolean; navigate?: boolean }) {
   const webRef = useRef<WebView>(null);
   const frameRef = useRef<FrameNode | null>(null);
   const payload = JSON.stringify({ pins });
@@ -53,3 +54,13 @@ export function MapBoard({ pins, height = 240, fill = false }: { pins: MapPin[];
     </View>
   );
 }
+
+export const MapBoard = memo(
+  WebMapBoard,
+  (prev, next) =>
+    prev.fill === next.fill &&
+    prev.height === next.height &&
+    prev.followUser === next.followUser &&
+    prev.navigate === next.navigate &&
+    samePins(prev.pins, next.pins),
+);

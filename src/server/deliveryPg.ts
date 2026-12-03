@@ -22,6 +22,7 @@ function asUser(body: unknown, isAdmin: boolean, pushToken: unknown): DeliveryUs
   const user = body as DeliveryUser;
   user.isAdmin = isAdmin;
   user.ledger ??= [];
+  user.avatar = typeof user.avatar === "string" && user.avatar.startsWith("data:image/") ? user.avatar : null;
   if (typeof pushToken === "string" && pushToken.trim()) user.pushToken = pushToken.trim();
   return user;
 }

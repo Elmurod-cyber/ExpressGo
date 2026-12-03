@@ -4,6 +4,7 @@ import { getLocale, setLocale, type Locale } from "../i18n";
 import type { AppDock } from "../components/DemoDock";
 import { CLOUD_API_URL, getApiUrl, setApiUrl } from "../services/endpoint";
 import type { Account } from "../types";
+import { parsePartner, type PartnerProfile } from "../services/partner";
 import { startCloudSync } from "../services/cloud";
 
 const STORE_KEY = "expressgo.v1.store";
@@ -17,6 +18,7 @@ export type SessionSnap = {
   pushOn: boolean;
   apiUrl: string;
   token: string | null;
+  partner: PartnerProfile | null;
 };
 
 let lastStore = "";
@@ -45,7 +47,7 @@ async function readSaved(): Promise<SessionSnap | null> {
       const applied = getLocale();
       setApiUrl(typeof parsed.apiUrl === "string" ? parsed.apiUrl : "");
       ensureApiUrl();
-      const dock: AppDock = parsed.dock === "courier" || parsed.dock === "admin" ? parsed.dock : "sender";
+      const dock: AppDock = parsed.dock === "admin" ? "admin" : "courier";
       const savedAccount = parsed.account;
       const account =
         savedAccount && typeof savedAccount === "object" && typeof savedAccount.id === "string" ? savedAccount : null;
@@ -57,6 +59,7 @@ async function readSaved(): Promise<SessionSnap | null> {
         pushOn: parsed.pushOn !== false,
         apiUrl: getApiUrl(),
         token: typeof parsed.token === "string" && parsed.token ? parsed.token : null,
+        partner: parsePartner((parsed as { partner?: unknown }).partner),
       };
     } catch {
       snap = null;

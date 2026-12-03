@@ -6,10 +6,10 @@
   "build": {
     "preview": {
       "distribution": "internal",
-      "channel": "preview"
+      "channel": "driver"
     },
     "production": {
-      "channel": "production"
+      "channel": "driver"
     }
   }
 }

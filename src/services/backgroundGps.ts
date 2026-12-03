@@ -3,11 +3,15 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
 import { hydrateApp } from "../server/persist";
+import type { CourierBoard } from "../types";
 import { t } from "../i18n";
 import { api } from "./api";
+import { alertBackgroundOffer } from "./push";
+import { setSessionToken } from "./sessionToken";
 
 const TASK = "expressgo-courier-gps";
 const COURIER_KEY = "expressgo.v1.bgCourier";
+const OFFER_KEY = "expressgo.v1.bgOffer";
 
 export type BackgroundGps = "on" | "denied" | "unsupported";
 
@@ -20,14 +24,26 @@ if (Platform.OS === "ios" || Platform.OS === "android") {
     const last = data?.locations?.[data.locations.length - 1];
     if (!last) return;
     try {
-      await hydrateApp();
+      const snap = await hydrateApp();
+      if (snap?.token) setSessionToken(snap.token);
       const courierId = await AsyncStorage.getItem(COURIER_KEY);
       if (!courierId) return;
-      await api.pingLocation(courierId, last.coords.latitude, last.coords.longitude);
+      const board = await api.pingLocation(courierId, last.coords.latitude, last.coords.longitude, false);
+      await showAsleepOffer(board);
     } catch {
       // Keyingi joylashuvda qayta urinadi.
     }
   });
+}
+
+async function showAsleepOffer(board: CourierBoard) {
+  const offer = board.ping ?? board.errandPing;
+  if (!offer?.id) return;
+  const previous = await AsyncStorage.getItem(OFFER_KEY);
+  if (previous === offer.id) return;
+  const body = "dropoff" in offer && offer.dropoff ? `${offer.pickup} → ${offer.dropoff}` : offer.item;
+  await alertBackgroundOffer("Yangi Buyurtma!", body, offer.id);
+  await AsyncStorage.setItem(OFFER_KEY, offer.id);
 }
 
 export async function startBackgroundGps(courierId: string): Promise<BackgroundGps> {

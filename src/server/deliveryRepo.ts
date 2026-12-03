@@ -40,6 +40,7 @@ export type DeliveryUser = {
   passportNote: string | null;
   licenseNote: string | null;
   vehicleNote: string | null;
+  avatar: string | null;
   ledger: LedgerEntry[];
   createdAt: number;
   updatedAt: number;

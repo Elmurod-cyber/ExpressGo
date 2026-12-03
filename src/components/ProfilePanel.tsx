@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from "react";
-import { Image, Pressable, Text, TextInput, View } from "react-native";
+import { Image, Modal, Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSession, useT } from "../context/Session";
 import { LANGUAGE_SWITCH_ENABLED } from "../i18n";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { api } from "../services/api";
 import { formatMoney } from "../services/money";
-import { takeProofPhoto } from "../services/photo";
+import { pickAvatarPhoto, takeProofPhoto } from "../services/photo";
 import { editUzPhone, formatUzPhone } from "../services/phoneMask";
 import { DOC_LABEL, VEHICLE_LABEL } from "../server/rules";
 import type { CourierDocKind, CourierDocs, DocStatus } from "../types";
@@ -20,6 +20,7 @@ export function ProfilePanel({ onClose }: { onClose?: () => void }) {
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [docsOpen, setDocsOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
 
   async function uploadDoc(kind: CourierDocKind) {
     if (!account) return;
@@ -30,6 +31,24 @@ export function ProfilePanel({ onClose }: { onClose?: () => void }) {
       const uri = await takeProofPhoto();
       if (!uri) return;
       replaceAccount(await api.submitCourierDoc(account.id, kind, uri));
+      setSaved(true);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t("saved_fail"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changePhoto() {
+    if (!account) return;
+    setBusy(true);
+    setError(null);
+    setSaved(false);
+    try {
+      const uri = await pickAvatarPhoto();
+      if (!uri) return;
+      const next = await api.updateProfile(account.id, { avatar: uri });
+      replaceAccount(next.avatar ? next : { ...next, avatar: uri });
       setSaved(true);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t("saved_fail"));
@@ -58,11 +77,25 @@ export function ProfilePanel({ onClose }: { onClose?: () => void }) {
   return (
     <View className="mt-3 rounded-3xl bg-white px-4 py-3">
       <View className="flex-row items-center">
+        {account.role === "courier" ? (
+          <Pressable
+            onPress={() => setPhotoOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={account.avatar ? t("profile.photo_change") : t("profile.photo_add")}
+            className="mr-3"
+          >
+            {account.avatar ? (
+              <Image source={{ uri: account.avatar }} style={{ width: 56, height: 56, borderRadius: 28 }} />
+            ) : (
+              <View className="h-14 w-14 items-center justify-center rounded-full bg-canvas">
+                <Ionicons name="person" size={26} color="#667085" />
+              </View>
+            )}
+          </Pressable>
+        ) : null}
         <View className="flex-1 pr-3">
-          <Text className="text-base font-bold text-ink">{t("profile")}</Text>
-          <Text className="text-xs text-muted">
-            {account.role === "courier" ? t("profile.courier") : t("profile.sender")}
-          </Text>
+          <Text className="text-lg font-bold text-ink">{account.name.toLocaleUpperCase("uz-UZ")}</Text>
+          <Text className="text-sm text-muted">{formatUzPhone(account.phone)}</Text>
         </View>
         {LANGUAGE_SWITCH_ENABLED ? <LanguageSwitch flush /> : null}
         {onClose ? (
@@ -138,6 +171,30 @@ export function ProfilePanel({ onClose }: { onClose?: () => void }) {
           {busy ? t("saving") : t("save")}
         </Text>
       </Pressable>
+
+      <Modal visible={photoOpen} transparent animationType="fade" onRequestClose={() => setPhotoOpen(false)}>
+        <Pressable onPress={() => setPhotoOpen(false)} accessibilityRole="button" className="flex-1 items-center justify-center bg-black/70 px-6">
+          <Pressable onPress={() => undefined} className="w-full items-center rounded-3xl bg-white px-5 py-5">
+            {account.avatar ? (
+              <Image source={{ uri: account.avatar }} style={{ width: 280, height: 280, borderRadius: 24 }} />
+            ) : (
+              <View className="h-52 w-52 items-center justify-center rounded-full bg-canvas">
+                <Ionicons name="person" size={72} color="#667085" />
+              </View>
+            )}
+            <Pressable
+              onPress={() => void changePhoto()}
+              disabled={busy}
+              accessibilityRole="button"
+              className={`mt-5 w-full items-center rounded-2xl py-4 ${busy ? "bg-slate-200" : "bg-[#121212]"}`}
+            >
+              <Text className={`text-base font-bold ${busy ? "text-slate-500" : "text-white"}`}>
+                {account.avatar ? t("profile.photo_change") : t("profile.photo_add")}
+              </Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Pressable onPress={signOut} accessibilityRole="button" className="mt-1 h-10 items-center justify-center">
         <Text className="text-sm font-semibold text-red-600">{t("logout")}</Text>

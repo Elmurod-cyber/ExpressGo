@@ -166,6 +166,7 @@ export type Account = {
   shiftStartedAt: number | null;
   docs: CourierDocs | null;
   isAdmin: boolean;
+  avatar: string | null;
 };
 
 export type VehicleKind = "walk" | "moto" | "car" | "cargo";

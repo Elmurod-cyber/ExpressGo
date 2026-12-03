@@ -13,15 +13,18 @@ type AuthMode = "signup" | "login";
 
 type RegisterScreenProps = {
   role: Role;
-  onBack: () => void;
+  onBack?: () => void;
+  initialPhone?: string;
+  initialName?: string;
+  lockPhone?: boolean;
 };
 
-export function RegisterScreen({ role, onBack }: RegisterScreenProps) {
+export function RegisterScreen({ role, onBack, initialPhone, initialName, lockPhone = false }: RegisterScreenProps) {
   const { signIn } = useSession();
   const t = useT();
   const [mode, setMode] = useState<AuthMode>("signup");
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState(formatUzPhone(""));
+  const [name, setName] = useState(initialName ?? "");
+  const [phone, setPhone] = useState(initialPhone ? formatUzPhone(initialPhone) : formatUzPhone(""));
   const [vehicle, setVehicle] = useState<VehicleKind>("moto");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -148,10 +151,12 @@ export function RegisterScreen({ role, onBack }: RegisterScreenProps) {
   return (
     <Screen>
       <View className="px-5 pt-2">
-        <View className="flex-row justify-end">
-          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t("close")} className="h-10 w-10 items-center justify-center">
-            <Ionicons name="close" size={22} color="#98A2B3" />
-          </Pressable>
+        <View className="h-10 flex-row justify-end">
+          {onBack ? (
+            <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t("close")} className="h-10 w-10 items-center justify-center">
+              <Ionicons name="close" size={22} color="#98A2B3" />
+            </Pressable>
+          ) : null}
         </View>
 
         <View className="items-center">
@@ -182,8 +187,9 @@ export function RegisterScreen({ role, onBack }: RegisterScreenProps) {
             value={phone}
             onChangeText={(value) => setPhone((prev) => editUzPhone(value, prev))}
             placeholder="+998"
-            keyboardType="phone-pad"
-          />
+          keyboardType="phone-pad"
+          editable={!lockPhone}
+        />
 
           {signup && courier ? (
             <View className="mb-4">
@@ -247,6 +253,7 @@ function AuthField({
   onChangeText,
   placeholder,
   keyboardType = "default",
+  editable = true,
 }: {
   label: string;
   icon: "person-outline" | "call-outline";
@@ -254,6 +261,7 @@ function AuthField({
   onChangeText: (value: string) => void;
   placeholder: string;
   keyboardType?: "default" | "phone-pad" | "number-pad";
+  editable?: boolean;
 }) {
   return (
     <View className="mb-4">
@@ -266,6 +274,7 @@ function AuthField({
           placeholder={placeholder}
           placeholderTextColor="#98A2B3"
           keyboardType={keyboardType}
+          editable={editable}
           className="ml-2 flex-1 py-3.5 text-base text-ink"
         />
       </View>
