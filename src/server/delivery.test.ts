@@ -28,6 +28,8 @@ import {
   listMine,
   pickupDelivery,
   registerAccount,
+  checkPartnerCode,
+  openCourierWithProof,
   requestLogin,
   reviewDoc,
   pingCourier,
@@ -157,6 +159,29 @@ test("yangi kuryerga 50 000 hadya, yuborilgan depozit yozilmaydi", async () => {
     deposit: 500000,
   });
   assert.equal(courier.balance, 50_000);
+});
+
+test("partner SMS kodi hisob ochmaydi, keyin kuryer shu kod bilan kiradi", async () => {
+  const repo = useTempRepo();
+  process.env.EG_OTP_DEV = "";
+  delete process.env.SMS_WEBHOOK_URL;
+  delete process.env.ESKIZ_EMAIL;
+  delete process.env.ESKIZ_SECRET;
+  delete process.env.ESKIZ_LIVE;
+  delete process.env.USMS_LIVE;
+  try {
+    const challenge = await requestLogin({ role: "courier", phone: "998900000099" });
+    assert.equal(challenge.testCode, "1234");
+    const checked = await checkPartnerCode({ phone: "+998900000099", code: "1234" });
+    assert.equal(checked.ok, true);
+    assert.equal(await repo.readUserByPhone("998900000099", "courier"), null);
+    await assert.rejects(() => verifyLogin({ role: "courier", phone: "998900000099", code: "1234" }), /Avval kod/);
+    const session = await openCourierWithProof({ proof: checked.proof, phone: "998900000099", name: "Ali" });
+    assert.equal(session.account.role, "courier");
+    assert.equal(session.account.balance, 50_000);
+  } finally {
+    process.env.EG_OTP_DEV = "1";
+  }
 });
 
 test("SMS sozlanmasa sinov kodi 1234 qabul qilinadi", async () => {

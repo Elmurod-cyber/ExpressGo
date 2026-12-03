@@ -455,14 +455,7 @@ export async function requestLogin(input: { role: Role | string; phone: string }
   return issueOtp(role, phone);
 }
 
-export async function verifyLogin(input: {
-  role: Role | string;
-  phone: string;
-  code: string;
-}): Promise<{ account: Account; token: string }> {
-  const role = assertRole(input.role);
-  const phone = digits(input.phone);
-  const typed = input.code.replace(/\D/g, "");
+async function matchOtp(phone: string, role: Role, typed: string): Promise<void> {
   const store = repo();
   const row = await store.readOtp(phone, role);
   if (!row) fail("Avval kodni yuboring.");
@@ -473,6 +466,67 @@ export async function verifyLogin(input: {
     await store.writeOtp(row);
     fail("Kod noto'g'ri.");
   }
+}
+
+const PARTNER_PROOF_MS = 30 * 60 * 1000;
+const partnerProofs = new Map<string, { phone: string; expiresAt: number }>();
+
+function usePartnerProof(proof: string, phone: string): void {
+  const row = partnerProofs.get(proof);
+  if (!row || row.expiresAt < Date.now() || row.phone !== phone) fail("Kod muddati tugadi. Qayta yuboring.");
+  partnerProofs.delete(proof);
+}
+
+/** Partner kirishi: SMS kodni tekshiradi, hisob ochmaydi, 30 daqiqa yaroqli tasdiq qaytaradi. */
+export async function checkPartnerCode(input: { phone: string; code: string; consume?: boolean }): Promise<{ ok: true; proof: string }> {
+  const phone = digits(input.phone);
+  const typed = input.code.replace(/\D/g, "");
+  if (phone.length < 9) fail("Telefon raqamini to'liq yozing.");
+  if (typed.length < 4) fail("Kod noto'g'ri.");
+  await matchOtp(phone, "courier", typed);
+  await repo().deleteOtp(phone, "courier");
+  const proof = randomBytes(32).toString("hex");
+  partnerProofs.set(proof, { phone, expiresAt: Date.now() + PARTNER_PROOF_MS });
+  return { ok: true, proof };
+}
+
+/** Haydovchi va usta: SMS tasdig'i borligini tekshirib, bir marta ishlatadi. */
+export function assertPartnerProof(input: { proof: string; phone: string }): { ok: true } {
+  const phone = digits(input.phone);
+  if (phone.length < 9) fail("Telefon raqamini to'liq yozing.");
+  usePartnerProof(input.proof ?? "", phone);
+  return { ok: true };
+}
+
+/** Kuryer: SMS tasdig'i bilan hisob va sessiyani ochadi. Ikkinchi SMS ketmaydi. */
+export async function openCourierWithProof(input: { proof: string; phone: string; name: string }): Promise<{ account: Account; token: string }> {
+  const phone = digits(input.phone);
+  const name = input.name.trim();
+  if (phone.length < 9) fail("Telefon raqamini to'liq yozing.");
+  if (name.length < 2) fail("Ismingizni yozing.");
+  usePartnerProof(input.proof ?? "", phone);
+  const store = repo();
+  const user = (await store.readUserByPhone(phone, "courier")) ?? blankUser({ role: "courier", name, phone, vehicle: "moto" });
+  if (user.name.trim() !== name) user.name = name;
+  user.phoneVerified = true;
+  user.updatedAt = Date.now();
+  applyServerAdmin(user);
+  await store.writeUser(user);
+  const token = randomBytes(32).toString("hex");
+  await store.writeSession({ tokenHash: sha256(token), userId: user.id, expiresAt: Date.now() + SESSION_MS });
+  return { account: toAccount(user), token };
+}
+
+export async function verifyLogin(input: {
+  role: Role | string;
+  phone: string;
+  code: string;
+}): Promise<{ account: Account; token: string }> {
+  const role = assertRole(input.role);
+  const phone = digits(input.phone);
+  const typed = input.code.replace(/\D/g, "");
+  const store = repo();
+  await matchOtp(phone, role, typed);
   const user = (await store.readUserByPhone(phone, role)) ?? blankUser({ role, name: "Mijoz", phone, vehicle: null });
   user.phoneVerified = true;
   user.updatedAt = Date.now();
