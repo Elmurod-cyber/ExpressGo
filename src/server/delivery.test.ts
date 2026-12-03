@@ -28,6 +28,7 @@ import {
   listMine,
   pickupDelivery,
   registerAccount,
+  assertPartnerProof,
   checkPartnerCode,
   openCourierWithProof,
   requestLogin,
@@ -176,9 +177,14 @@ test("partner SMS kodi hisob ochmaydi, keyin kuryer shu kod bilan kiradi", async
     assert.equal(checked.ok, true);
     assert.equal(await repo.readUserByPhone("998900000099", "courier"), null);
     await assert.rejects(() => verifyLogin({ role: "courier", phone: "998900000099", code: "1234" }), /Avval kod/);
+    await assertPartnerProof({ proof: checked.proof, phone: "998900000099" });
     const session = await openCourierWithProof({ proof: checked.proof, phone: "998900000099", name: "Ali" });
     assert.equal(session.account.role, "courier");
     assert.equal(session.account.balance, 50_000);
+    const again = await openCourierWithProof({ proof: checked.proof, phone: "998900000099", name: "Ali" });
+    assert.equal(again.account.id, session.account.id);
+    assert.equal(again.account.balance, 50_000);
+    await assert.rejects(() => openCourierWithProof({ proof: "boshqa", phone: "998900000099", name: "Ali" }), /Kod muddati/);
   } finally {
     process.env.EG_OTP_DEV = "1";
   }

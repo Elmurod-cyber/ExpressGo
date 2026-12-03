@@ -468,13 +468,41 @@ async function matchOtp(phone: string, role: Role, typed: string): Promise<void>
   }
 }
 
-const PARTNER_PROOF_MS = 30 * 60 * 1000;
+const PARTNER_GRANT_MS = 180 * 24 * 60 * 60 * 1000;
+const PARTNER_GRANT_ROLE = "partner" as Role;
 const partnerProofs = new Map<string, { phone: string; expiresAt: number }>();
 
-function usePartnerProof(proof: string, phone: string): void {
+function rememberPartnerProof(phone: string, proof: string, expiresAt: number) {
+  partnerProofs.set(proof, { phone, expiresAt });
+}
+
+async function savePartnerGrant(phone: string, proof: string): Promise<void> {
+  const expiresAt = Date.now() + PARTNER_GRANT_MS;
+  rememberPartnerProof(phone, proof, expiresAt);
+  await repo().writeOtp({
+    phone,
+    role: PARTNER_GRANT_ROLE,
+    codeHash: sha256(proof),
+    expiresAt,
+    tries: 0,
+  });
+}
+
+async function partnerGrantOk(proof: string, phone: string): Promise<boolean> {
   const row = partnerProofs.get(proof);
-  if (!row || row.expiresAt < Date.now() || row.phone !== phone) fail("Kod muddati tugadi. Qayta yuboring.");
-  partnerProofs.delete(proof);
+  if (row && row.phone === phone && row.expiresAt >= Date.now()) return true;
+  if (row) partnerProofs.delete(proof);
+  const stored = await repo().readOtp(phone, PARTNER_GRANT_ROLE);
+  if (!stored || stored.expiresAt < Date.now()) return false;
+  if (!sameHash(stored.codeHash, sha256(proof))) return false;
+  rememberPartnerProof(phone, proof, stored.expiresAt);
+  return true;
+}
+
+function clearPartnerGrantMemory(phone: string) {
+  for (const [proof, row] of partnerProofs) {
+    if (row.phone === phone) partnerProofs.delete(proof);
+  }
 }
 
 /** Partner kirishi: SMS kodni tekshiradi, hisob ochmaydi, 30 daqiqa yaroqli tasdiq qaytaradi. */
@@ -486,15 +514,15 @@ export async function checkPartnerCode(input: { phone: string; code: string; con
   await matchOtp(phone, "courier", typed);
   await repo().deleteOtp(phone, "courier");
   const proof = randomBytes(32).toString("hex");
-  partnerProofs.set(proof, { phone, expiresAt: Date.now() + PARTNER_PROOF_MS });
+  await savePartnerGrant(phone, proof);
   return { ok: true, proof };
 }
 
-/** Haydovchi va usta: SMS tasdig'i borligini tekshirib, bir marta ishlatadi. */
-export function assertPartnerProof(input: { proof: string; phone: string }): { ok: true } {
+/** Haydovchi va usta: SMS tasdig'i borligini tekshiradi. Tasdiq kuryer uchun ham qoladi. */
+export async function assertPartnerProof(input: { proof: string; phone: string }): Promise<{ ok: true }> {
   const phone = digits(input.phone);
   if (phone.length < 9) fail("Telefon raqamini to'liq yozing.");
-  usePartnerProof(input.proof ?? "", phone);
+  if (!(await partnerGrantOk(input.proof ?? "", phone))) fail("Kod muddati tugadi. Qayta yuboring.");
   return { ok: true };
 }
 
@@ -504,7 +532,7 @@ export async function openCourierWithProof(input: { proof: string; phone: string
   const name = input.name.trim();
   if (phone.length < 9) fail("Telefon raqamini to'liq yozing.");
   if (name.length < 2) fail("Ismingizni yozing.");
-  usePartnerProof(input.proof ?? "", phone);
+  if (!(await partnerGrantOk(input.proof ?? "", phone))) fail("Kod muddati tugadi. Qayta yuboring.");
   const store = repo();
   const user = (await store.readUserByPhone(phone, "courier")) ?? blankUser({ role: "courier", name, phone, vehicle: "moto" });
   if (user.name.trim() !== name) user.name = name;
@@ -778,6 +806,8 @@ export async function deleteOwnAccount(actor: Actor): Promise<void> {
 export async function deletePartnerAccount(phone: string): Promise<void> {
   const key = digits(phone);
   if (key.length < 9) fail("Telefon raqamini to'liq yozing.");
+  clearPartnerGrantMemory(key);
+  await repo().deleteOtp(key, PARTNER_GRANT_ROLE).catch(() => undefined);
   forgetPartnerMemory(key);
   await forgetTripPhone(key).catch(() => undefined);
   await forgetMasterPhone(key).catch(() => undefined);
