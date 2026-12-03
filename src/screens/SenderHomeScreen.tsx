@@ -22,6 +22,7 @@ import { HistoryStats } from "../components/HistoryStats";
 import { ChatBox } from "../components/ChatBox";
 import { SenderTabBar, type SenderPage } from "../components/SenderTabBar";
 import { KitchenPanel } from "../components/FoodBoard";
+import { tashkentDayStart } from "../services/tashkentDay";
 
 type SenderTab = "active" | "map" | "history";
 
@@ -389,8 +390,21 @@ function SenderOrders({
   }
 
   const visible = useMemo(() => {
-    const pool = tab === "history" ? historyStatuses : liveStatuses;
-    return orders.filter((order) => pool.includes(order.status));
+    const today = tashkentDayStart();
+    const finishedAt = (order: SenderOrder) => order.deliveredAt ?? order.cancelledAt;
+    const settledToday = (order: SenderOrder) => {
+      const at = finishedAt(order);
+      return historyStatuses.includes(order.status) && at != null && at >= today;
+    };
+    if (tab === "history") {
+      return orders.filter((order) => {
+        if (!historyStatuses.includes(order.status)) return false;
+        const at = finishedAt(order);
+        return at == null || at < today;
+      });
+    }
+    if (tab === "map") return orders.filter((order) => liveStatuses.includes(order.status));
+    return orders.filter((order) => liveStatuses.includes(order.status) || settledToday(order));
   }, [orders, tab]);
 
   const pins = useMemo(

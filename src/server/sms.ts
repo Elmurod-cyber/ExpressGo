@@ -1,10 +1,10 @@
-import { randomInt } from "node:crypto";
-
-const inbox = new Map<string, string>();
+import { rememberDevOtp } from "./otpCode";
 
 function digits(phone: string): string {
   return phone.replace(/\D/g, "");
 }
+
+export { makeOtpCode, readDevOtp, SMS_TEST_CODE, smsTestMode } from "./otpCode";
 
 export function otpConfigured(): "dev" | "usms" | "eskiz" | "webhook" | "off" {
   if (process.env.EG_OTP_DEV === "1") return "dev";
@@ -15,20 +15,6 @@ export function otpConfigured(): "dev" | "usms" | "eskiz" | "webhook" | "off" {
   if (process.env.ESKIZ_EMAIL?.trim() && process.env.ESKIZ_SECRET?.trim()) return "eskiz";
   if (process.env.SMS_WEBHOOK_URL?.trim()) return "webhook";
   return "off";
-}
-
-export const SMS_TEST_CODE = "1234";
-
-/** USMS_LIVE=1 yoki ESKIZ_LIVE=1 bo'lmaguncha SMS ketmaydi, kod 1234. */
-export function smsTestMode(): boolean {
-  if (process.env.EG_OTP_DEV === "1") return false;
-  if (process.env.USMS_LIVE === "1") return false;
-  return process.env.ESKIZ_LIVE !== "1";
-}
-
-/** Haqiqiy SMS uchun 5 xona. Sinov kodi alohida, 1234. */
-export function makeOtpCode(): string {
-  return String(randomInt(0, 100_000)).padStart(5, "0");
 }
 
 function maskPhone(phone: string): string {
@@ -44,7 +30,7 @@ export async function sendLoginCode(phone: string, code: string): Promise<void> 
     throw new Error("SMS sozlanmagan. Kirish kodi yuborilmadi.");
   }
   if (mode === "dev") {
-    inbox.set(digits(phone), code);
+    rememberDevOtp(phone, code);
     console.log(`[Express Go][otp-dev] ${maskPhone(phone)} uchun sinov kodi saqlandi. Bu SMS emas.`);
     return;
   }
@@ -163,8 +149,3 @@ async function sendEskiz(phone: string, code: string): Promise<void> {
   throw new Error("SMS yuborilmadi.");
 }
 
-/** Faqat EG_OTP_DEV=1. HTTP javobiga chiqarilmaydi. */
-export function readDevOtp(phone: string): string | null {
-  if (process.env.EG_OTP_DEV !== "1") return null;
-  return inbox.get(digits(phone)) ?? null;
-}

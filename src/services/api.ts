@@ -84,6 +84,7 @@ const SHARED_RPC = new Set([
   "finishPasswordReset",
   "loginWithPassword",
   "getAccount",
+  "deleteAccount",
   "creditCourier",
   "topUp",
   "getKassa",
@@ -186,6 +187,9 @@ export const api = {
   },
   getAccount(userId: string): Promise<Account> {
     return invoke("getAccount", [userId], () => server.getAccount(userId));
+  },
+  deleteAccount(userId: string): Promise<void> {
+    return invoke("deleteAccount", [userId], () => server.deleteAccount(userId));
   },
   updateProfile(userId: string, input: { name?: string; phone?: string; photo?: string | null }): Promise<Account> {
     return invoke("updateProfile", [userId, input], () => server.updateProfile(userId, input));
@@ -539,6 +543,7 @@ export const api = {
     phone: string;
     dropoff: string;
     handoff?: "pickup" | "courier" | null;
+    pay?: "cash" | "card" | null;
     lines: { name: string; qty: number; price: number }[];
     guestToken?: string | null;
   }): Promise<FoodTicket> {

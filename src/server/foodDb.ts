@@ -86,6 +86,16 @@ async function userId(phone: string, name: string, address?: string): Promise<st
   return typeof id === "string" ? id : null;
 }
 
+export async function forgetFoodPhone(phone: string): Promise<void> {
+  if (!pool) return;
+  await pool.query(
+    `update public.eg_food_users
+     set full_name = 'O''chirilgan', address = null, phone_number = 'deleted:' || id::text
+     where phone_number = $1`,
+    [phone],
+  );
+}
+
 export async function saveFoodUserRow(phone: string, name: string): Promise<void> {
   if (!pool) return;
   await userId(phone, name);

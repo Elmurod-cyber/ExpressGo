@@ -1,4 +1,5 @@
 import type { ImageSourcePropType } from "react-native";
+import { kitchenById } from "../server/kitchens";
 
 export type FoodDish = {
   id: string;
@@ -13,6 +14,7 @@ export type FoodPlace = {
   name: string;
   address: string;
   phone: string;
+  card: string;
   image: ImageSourcePropType;
   dishes: FoodDish[];
 };
@@ -23,6 +25,7 @@ export const FOOD_PLACES: FoodPlace[] = [
     name: "Shahrixon Fastfood",
     address: "Shahrixon shahri, Asaka ko'chasi, 6-uy",
     phone: "+998 (90) 222-33-77",
+    card: kitchenById("shahrixon")?.card ?? "",
     image: require("../../assets/food/food-cover.jpg"),
     dishes: [
       {
@@ -67,6 +70,7 @@ export const FOOD_PLACES: FoodPlace[] = [
     name: "Andijon taomomasi",
     address: "Andijon shahri, Bobur shoh ko'chasi, 12-uy",
     phone: "+998 (91) 333-44-88",
+    card: kitchenById("andijon")?.card ?? "",
     image: require("../../assets/food/andijon-cover.jpg"),
     dishes: [
       {

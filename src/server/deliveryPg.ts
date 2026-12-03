@@ -161,6 +161,10 @@ class PgDeliveryRepository implements DeliveryRepository {
     await this.db().query("delete from public.eg_delivery_sessions where user_id = $1", [userId]);
   }
 
+  async deleteLoginChallenges(phone: string, role: Role): Promise<void> {
+    await this.db().query("delete from public.eg_login_challenges where phone = $1 and role = $2", [phone, role]);
+  }
+
   async writeLoginChallenge(row: LoginChallenge): Promise<void> {
     await this.db().query(
       `insert into public.eg_login_challenges (id, phone, role, purpose, name, chat_id, confirmed, expires_at)

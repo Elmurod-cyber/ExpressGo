@@ -25,6 +25,7 @@ export const RPC = {
   },
   getAccount: (_userId?: string) => delivery.accountOf(requireActor()),
   updateProfile: (_userId: string, input: Parameters<typeof delivery.saveProfile>[1]) => delivery.saveProfile(requireActor(), input),
+  deleteAccount: (_userId?: string) => delivery.deleteOwnAccount(requireActor()),
   requestPhoneChange: (phone: string) => delivery.requestPhoneChange(requireActor(), phone),
   confirmPhoneChange: (input: Parameters<typeof delivery.confirmPhoneChange>[1]) => delivery.confirmPhoneChange(requireActor(), input),
   setPushToken: (_userId: string, token: string) => delivery.savePushToken(requireActor(), token),

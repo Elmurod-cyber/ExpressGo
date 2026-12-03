@@ -1,25 +1,28 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Image, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 import { Screen } from "../components/Screen";
 import { LanguageSwitch } from "../components/LanguageSwitch";
 import { useNight } from "../services/theme";
 import { BrandSheet } from "../components/BrandSheet";
+import { BrandWord } from "../components/BrandMark";
 import { ScreenEnter } from "../components/ScreenEnter";
 import { statusLabel } from "../components/orderStatus";
 import { useSession, useT } from "../context/Session";
 import { useArea } from "../context/Area";
 import { matchesArea } from "../server/places";
 import { api } from "../services/api";
+import { homeSuggestions, matchesSearch, type HomeSearchHit } from "../services/homeSearch";
 import { formatMoney } from "../services/money";
 import { VEHICLE_LABEL } from "../server/rules";
 import type { BuilderCard, LiveJob, TripCard } from "../types";
 import { RegisterScreen } from "./RegisterScreen";
 import { SenderApp } from "./SenderHomeScreen";
 import { IntercityScreen, TripEntry } from "./IntercityScreen";
-import { FoodScreen } from "../components/FoodBoard";
+import { FoodOrders, FoodScreen } from "../components/FoodBoard";
 import { BuildScreen } from "./BuildScreen";
+import { CareScreen } from "./CareScreen";
 import { DeliveryEntry } from "./DeliveryEntry";
 import { CityTabBar, type CityBarTab, type CityTab } from "../components/CityTabBar";
 import { useInbox } from "../hooks/useInbox";
@@ -32,11 +35,11 @@ type Feed = "all" | "jobs" | "food" | "trips" | "barber" | "builder";
 export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: CityTab) => void; onProfile?: () => void }) {
   const t = useT();
   const night = useNight();
-  const { account } = useSession();
+  const tiles = night ? homeArt : homeArtDay;
+  const { account, locale } = useSession();
   const area = useArea();
   const [gate, setGate] = useState<Gate | null>(null);
   const [feed, setFeed] = useState<Feed>("all");
-  const [barberAsk, setBarberAsk] = useState(false);
   const [jobs, setJobs] = useState<LiveJob[]>([]);
   const [trips, setTrips] = useState<TripCard[]>([]);
   const [builders, setBuilders] = useState<BuilderCard[]>([]);
@@ -46,6 +49,11 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
   const [detail, setDetail] = useState<{ kind: "job" | "trip"; id: string } | null>(null);
   const [tripDoor, setTripDoor] = useState<"gate" | "list">("gate");
   const [senderFocus, setSenderFocus] = useState<SenderPage>("home");
+  const [ordersHere, setOrdersHere] = useState(false);
+  const [query, setQuery] = useState("");
+  const [foodPlace, setFoodPlace] = useState<string | null>(null);
+  const [foodDish, setFoodDish] = useState<string | null>(null);
+  const [careOffer, setCareOffer] = useState<string | null>(null);
   const { inbox } = useInbox(account?.id, true);
 
   const load = useCallback(async () => {
@@ -73,6 +81,9 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
 
   function pickFeed(next: Exclude<Feed, "all">) {
     setDetail(null);
+    setFoodPlace(null);
+    setFoodDish(null);
+    setCareOffer(null);
     if (feed === next) {
       setFeed("all");
       return;
@@ -95,6 +106,55 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
   ]
     .sort((a, b) => b.at - a.at)
     .slice(0, 12);
+  const needle = query.trim();
+  const shown = needle
+    ? city.filter((card) => {
+        const text =
+          card.kind === "job"
+            ? `${card.job.pickup} ${card.job.dropoff} ${card.job.item}`
+            : card.kind === "trip"
+              ? `${card.trip.from} ${card.trip.to} ${card.trip.whenLabel} ${card.trip.vehicle ?? ""}`
+              : `${card.builder.name} ${card.builder.text} ${card.builder.region} ${card.builder.area} ${tradeName(t, card.builder.trade)}`;
+        return matchesSearch(needle, text);
+      })
+    : city;
+  const suggestions = homeSuggestions({
+    query: needle,
+    locale,
+    label: t,
+    jobs: localJobs,
+    trips,
+    builders: localBuilders,
+  });
+
+  function openHit(hit: HomeSearchHit) {
+    setQuery("");
+    setDetail(null);
+    setFoodPlace(null);
+    setFoodDish(null);
+    setCareOffer(null);
+    if (hit.go === "job" && hit.ref) {
+      openDetail({ kind: "job", id: hit.ref });
+      return;
+    }
+    if (hit.go === "trip" && hit.ref) {
+      openDetail({ kind: "trip", id: hit.ref });
+      return;
+    }
+    if (hit.go === "place" && hit.ref) {
+      setFoodPlace(hit.ref);
+      setFoodDish(hit.focus ?? null);
+      setFeed("food");
+      return;
+    }
+    if (hit.go === "care" && hit.ref) {
+      setCareOffer(hit.ref);
+      setFeed("barber");
+      return;
+    }
+    if (hit.go === "trips") setTripDoor("gate");
+    if (hit.go === "food" || hit.go === "barber" || hit.go === "builder" || hit.go === "trips" || hit.go === "jobs") setFeed(hit.go);
+  }
   const tile = boardWidth > 0 ? Math.floor((boardWidth - 16) / 3) : 0;
   const tileH = tile > 0 ? Math.round(tile * 0.92) : 0;
   const pickedJob = detail?.kind === "job" ? jobs.find((job) => job.id === detail.id) ?? null : null;
@@ -107,10 +167,15 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
   }, [detail, jobs, trips]);
 
   const inDelivery = account?.role === "sender" && (feed === "jobs" || gate === "sender");
-  const barTab: CityBarTab =
-    inDelivery && (senderFocus === "orders" || senderFocus === "chat") ? senderFocus : "home";
+  const sectionFeed = feed === "food" || feed === "trips" || feed === "builder" || feed === "barber";
+  const barTab: CityBarTab = ordersHere
+    ? "orders"
+    : inDelivery && (senderFocus === "orders" || senderFocus === "chat")
+      ? senderFocus
+      : "home";
 
   function openCity(next: CityTab) {
+    setOrdersHere(false);
     setGate(null);
     setFeed("all");
     setSenderFocus("home");
@@ -119,6 +184,7 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
 
   function pickBar(next: CityBarTab) {
     if (next === "home") {
+      setOrdersHere(false);
       setGate(null);
       setFeed("all");
       setTripDoor("gate");
@@ -127,8 +193,13 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
       return;
     }
     if (next === "chat" || (next === "orders" && inDelivery)) {
+      setOrdersHere(false);
       setSenderFocus(next);
       setGate("sender");
+      return;
+    }
+    if (next === "orders" && sectionFeed) {
+      setOrdersHere(true);
       return;
     }
     openCity(next);
@@ -141,6 +212,35 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
         <View className="min-h-0 flex-1">{body}</View>
         <CityTabBar tab={barTab} chat={delivery} unread={inbox.unread} onChange={pickBar} />
       </View>
+    );
+  }
+
+  if (ordersHere && feed === "food") {
+    return dock(
+      <ScreenEnter>
+        <FoodOrders />
+      </ScreenEnter>,
+    );
+  }
+  if (ordersHere && feed === "trips") {
+    return dock(
+      <ScreenEnter>
+        <IntercityScreen start="rider" pane="mine" onBack={() => setOrdersHere(false)} />
+      </ScreenEnter>,
+    );
+  }
+  if (ordersHere && feed === "builder") {
+    return dock(
+      <ScreenEnter>
+        <BuildScreen mineOnly onBack={() => setOrdersHere(false)} onNeedAccount={onProfile} />
+      </ScreenEnter>,
+    );
+  }
+  if (ordersHere && feed === "barber") {
+    return dock(
+      <ScreenEnter>
+        <CareScreen mineOnly onBack={() => setOrdersHere(false)} />
+      </ScreenEnter>,
     );
   }
 
@@ -183,7 +283,15 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
   if (feed === "food") {
     return dock(
       <ScreenEnter>
-        <FoodScreen onBack={() => setFeed("all")} />
+        <FoodScreen
+          startPlaceId={foodPlace}
+          startDishId={foodDish}
+          onBack={() => {
+            setFoodPlace(null);
+            setFoodDish(null);
+            setFeed("all");
+          }}
+        />
       </ScreenEnter>,
     );
   }
@@ -191,6 +299,13 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
     return dock(
       <ScreenEnter>
         <BuildScreen onBack={() => setFeed("all")} onNeedAccount={onProfile} />
+      </ScreenEnter>,
+    );
+  }
+  if (feed === "barber") {
+    return dock(
+      <ScreenEnter>
+        <CareScreen startOfferId={careOffer} onBack={() => { setCareOffer(null); setFeed("all"); }} />
       </ScreenEnter>,
     );
   }
@@ -225,9 +340,7 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
         <View className="flex-row items-center">
           <BrandSheet />
           <View className="ml-2.5 min-w-0 flex-1">
-            <Text className="text-xl font-bold text-ink" numberOfLines={1}>
-              Express Go
-            </Text>
+            <BrandWord size={26} />
           </View>
           <LanguageSwitch light={night} compact />
           <Pressable
@@ -243,6 +356,51 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
             )}
           </Pressable>
         </View>
+        <View className="mt-3 flex-row items-center rounded-2xl border border-line bg-card px-3">
+          <Ionicons name="search" size={18} color="#98A2B3" />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t("home.find")}
+            placeholderTextColor="#98A2B3"
+            returnKeyType="search"
+            accessibilityRole="search"
+            className="ml-2 h-12 flex-1 bg-transparent text-base text-ink"
+            style={{ padding: 0 }}
+          />
+          {query.trim() ? (
+            <Pressable
+              onPress={() => setQuery("")}
+              accessibilityRole="button"
+              accessibilityLabel={t("cancel")}
+              className="h-8 w-8 items-center justify-center"
+            >
+              <Ionicons name="close" size={16} color="#98A2B3" />
+            </Pressable>
+          ) : null}
+        </View>
+        {suggestions.length > 0 ? (
+          <View className="mt-2 overflow-hidden rounded-2xl border border-line bg-card">
+            {suggestions.map((hit, index) => (
+              <Pressable
+                key={hit.id}
+                onPress={() => openHit(hit)}
+                accessibilityRole="button"
+                className={`flex-row items-center px-3 py-3 active:opacity-80 ${index > 0 ? "border-t border-line" : ""}`}
+              >
+                <Ionicons name="search" size={16} color="#98A2B3" />
+                <View className="ml-3 min-w-0 flex-1">
+                  <Text className="text-sm font-semibold text-ink" numberOfLines={1}>
+                    {hit.title}
+                  </Text>
+                  <Text className="text-xs text-muted" numberOfLines={1}>
+                    {hit.hint}
+                  </Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         <Pressable onPress={area.openPicker} accessibilityRole="button" className="mt-3 flex-row items-center self-start">
           <Ionicons name="location" size={16} color="#FF8A00" />
           <Text className="ml-1.5 text-sm font-semibold text-ink">
@@ -261,14 +419,14 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
           {tile > 0 ? (
             <>
               <View className="flex-row" style={{ gap: 8 }}>
-                <ServiceTile art={homeArt.food} label={t("home.food")} width={tile} height={tileH} onPress={() => pickFeed("food")} />
-                <ServiceTile art={homeArt.barber} label={t("city.tile_barber")} width={tile} height={tileH} onPress={() => pickFeed("barber")} />
-                <ServiceTile art={homeArt.build} label={t("city.tile_builder")} width={tile} height={tileH} onPress={() => pickFeed("builder")} />
+                <ServiceTile art={tiles.food} label={t("home.food")} width={tile} height={tileH} light={!night} onPress={() => pickFeed("food")} />
+                <ServiceTile art={tiles.barber} label={t("city.tile_barber")} width={tile} height={tileH} light={!night} onPress={() => pickFeed("barber")} />
+                <ServiceTile art={tiles.build} label={t("city.tile_builder")} width={tile} height={tileH} light={!night} labelLow onPress={() => pickFeed("builder")} />
               </View>
               <View className="mt-2 flex-row" style={{ gap: 8 }}>
-                <ServiceTile art={homeArt.car} label={t("city.tile_trip")} width={tile} height={tileH} onPress={() => pickFeed("trips")} />
+                <ServiceTile art={tiles.car} label={t("city.tile_trip")} width={tile} height={tileH} light={!night} onPress={() => pickFeed("trips")} />
                 <ServiceTile
-                  art={homeArt.scooter}
+                  art={tiles.scooter}
                   label={t("city.tile_delivery")}
                   width={tile * 2 + 8}
                   height={tileH}
@@ -290,18 +448,22 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
               <Text className="text-lg font-bold text-ink">{t("trip.live")}</Text>
               <Text className="text-sm font-semibold text-[#FF8A00]">{t("home.see_all")} →</Text>
             </View>
-            {booting && city.length === 0 ? (
+            {booting && shown.length === 0 ? (
               <View className="mt-6 items-center">
                 <ActivityIndicator color="#FF8A00" />
               </View>
-            ) : city.length === 0 ? (
+            ) : needle && shown.length === 0 && suggestions.length === 0 ? (
+              <View className="mt-3 items-center rounded-3xl bg-card px-5 py-8">
+                <Text className="text-center text-base font-semibold text-ink">{t("home.find_empty")}</Text>
+              </View>
+            ) : shown.length === 0 ? (
               <View className="mt-3 items-center rounded-3xl bg-card px-5 py-8">
                 <Ionicons name="megaphone-outline" size={28} color="#FF8A00" />
                 <Text className="mt-3 text-center text-base font-semibold text-ink">{t("city.all_empty")}</Text>
                 <Text className="mt-1 text-center text-sm leading-5 text-muted">{t("city.all_hint")}</Text>
               </View>
             ) : (
-              city.map((card) =>
+              shown.map((card) =>
                 card.kind === "job" ? (
                   <HomeAd
                     key={`job-${card.job.id}`}
@@ -316,7 +478,7 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
                 ) : card.kind === "trip" ? (
                   <HomeAd
                     key={`trip-${card.trip.id}`}
-                    art={homeArt.car}
+                    art={tiles.car}
                     kicker={card.trip.offer === "driver" ? t("trip.driver") : t("trip.rider")}
                     title={`${card.trip.from} → ${card.trip.to}`}
                     body={`${card.trip.whenLabel} · ${t("trip.seats")}: ${card.trip.seats}`}
@@ -328,7 +490,7 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
                 ) : (
                   <HomeAd
                     key={`builder-${card.builder.id}`}
-                    art={homeArt.build}
+                    art={tiles.build}
                     kicker={t("city.tile_builder")}
                     title={tradeName(t, card.builder.trade) || card.builder.name}
                     body={card.builder.text}
@@ -339,20 +501,6 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
                 ),
               )
             )}
-          </>
-        ) : feed === "barber" ? (
-          <>
-            <Pressable
-              onPress={() => setBarberAsk(true)}
-              accessibilityRole="button"
-              className="mt-5 items-center rounded-full bg-[#1047C4] py-3.5 active:opacity-90"
-            >
-              <Text className="text-base font-bold text-white">{t("city.barber_book")}</Text>
-            </Pressable>
-            <View className="mt-3 rounded-3xl bg-card px-5 py-6">
-              <Text className="text-base font-semibold text-ink">{barberAsk ? t("city.food_empty") : t("city.barber_empty")}</Text>
-              {barberAsk ? null : <Text className="mt-2 text-sm text-muted">{t("city.barber_hint")}</Text>}
-            </View>
           </>
         ) : (
           <>
@@ -474,7 +622,15 @@ const homeArt = {
   food: require("../../assets/home/food.jpg"),
   car: require("../../assets/home/car.jpg"),
   build: require("../../assets/home/build.jpg"),
-  barber: require("../../assets/home/barber.jpg"),
+  barber: require("../../assets/home/services.jpg"),
+};
+
+const homeArtDay = {
+  scooter: homeArt.scooter,
+  food: require("../../assets/home/food-day.jpg"),
+  car: require("../../assets/home/car-day.jpg"),
+  build: require("../../assets/home/build-day.jpg"),
+  barber: require("../../assets/home/services-day.jpg"),
 };
 
 function HomeAd({
@@ -538,6 +694,8 @@ function ServiceTile({
   width,
   height,
   wide = false,
+  light = false,
+  labelLow = false,
   onPress,
 }: {
   art: number;
@@ -545,6 +703,8 @@ function ServiceTile({
   width: number;
   height: number;
   wide?: boolean;
+  light?: boolean;
+  labelLow?: boolean;
   onPress: () => void;
 }) {
   return (
@@ -552,16 +712,17 @@ function ServiceTile({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={{ width, height }}
+      style={{ width, height, backgroundColor: light ? "#D6DEEB" : wide ? "#FC7E1A" : "#000000" }}
       className="overflow-hidden rounded-[18px] active:opacity-90"
     >
-      <Image source={art} style={{ width, height }} resizeMode="cover" />
-      <View className="absolute inset-x-0 bottom-0 px-2 pb-2.5">
+      <Image source={art} style={{ width, height, transform: [{ translateY: -10 }] }} resizeMode="cover" />
+      <View className={`absolute inset-x-0 bottom-0 px-2 ${labelLow ? "pb-0" : "pb-1"}`}>
         <Text
           numberOfLines={2}
           adjustsFontSizeToFit
           minimumFontScale={0.8}
-          className={`text-center font-bold text-white ${wide ? "text-[15px]" : "text-xs"}`}
+          className={`text-center font-normal ${light ? "text-[#171717]" : "text-white"}`}
+          style={{ fontWeight: "400", fontSize: 14 }}
         >
           {label}
         </Text>

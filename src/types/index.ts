@@ -37,6 +37,7 @@ export type FoodLine = {
 export type FoodTicketStatus = "new" | "accepted" | "preparing" | "ready" | "rejected" | "sent" | "cancelled";
 
 export type FoodHandoff = "pickup" | "courier";
+export type FoodPay = "cash" | "card";
 
 export type FoodTicket = {
   id: string;
@@ -47,11 +48,13 @@ export type FoodTicket = {
   customerPhone: string;
   dropoff: string;
   handoff: FoodHandoff;
+  pay?: FoodPay | null;
   lines: FoodLine[];
   foodTotal: number;
   status: FoodTicketStatus;
   orderId: string | null;
   at: number;
+  closedAt?: number | null;
 };
 
 export type KitchenDesk = {

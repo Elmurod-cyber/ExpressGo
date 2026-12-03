@@ -23,6 +23,7 @@ export type DeliveryUser = {
   isAdmin: boolean;
   name: string;
   photo?: string | null;
+  deleted?: boolean;
   balance: number;
   vehicle: VehicleKind | null;
   shiftOn: boolean;
@@ -125,6 +126,7 @@ export type DeliveryRepository = {
   readSession(tokenHash: string): Promise<SessionRow | null>;
   deleteSession(tokenHash: string): Promise<void>;
   deleteSessionsForUser(userId: string): Promise<void>;
+  deleteLoginChallenges(phone: string, role: Role): Promise<void>;
   writeLoginChallenge(row: LoginChallenge): Promise<void>;
   readLoginChallenge(id: string): Promise<LoginChallenge | null>;
   readLoginChallengeByChat(chatId: number): Promise<LoginChallenge | null>;
@@ -245,6 +247,11 @@ export function createFileDeliveryRepository(file: string): DeliveryRepository {
     async deleteSessionsForUser(userId) {
       await gate(() => {
         data.sessions = data.sessions.filter((item) => item.userId !== userId);
+      });
+    },
+    async deleteLoginChallenges(phone, role) {
+      await gate(() => {
+        data.challenges = data.challenges.filter((item) => item.phone !== phone || item.role !== role);
       });
     },
     async writeLoginChallenge(row) {

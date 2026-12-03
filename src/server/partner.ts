@@ -19,6 +19,7 @@ type Notice = {
   customerName: string;
   dropoff: string;
   handoff: "pickup" | "courier";
+  pay?: "cash" | "card";
   lines: { name: string; qty: number }[];
   total: number;
 };
@@ -89,7 +90,11 @@ export async function notifyKitchen(info: Notice): Promise<void> {
   if (!chatId) return;
   const lines = info.lines.map((line) => `${line.qty}× ${line.name}`).join("\n");
   const way = info.handoff === "pickup" ? "Mijoz o'zi olib ketadi" : `Manzil: ${info.dropoff}`;
-  const text = [`Yangi buyurtma`, info.placeName, lines, `Jami: ${info.total} so'm`, way, info.customerName].filter(Boolean).join("\n");
+  const pay =
+    info.pay === "card"
+      ? "To'lov: Kartaga o'tkazma. Kartangizni tekshiring. Pul tushgan bo'lsa qabul qiling, taom tayyorlash shundan keyin boshlanadi."
+      : "To'lov: Naqd pul";
+  const text = [`Yangi buyurtma`, info.placeName, lines, `Jami: ${info.total} so'm`, pay, way, info.customerName].filter(Boolean).join("\n");
   await telegram("sendMessage", {
     chat_id: chatId,
     text,
@@ -217,14 +222,16 @@ function partnerHtml(): string {
     function card(ticket) {
       const lines = ticket.lines.map((line) => '<div class="row"><span>' + esc(line.qty) + '× ' + esc(line.name) + '</span><span>' + money(line.qty * line.price) + '</span></div>').join("");
       const where = ticket.handoff === "pickup" ? "Mijoz o'zi olib ketadi" : esc(ticket.dropoff);
+      const pay = ticket.pay === "card" ? "To'lov: Kartaga o'tkazma. Kartani tekshiring, keyin qabul qiling." : "To'lov: Naqd pul";
       let buttons = "";
       if (ticket.status === "new") {
-        buttons = '<button class="act ok" data-act="accept" data-id="' + esc(ticket.id) + '">Qabul qilish</button><button class="act no" data-act="reject" data-id="' + esc(ticket.id) + '">Bekor qilish</button>';
+        const accept = ticket.pay === "card" ? "Tekshirib qabul qilish" : "Qabul qilish";
+        buttons = '<button class="act ok" data-act="accept" data-id="' + esc(ticket.id) + '">' + accept + '</button><button class="act no" data-act="reject" data-id="' + esc(ticket.id) + '">Bekor qilish</button>';
       } else if (ticket.status === "accepted" || ticket.status === "preparing" || (ticket.status === "ready" && ticket.handoff !== "pickup")) {
         const caption = ticket.handoff === "pickup" ? "Tayyor, mijoz olib ketadi" : "Tayyor bo'ldi (kuryer chaqirish)";
         buttons = '<button class="act go" data-act="ready" data-id="' + esc(ticket.id) + '">' + caption + '</button>';
       }
-      return '<article class="card"><div class="tag">' + label(ticket.status) + '</div>' + lines + '<div class="row"><b>Jami</b><b>' + money(ticket.foodTotal) + '</b></div><p class="muted">' + where + '<br>' + esc(ticket.customerName) + ' · ' + esc(ticket.customerPhone) + '</p>' + buttons + '</article>';
+      return '<article class="card"><div class="tag">' + label(ticket.status) + '</div>' + lines + '<div class="row"><b>Jami</b><b>' + money(ticket.foodTotal) + '</b></div><p class="muted">' + pay + '<br>' + where + '<br>' + esc(ticket.customerName) + ' · ' + esc(ticket.customerPhone) + '</p>' + buttons + '</article>';
     }
     function paint() {
       if (!latest) return;

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Keyboard, Linking, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Dimensions, Image, Keyboard, Linking, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import * as Location from "expo-location";
 import { Screen } from "./Screen";
-import { keyboardFrameTop } from "../services/keyboardInset";
+import { keyboardFrameTop, useKeyboardOverlap } from "../services/keyboardInset";
 import { FoodHeader } from "./FoodHeader";
 import { api } from "../services/api";
 import { readFoodCart, saveFoodCartSnap, type FoodCartSnap, type FoodProfile } from "../services/foodProfile";
@@ -10,19 +11,82 @@ import { getSessionToken } from "../services/sessionToken";
 import { FOOD_PLACES, type FoodDish, type FoodPlace } from "../data/foodPlaces";
 import { formatMoney } from "../services/money";
 import { useNight } from "../services/theme";
-import { formatUzPhone } from "../services/phoneMask";
+import { tashkentDayStart } from "../services/tashkentDay";
+import { describePoint } from "../services/geo";
 import { useSession, useT } from "../context/Session";
 import { useActivePoll } from "../hooks/useActivePoll";
 import { RegisterScreen } from "../screens/RegisterScreen";
 import type { FoodTicket, KitchenDesk } from "../types";
+import type { RefObject } from "react";
 
-export function FoodScreen({ onBack }: { onBack: () => void }) {
+function FoodFind({
+  value,
+  active,
+  inputRef,
+  onChange,
+  onFocus,
+  onBlur,
+}: {
+  value: string;
+  active: boolean;
+  inputRef: RefObject<TextInput | null>;
+  onChange: (value: string) => void;
+  onFocus: () => void;
+  onBlur: () => void;
+}) {
   const t = useT();
+  return (
+    <Pressable
+      onPress={() => inputRef.current?.focus()}
+      accessibilityRole="search"
+      className="mt-1 flex-row items-center rounded-2xl border border-line bg-card px-3"
+    >
+      <Ionicons name="search" size={18} color="#98A2B3" />
+      <TextInput
+        ref={inputRef}
+        value={value}
+        onChangeText={onChange}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        placeholder={active ? "" : t("food.find")}
+        placeholderTextColor="#98A2B3"
+        returnKeyType="search"
+        className="ml-2 h-12 flex-1 bg-transparent text-base text-ink"
+      />
+      {value.trim() ? (
+        <Pressable
+          onPress={() => {
+            onChange("");
+            inputRef.current?.focus();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t("cancel")}
+          className="h-8 w-8 items-center justify-center"
+        >
+          <Ionicons name="close" size={16} color="#98A2B3" />
+        </Pressable>
+      ) : null}
+    </Pressable>
+  );
+}
+
+export function FoodScreen({
+  onBack,
+  startPlaceId = null,
+  startDishId = null,
+}: {
+  onBack: () => void;
+  startPlaceId?: string | null;
+  startDishId?: string | null;
+}) {
+  const t = useT();
+  const overlap = useKeyboardOverlap();
   const { account } = useSession();
   const customer: FoodProfile | null = account
     ? { name: account.name, phone: account.phone, token: getSessionToken() }
     : null;
-  const [placeId, setPlaceId] = useState<string | null>(null);
+  const [placeId, setPlaceId] = useState<string | null>(startPlaceId);
+  const [dishFocus, setDishFocus] = useState<string | null>(startDishId);
   const [find, setFind] = useState("");
   const [findOn, setFindOn] = useState(false);
   const findRef = useRef<TextInput>(null);
@@ -71,7 +135,17 @@ export function FoodScreen({ onBack }: { onBack: () => void }) {
         onCartOpened={() => setOpenCart(false)}
         onCartChange={(dishId, next) => changeCart(place.id, dishId, next)}
         onCartClear={() => setCart({ restaurantId: place.id, items: {} })}
-        onBack={() => setPlaceId(null)}
+        onBack={() => {
+          setDishFocus(null);
+          setPlaceId(null);
+        }}
+        focusDishId={dishFocus}
+        find={find}
+        findOn={findOn}
+        findRef={findRef}
+        onFind={setFind}
+        onFindFocus={() => setFindOn(true)}
+        onFindBlur={() => setFindOn(false)}
       />
     );
   }
@@ -85,8 +159,9 @@ export function FoodScreen({ onBack }: { onBack: () => void }) {
     : FOOD_PLACES;
 
   return (
-    <Screen compact>
-      <View className="px-4 pt-2">
+    <Screen scroll={false}>
+      <View className="min-h-0 flex-1">
+      <View className="px-4">
         <FoodHeader
           title={t("city.tile_food")}
           onBack={onBack}
@@ -97,38 +172,10 @@ export function FoodScreen({ onBack }: { onBack: () => void }) {
             setOpenCart(true);
           }}
         />
-        <Pressable
-          onPress={() => findRef.current?.focus()}
-          accessibilityRole="search"
-          className="mt-4 flex-row items-center rounded-2xl border border-line bg-card px-3"
-        >
-          <Ionicons name="search" size={18} color="#98A2B3" />
-          <TextInput
-            ref={findRef}
-            value={find}
-            onChangeText={setFind}
-            onFocus={() => setFindOn(true)}
-            onBlur={() => setFindOn(false)}
-            placeholder={findOn ? "" : t("food.find")}
-            placeholderTextColor="#98A2B3"
-            returnKeyType="search"
-            className="ml-2 h-12 flex-1 bg-transparent text-base text-ink"
-          />
-          {find.trim() ? (
-            <Pressable
-              onPress={() => {
-                setFind("");
-                findRef.current?.focus();
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t("cancel")}
-              className="h-8 w-8 items-center justify-center"
-            >
-              <Ionicons name="close" size={16} color="#98A2B3" />
-            </Pressable>
-          ) : null}
-        </Pressable>
-        {customer ? <FoodMine token={customer.token} onExpired={() => setAskLogin(true)} /> : null}
+        <FoodFind value={find} active={findOn} inputRef={findRef} onChange={setFind} onFocus={() => setFindOn(true)} onBlur={() => setFindOn(false)} />
+      </View>
+      <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: overlap + 16 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <View className="px-4">
         {places.length === 0 ? <Text className="mt-4 text-sm text-muted">{t("food.find_empty")}</Text> : null}
         {places.map((item) => (
           <Pressable
@@ -156,6 +203,8 @@ export function FoodScreen({ onBack }: { onBack: () => void }) {
           </Pressable>
         ))}
       </View>
+      </ScrollView>
+      </View>
     </Screen>
   );
 }
@@ -169,6 +218,13 @@ function PlaceMenu({
   onCartOpened,
   onCartChange,
   onCartClear,
+  find,
+  findOn,
+  findRef,
+  onFind,
+  onFindFocus,
+  onFindBlur,
+  focusDishId,
 }: {
   place: FoodPlace;
   onBack: () => void;
@@ -178,13 +234,37 @@ function PlaceMenu({
   onCartOpened: () => void;
   onCartChange: (dishId: string, next: number) => void;
   onCartClear: () => void;
+  find: string;
+  findOn: boolean;
+  findRef: RefObject<TextInput | null>;
+  onFind: (value: string) => void;
+  onFindFocus: () => void;
+  onFindBlur: () => void;
+  focusDishId?: string | null;
 }) {
   const t = useT();
+  const night = useNight();
+  const overlap = useKeyboardOverlap();
   const pageScroll = useRef<ScrollView>(null);
+  const blockHeight = useRef({ head: 0, cart: 0 });
+  const rowBox = useRef<Record<string, { y: number; h: number }>>({});
+  const [viewport, setViewport] = useState(0);
+  const [lit, setLit] = useState(Boolean(focusDishId));
+  useEffect(() => {
+    if (!focusDishId) {
+      setLit(false);
+      return;
+    }
+    setLit(true);
+    const id = setTimeout(() => setLit(false), 5000);
+    return () => clearTimeout(id);
+  }, [focusDishId]);
   const dropoffFocused = useRef(false);
-  const [open, setOpen] = useState(false);
   const [dropoff, setDropoff] = useState("");
+  const [locating, setLocating] = useState(false);
   const [choice, setChoice] = useState<"pickup" | "courier" | null>(null);
+  const [pay, setPay] = useState<"cash" | "card" | null>(null);
+  const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -195,14 +275,35 @@ function PlaceMenu({
   const lines = place.dishes
     .map((dish) => ({ dish, qty: cart[dish.id] ?? 0 }))
     .filter((line) => line.qty > 0);
+  const needle = find.trim().toLowerCase();
+  const dishes = needle
+    ? place.dishes.filter((dish) => `${t(dish.nameKey)} ${t(dish.detailKey)}`.toLowerCase().includes(needle))
+    : place.dishes;
   const count = lines.reduce((sum, line) => sum + line.qty, 0);
   const total = lines.reduce((sum, line) => sum + line.qty * line.dish.price, 0);
 
   useEffect(() => {
     if (!openCart) return;
-    setOpen(true);
     onCartOpened();
+    const id = setTimeout(() => pageScroll.current?.scrollTo({ y: 0, animated: true }), 80);
+    return () => clearTimeout(id);
   }, [openCart, onCartOpened]);
+
+  useEffect(() => {
+    if (!focusDishId || viewport <= 0) return;
+    const center = () => {
+      const row = rowBox.current[focusDishId];
+      if (!row) return;
+      const y = blockHeight.current.head + blockHeight.current.cart + row.y;
+      pageScroll.current?.scrollTo({ y: Math.max(0, y - viewport / 2 + row.h / 2), animated: true });
+    };
+    const soon = setTimeout(center, 80);
+    const later = setTimeout(center, 450);
+    return () => {
+      clearTimeout(soon);
+      clearTimeout(later);
+    };
+  }, [focusDishId, viewport, dishes.length]);
 
   useEffect(() => {
     let stop = false;
@@ -236,12 +337,6 @@ function PlaceMenu({
       if (row) setTracked(row);
     }).catch(() => undefined);
   }, 15000, Boolean(tracked));
-
-  useEffect(() => {
-    if (!open) return;
-    const id = setTimeout(() => pageScroll.current?.scrollToEnd({ animated: true }), 80);
-    return () => clearTimeout(id);
-  }, [open, choice]);
 
   const scrollY = useRef(0);
   const handoffRef = useRef<View>(null);
@@ -282,12 +377,55 @@ function PlaceMenu({
     };
   }, []);
 
+  useEffect(() => {
+    if (!choice || count === 0) return;
+    const id = setTimeout(() => revealHandoff.current(Dimensions.get("window").height - 24), 80);
+    return () => clearTimeout(id);
+  }, [choice, count]);
+
   function setQty(id: string, next: number) {
     setSent(false);
+    if (count === 0 && next > 0) pageScroll.current?.scrollTo({ y: 0, animated: true });
     onCartChange(id, next);
   }
 
+  const cardShown = "1234 5678 9000 XXXX";
+
+  async function useHere() {
+    setError(null);
+    setLocating(true);
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== "granted") {
+        setError(t("trip.gps_off"));
+        return;
+      }
+      const here = await Location.getCurrentPositionAsync({});
+      const label = await describePoint({ lat: here.coords.latitude, lng: here.coords.longitude });
+      setDropoff(label);
+    } catch {
+      setError(t("trip.gps_off"));
+    } finally {
+      setLocating(false);
+    }
+  }
+
+  async function copyCard() {
+    try {
+      const clipboard = await import("expo-clipboard");
+      await clipboard.setStringAsync(cardShown);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  }
+
   async function send(handoff: "pickup" | "courier") {
+    if (!pay) {
+      setError(t("food.pay_need"));
+      return;
+    }
     if (handoff === "courier" && dropoff.trim().length < 2) {
       setError(t("food.drop"));
       return;
@@ -308,6 +446,7 @@ function PlaceMenu({
         phone: customer.phone,
         dropoff: handoff === "pickup" ? place.address : dropoff,
         handoff,
+        pay,
         lines: lines.map((line) => ({ name: t(line.dish.nameKey), qty: line.qty, price: line.dish.price })),
         guestToken: customer.token,
       });
@@ -315,7 +454,6 @@ function PlaceMenu({
       onCartClear();
       setError(null);
       setSent(true);
-      setOpen(false);
       setChoice(null);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : t("fail.generic");
@@ -330,11 +468,176 @@ function PlaceMenu({
     return <RegisterScreen role="sender" onBack={() => setAskLogin(false)} />;
   }
 
-  return (
-    <Screen compact scrollRef={pageScroll} onScrollOffset={(y) => { scrollY.current = y; }}>
-      <View className="px-4 pt-2">
-        <FoodHeader title={place.name} onBack={onBack} cartCount={count} onCart={() => setOpen((value) => !value)} />
+  const cartCard = count > 0 ? (
+    <View collapsable={false} className="px-4 pb-1 pt-3" style={{ backgroundColor: night ? "#171717" : "#F4F6FB" }}>
+      <View className="rounded-[28px] bg-card px-4 py-3">
+        <View className="flex-row items-center justify-between">
+          <Text className="text-base font-bold text-ink">{t("food.cart")}</Text>
+          <Text className="text-base font-bold text-ink">{formatMoney(total)}</Text>
+        </View>
+        {lines.map((line) => (
+          <View key={line.dish.id} className="mt-2 flex-row items-center">
+            <Text className="min-w-0 flex-1 text-sm font-semibold text-ink" numberOfLines={1}>
+              {t(line.dish.nameKey)}
+            </Text>
+            <Text className="mx-2 text-xs font-bold text-[#C2410C]">{formatMoney(line.dish.price * line.qty)}</Text>
+            <Qty qty={line.qty} onChange={(next) => setQty(line.dish.id, next)} />
+          </View>
+        ))}
+              <View className="mt-3 flex-row">
+                <Pressable
+                  onPress={() => {
+                    setError(null);
+                    setPay("cash");
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: pay === "cash" }}
+                  className={`flex-1 items-center rounded-2xl border px-2 py-3 ${pay === "cash" ? "border-[#F59E0B] bg-[#F59E0B]" : "border-[#D0D5DD] bg-card"}`}
+                >
+                  <Text className={`text-center text-sm font-bold ${pay === "cash" ? "text-[#171717]" : "text-ink"}`}>{t("food.pay_cash")}</Text>
+                </Pressable>
+                <View className="w-2" />
+                <Pressable
+                  onPress={() => {
+                    setError(null);
+                    setPay("card");
+                    setCopied(false);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: pay === "card" }}
+                  className={`flex-1 items-center rounded-2xl border px-2 py-3 ${pay === "card" ? "border-[#155EEF] bg-[#155EEF]" : "border-[#D0D5DD] bg-card"}`}
+                >
+                  <Text className={`text-center text-sm font-bold ${pay === "card" ? "text-white" : "text-ink"}`}>{t("food.pay_card")}</Text>
+                </Pressable>
+              </View>
+              {pay === "card" ? (
+                <View className="mt-3 flex-row items-center rounded-2xl border border-line px-3 py-2">
+                  <Text className="flex-1 text-base font-bold tracking-wide text-ink" selectable>
+                    {cardShown}
+                  </Text>
+                  <Pressable
+                    onPress={() => void copyCard()}
+                    accessibilityRole="button"
+                    accessibilityLabel={copied ? t("food.card_copied") : t("food.card_copy")}
+                    className="ml-2 h-9 w-9 items-center justify-center"
+                  >
+                    <Ionicons name={copied ? "checkmark" : "copy-outline"} size={20} color={night ? "#93C5FD" : "#155EEF"} />
+                  </Pressable>
+                </View>
+              ) : null}
+        {error ? <Text className="mt-2 text-sm text-red-600">{error}</Text> : null}
+        {!accepting ? <Text className="mt-2 text-sm font-semibold text-[#C2410C]">{t("food.closed_customer")}</Text> : null}
+        <View ref={handoffRef} collapsable={false}>
+          <View className="mt-3 flex-row">
+            <Pressable
+              onPress={() => {
+                setError(null);
+                setChoice("pickup");
+              }}
+              disabled={busy || count === 0 || !accepting}
+              accessibilityRole="button"
+              accessibilityState={{ selected: choice === "pickup" }}
+              className={`flex-1 items-center rounded-2xl border px-2 py-3 ${busy || count === 0 || !accepting ? "border-transparent bg-slate-200" : choice === "pickup" ? "border-[#155EEF] bg-[#155EEF]" : "border-[#D0D5DD] bg-card"}`}
+            >
+              <Text
+                numberOfLines={2}
+                className={`text-center text-sm font-bold ${busy || count === 0 || !accepting ? "text-slate-500" : choice === "pickup" ? "text-white" : "text-ink"}`}
+              >
+                {t("food.pickup_self")}
+              </Text>
+            </Pressable>
+            <View className="w-2" />
+            <Pressable
+              onPress={() => {
+                setError(null);
+                setChoice("courier");
+              }}
+              disabled={busy || count === 0 || !accepting}
+              accessibilityRole="button"
+              accessibilityState={{ selected: choice === "courier" }}
+              className={`flex-1 items-center rounded-2xl border px-2 py-3 ${busy || count === 0 || !accepting ? "border-transparent bg-slate-200" : choice === "courier" ? "border-[#16A34A] bg-[#16A34A]" : "border-[#D0D5DD] bg-card"}`}
+            >
+              <Text
+                numberOfLines={2}
+                className={`text-center text-sm font-bold ${busy || count === 0 || !accepting ? "text-slate-500" : choice === "courier" ? "text-white" : "text-ink"}`}
+              >
+                {t("food.courier_go")}
+              </Text>
+            </Pressable>
+          </View>
+          {choice === "courier" ? (
+            <View className="mt-2 flex-row items-center rounded-2xl border border-line pr-1">
+              <TextInput
+                value={dropoff}
+                onChangeText={setDropoff}
+                onFocus={() => {
+                  dropoffFocused.current = true;
+                  setTimeout(() => revealHandoff.current(frameTop.current), 180);
+                }}
+                onBlur={() => {
+                  dropoffFocused.current = false;
+                }}
+                placeholder={t("food.drop")}
+                placeholderTextColor="#98A2B3"
+                className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base text-ink"
+              />
+              <Pressable
+                onPress={() => void useHere()}
+                disabled={locating}
+                accessibilityRole="button"
+                accessibilityLabel={t("create.here")}
+                className="h-9 w-9 items-center justify-center"
+              >
+                {locating ? <ActivityIndicator size="small" color="#FF8A00" /> : <Ionicons name="locate" size={18} color="#FF8A00" />}
+              </Pressable>
+            </View>
+          ) : null}
+          {choice ? (
+            <Pressable
+              onPress={() => void send(choice)}
+              disabled={busy || count === 0 || !accepting}
+              accessibilityRole="button"
+              className={`mt-2 items-center rounded-2xl py-3 ${busy || count === 0 || !accepting ? "bg-slate-200" : choice === "pickup" ? "bg-[#155EEF] active:opacity-90" : "bg-[#16A34A] active:opacity-90"}`}
+            >
+              <Text className={`text-sm font-bold ${busy || count === 0 || !accepting ? "text-slate-500" : "text-white"}`}>
+                {busy ? "..." : t("food.confirm_send")}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  ) : null;
 
+  return (
+    <Screen scroll={false}>
+      <View className="min-h-0 flex-1">
+        <View className="px-4">
+          <FoodHeader title={place.name} onBack={onBack} cartCount={count} onCart={() => pageScroll.current?.scrollTo({ y: 0, animated: true })} />
+          <FoodFind value={find} active={findOn} inputRef={findRef} onChange={onFind} onFocus={onFindFocus} onBlur={onFindBlur} />
+        </View>
+        <ScrollView
+          ref={pageScroll}
+          className="flex-1"
+          contentContainerStyle={{ paddingBottom: overlap + 16 + (focusDishId ? viewport / 2 : 0) }}
+          keyboardShouldPersistTaps="handled"
+          stickyHeaderIndices={count > 0 ? [1] : undefined}
+          onLayout={(event) => {
+            const next = Math.round(event.nativeEvent.layout.height);
+            setViewport((prev) => (prev === next ? prev : next));
+          }}
+          onScroll={(event) => {
+            scrollY.current = event.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+        >
+        <View
+          className="px-4"
+          onLayout={(event) => {
+            blockHeight.current.head = event.nativeEvent.layout.height;
+          }}
+        >
         <View className="overflow-hidden rounded-[28px] bg-card">
           <View>
             <Image source={place.image} style={{ width: "100%", height: 210 }} resizeMode="cover" accessibilityLabel={place.name} />
@@ -345,7 +648,15 @@ function PlaceMenu({
           <View className="px-4 py-3">
             <View className="flex-row items-start">
               <Ionicons name="location-sharp" size={16} color="#C2410C" />
-              <Text className="ml-2 flex-1 text-sm font-medium leading-5 text-ink">{place.address}</Text>
+              <View className="ml-2 min-w-0 flex-1">
+                <Text className="text-sm font-medium leading-5 text-ink">{place.address}</Text>
+                {place.id === "shahrixon" ? (
+                  <Text className="mt-1 text-sm font-semibold leading-5 text-[#C2410C]">{t("food.no_delivery")}</Text>
+                ) : null}
+                {place.id === "andijon" ? (
+                  <Text className={`mt-1 text-sm font-semibold leading-5 ${night ? "text-[#4ADE80]" : "text-[#15803D]"}`}>{t("food.has_delivery")}</Text>
+                ) : null}
+              </View>
             </View>
             <Pressable
               onPress={() => void Linking.openURL(`tel:+${digits}`)}
@@ -363,9 +674,15 @@ function PlaceMenu({
             <Text className="text-sm font-semibold text-white">{t("food.closed_customer")}</Text>
           </View>
         ) : null}
-        {sent && !open ? (
+        {sent && count === 0 ? (
           <View className="mt-3 rounded-2xl bg-[#121212] px-4 py-3">
-            <Text className="text-sm font-semibold text-white">{t("food.placed")}</Text>
+            <Text className="text-sm font-semibold text-white">
+              {tracked && tracked.status !== "new" && tracked.status !== "rejected" && tracked.status !== "cancelled"
+                ? t("food.accepted")
+                : pay === "card"
+                  ? t("food.placed_card")
+                  : t("food.placed")}
+            </Text>
             {tracked ? (
               <Text className="mt-1 text-sm font-bold text-[#FDBA74]">
                 {t("food.your_status")}: {t(`food.status_${tracked.status}`)}
@@ -373,124 +690,45 @@ function PlaceMenu({
             ) : null}
           </View>
         ) : null}
-
+        </View>
+        <View
+          onLayout={(event) => {
+            blockHeight.current.cart = event.nativeEvent.layout.height;
+          }}
+        >
+          {cartCard}
+        </View>
+        <View className="px-4">
         <Text className="mb-1 mt-5 text-xs font-semibold uppercase tracking-wide text-muted">{t("food.menu")}</Text>
-        {place.dishes.map((dish) => (
-          <DishRow key={dish.id} dish={dish} qty={cart[dish.id] ?? 0} onChange={(next) => setQty(dish.id, next)} />
-        ))}
-        {open ? (
-          <View className="mt-4 rounded-3xl bg-card px-4 py-3">
-            <Text className="text-base font-bold text-ink">{t("food.cart")}</Text>
-            {lines.length === 0 ? <Text className="mt-2 text-sm text-muted">{t("food.empty")}</Text> : null}
-            {lines.map((line) => (
-              <View key={line.dish.id} className="mt-3 flex-row items-center">
-                <Image source={line.dish.image} style={{ width: 44, height: 44, borderRadius: 12 }} />
-                <View className="ml-3 min-w-0 flex-1">
-                  <Text className="text-sm font-semibold text-ink" numberOfLines={1}>
-                    {t(line.dish.nameKey)}
-                  </Text>
-                  <Text className="text-xs font-bold text-[#C2410C]">{formatMoney(line.dish.price)}</Text>
-                </View>
-                <Qty qty={line.qty} onChange={(next) => setQty(line.dish.id, next)} />
-              </View>
-            ))}
-            <View className="mt-3 flex-row items-center justify-between border-t border-slate-100 pt-3">
-              <Text className="text-sm text-muted">{t("food.total")}</Text>
-              <Text className="text-base font-bold text-ink">{formatMoney(total)}</Text>
-            </View>
-            {customer ? (
-              <Text className="mt-3 text-sm font-semibold text-ink">{t("profile.using", { name: customer.name, phone: formatUzPhone(customer.phone) })}</Text>
-            ) : null}
-            <TextInput
-              value={dropoff}
-              onChangeText={setDropoff}
-              onFocus={() => {
-                dropoffFocused.current = true;
-                setTimeout(() => revealHandoff.current(frameTop.current), 180);
-              }}
-              onBlur={() => {
-                dropoffFocused.current = false;
-              }}
-              placeholder={t("food.drop")}
-              placeholderTextColor="#98A2B3"
-              className="mt-2 rounded-2xl border border-line bg-card px-3 py-2.5 text-base text-ink"
-            />
-            {error ? <Text className="mt-2 text-sm text-red-600">{error}</Text> : null}
-            {!accepting ? <Text className="mt-2 text-sm font-semibold text-[#C2410C]">{t("food.closed_customer")}</Text> : null}
-            <View ref={handoffRef} collapsable={false}>
-            <View className="mt-3 flex-row">
-              <Pressable
-                onPress={() => {
-                  setError(null);
-                  setChoice("pickup");
-                }}
-                disabled={busy || count === 0 || !accepting}
-                accessibilityRole="button"
-                accessibilityState={{ selected: choice === "pickup" }}
-                className={`flex-1 items-center rounded-2xl border px-2 py-3 ${busy || count === 0 || !accepting ? "border-transparent bg-slate-200" : choice === "pickup" ? "border-[#121212] bg-[#121212]" : "border-[#D0D5DD] bg-card"}`}
-              >
-                <Text
-                  numberOfLines={2}
-                  className={`text-center text-sm font-bold ${busy || count === 0 || !accepting ? "text-slate-500" : choice === "pickup" ? "text-white" : "text-ink"}`}
-                >
-                  {t("food.pickup_self")}
-                </Text>
-              </Pressable>
-              <View className="w-2" />
-              <Pressable
-                onPress={() => {
-                  setError(null);
-                  setChoice("courier");
-                }}
-                disabled={busy || count === 0 || !accepting}
-                accessibilityRole="button"
-                accessibilityState={{ selected: choice === "courier" }}
-                className={`flex-1 items-center rounded-2xl border px-2 py-3 ${busy || count === 0 || !accepting ? "border-transparent bg-slate-200" : choice === "courier" ? "border-[#FF8A00] bg-[#FF8A00]" : "border-[#D0D5DD] bg-card"}`}
-              >
-                <Text
-                  numberOfLines={2}
-                  className={`text-center text-sm font-bold ${busy || count === 0 || !accepting ? "text-slate-500" : choice === "courier" ? "text-[#171717]" : "text-ink"}`}
-                >
-                  {t("food.courier_go")}
-                </Text>
-              </Pressable>
-            </View>
-            <View className="h-4" />
-            </View>
-            {choice ? (
-              <View className="mt-3 rounded-2xl bg-card px-3 py-3">
-                <Text className="text-sm leading-5 text-ink">{t("food.confirm_q")}</Text>
-                <Text className="mt-1 text-sm font-bold text-[#C2410C]">
-                  {choice === "pickup" ? t("food.pickup_self") : t("food.courier_go")}
-                </Text>
-                <Pressable
-                  onPress={() => void send(choice)}
-                  disabled={busy || count === 0 || !accepting}
-                  accessibilityRole="button"
-                  className={`mt-3 items-center rounded-2xl py-3 ${busy || count === 0 || !accepting ? "bg-slate-200" : "bg-[#121212] active:opacity-90"}`}
-                >
-                  <Text className={`text-sm font-bold ${busy || count === 0 || !accepting ? "text-slate-500" : "text-white"}`}>
-                    {busy ? "..." : t("food.confirm_send")}
-                  </Text>
-                </Pressable>
-              </View>
-            ) : null}
+        {dishes.length === 0 ? <Text className="mt-4 text-sm text-muted">{t("food.find_empty")}</Text> : null}
+        {dishes.map((dish) => (
+          <View
+            key={dish.id}
+            onLayout={(event) => {
+              rowBox.current[dish.id] = { y: event.nativeEvent.layout.y, h: event.nativeEvent.layout.height };
+            }}
+          >
+            <DishRow dish={dish} qty={cart[dish.id] ?? 0} marked={lit && dish.id === focusDishId} onChange={(next) => setQty(dish.id, next)} />
           </View>
-        ) : null}
+        ))}
         <View className="h-4" />
+        </View>
+        </ScrollView>
       </View>
     </Screen>
   );
 }
 
-function DishRow({ dish, qty, onChange }: { dish: FoodDish; qty: number; onChange: (next: number) => void }) {
+function DishRow({ dish, qty, marked, onChange }: { dish: FoodDish; qty: number; marked?: boolean; onChange: (next: number) => void }) {
   const t = useT();
   const night = useNight();
   return (
-    <View className="mt-2 flex-row items-center rounded-3xl bg-card p-3">
+    <View className={`mt-2 flex-row items-center rounded-3xl bg-card p-3 ${marked ? "border-2 border-[#FF8A00]" : ""}`}>
       <Image source={dish.image} style={{ width: 84, height: 84, borderRadius: 20 }} resizeMode="cover" />
       <View className="ml-3 min-w-0 flex-1">
-        <Text className="text-base font-bold text-ink">{t(dish.nameKey)}</Text>
+        <Text className={`self-start text-base font-bold ${marked ? "text-[#171717]" : "text-ink"}`} style={marked ? { backgroundColor: "#FFCC00" } : undefined}>
+          {t(dish.nameKey)}
+        </Text>
         <Text className="mt-0.5 text-xs text-muted" numberOfLines={2}>
           {t(dish.detailKey)}
         </Text>
@@ -527,7 +765,63 @@ function Qty({ qty, onChange }: { qty: number; onChange: (next: number) => void 
   );
 }
 
-function FoodMine({ token, onClose, onExpired }: { token: string; onClose?: () => void; onExpired?: () => void }) {
+const FOOD_DONE = new Set<FoodTicket["status"]>(["rejected", "sent", "cancelled"]);
+
+function foodInHistory(ticket: FoodTicket, now = Date.now()): boolean {
+  const finished = ticket.status === "ready" || FOOD_DONE.has(ticket.status);
+  if (!finished) return false;
+  const stamp = ticket.status === "ready" ? ticket.at : (ticket.closedAt ?? ticket.at);
+  return stamp < tashkentDayStart(now);
+}
+
+export function FoodOrders() {
+  const t = useT();
+  const [section, setSection] = useState<"active" | "history">("active");
+  return (
+    <Screen>
+      <View className="px-4 pt-3">
+        <Text className="text-xl font-bold text-ink">{t("food.mine")}</Text>
+        <View className="mt-3 flex-row">
+          <Pressable
+            onPress={() => setSection("active")}
+            accessibilityRole="button"
+            accessibilityState={{ selected: section === "active" }}
+            className={`mr-2 flex-1 items-center rounded-2xl py-3 ${section === "active" ? "bg-[#C2410C]" : "bg-card"}`}
+          >
+            <Text className={`text-sm font-bold ${section === "active" ? "text-white" : "text-ink"}`}>{t("tab.active")}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setSection("history")}
+            accessibilityRole="button"
+            accessibilityState={{ selected: section === "history" }}
+            className={`flex-1 items-center rounded-2xl py-3 ${section === "history" ? "bg-[#C2410C]" : "bg-card"}`}
+          >
+            <Text className={`text-sm font-bold ${section === "history" ? "text-white" : "text-ink"}`}>{t("tab.history")}</Text>
+          </Pressable>
+        </View>
+        <FoodMine token={getSessionToken()} section={section} showEmpty />
+      </View>
+    </Screen>
+  );
+}
+
+export function FoodMine({
+  token,
+  section = "active",
+  title,
+  showEmpty = false,
+  onCount,
+  onClose,
+  onExpired,
+}: {
+  token: string;
+  section?: "active" | "history";
+  title?: string;
+  showEmpty?: boolean;
+  onCount?: (count: number) => void;
+  onClose?: () => void;
+  onExpired?: () => void;
+}) {
   const t = useT();
   const night = useNight();
   const [rows, setRows] = useState<FoodTicket[]>([]);
@@ -589,10 +883,16 @@ function FoodMine({ token, onClose, onExpired }: { token: string; onClose?: () =
     }
   }
 
+  const shown = rows.filter((ticket) => (section === "history" ? foodInHistory(ticket) : !foodInHistory(ticket)));
+  useEffect(() => {
+    if (!loading) onCount?.(shown.length);
+  }, [loading, onCount, shown.length]);
+  if (!loading && shown.length === 0 && !showEmpty) return null;
+
   return (
     <View className="mt-3 rounded-3xl bg-card px-4 py-4">
       <View className="flex-row items-center">
-        <Text className="flex-1 text-base font-bold text-ink">{t("food.mine")}</Text>
+        <Text className="flex-1 text-base font-bold text-ink">{title ?? t("food.mine")}</Text>
         {onClose ? (
           <Pressable onPress={onClose} accessibilityRole="button">
             <Text className="text-sm font-semibold text-brand">{t("food.back")}</Text>
@@ -600,14 +900,13 @@ function FoodMine({ token, onClose, onExpired }: { token: string; onClose?: () =
         ) : null}
       </View>
       {error ? <Text className="mt-2 text-sm text-red-600">{error}</Text> : null}
-      {loading && rows.length === 0 ? (
+      {loading && shown.length === 0 ? (
         <View className="mt-4 items-center">
           <ActivityIndicator color="#C2410C" />
         </View>
-      ) : rows.length === 0 ? (
-        <Text className="mt-3 text-sm text-muted">{t("food.empty")}</Text>
       ) : null}
-      {rows.map((ticket) => (
+      {!loading && shown.length === 0 ? <Text className="mt-3 text-sm text-muted">{t("orders.none")}</Text> : null}
+      {shown.map((ticket) => (
         <View key={ticket.id} className={`mt-3 rounded-2xl px-3 py-3 ${night ? "border border-[#3A3A3A] bg-[#2C2C2C]" : "bg-[#FFF7ED]"}`}>
           <Text className={`text-sm font-bold ${night ? "text-[#F4F6FB]" : "text-[#171717]"}`}>{ticket.placeName}</Text>
           <Text className={`mt-1 text-xs font-bold ${night ? "text-[#FF7A40]" : "text-[#C2410C]"}`}>{t(`food.status_${ticket.status}`)}</Text>
@@ -646,7 +945,10 @@ function FoodMine({ token, onClose, onExpired }: { token: string; onClose?: () =
               className="mt-2 rounded-2xl bg-card px-3 py-2 text-sm text-ink"
             />
           ) : (
-            <Text className={`mt-2 text-sm ${night ? "text-[#C8C8C8]" : "text-[#667085]"}`}>{ticket.handoff === "pickup" ? t("food.pickup_self") : ticket.dropoff}</Text>
+            <>
+              <Text className={`mt-2 text-sm ${night ? "text-[#C8C8C8]" : "text-[#667085]"}`}>{ticket.handoff === "pickup" ? t("food.pickup_self") : ticket.dropoff}</Text>
+              <Text className={`mt-1 text-sm font-semibold ${night ? "text-[#F4F6FB]" : "text-[#171717]"}`}>{ticket.pay === "card" ? t("food.pay_card") : t("food.pay_cash")}</Text>
+            </>
           )}
           {ticket.status === "new" ? (
             <View className="mt-3 flex-row">
@@ -746,6 +1048,7 @@ export function KitchenPanel({ userId, onSent }: { userId: string; onSent: () =>
                   <Text className="mt-1 text-sm text-ink">
                     {ticket.handoff === "pickup" ? t("food.pickup_self") : ticket.dropoff}
                   </Text>
+                  <Text className="mt-1 text-sm font-semibold text-ink">{ticket.pay === "card" ? t("food.pay_card") : t("food.pay_cash")}</Text>
                   <Text className="mt-2 text-xs font-bold text-[#C2410C]">{t(`food.status_${ticket.status}`)}</Text>
                   {error ? <Text className="mt-2 text-sm text-red-600">{error}</Text> : null}
                   {ticket.status === "new" ? (

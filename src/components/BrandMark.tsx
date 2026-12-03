@@ -1,6 +1,28 @@
-import { Image } from "react-native";
+import { Image, Text } from "react-native";
+import { useFonts } from "expo-font";
+import { Poppins_800ExtraBold_Italic } from "@expo-google-fonts/poppins/800ExtraBold_Italic";
 
 const logo = require("../../assets/brand/logo.jpg");
+
+/** Kirishdagi ExpressGo yozuvi. Go logodagi to'q sariq. */
+export function BrandWord({ size = 44 }: { size?: number }) {
+  const [ready] = useFonts({ Poppins_800ExtraBold_Italic });
+  return (
+    <Text
+      numberOfLines={1}
+      className="text-ink"
+      style={{
+        fontSize: size,
+        lineHeight: Math.round(size * 1.1),
+        fontFamily: ready ? "Poppins_800ExtraBold_Italic" : undefined,
+        fontStyle: ready ? "normal" : "italic",
+        fontWeight: ready ? "normal" : "800",
+      }}
+    >
+      Express<Text style={{ color: "#FE6F04" }}>Go</Text>
+    </Text>
+  );
+}
 
 /** Express Go EG belgisi. */
 export function BrandMark({ size = 52 }: { size?: number }) {

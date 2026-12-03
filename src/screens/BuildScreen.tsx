@@ -29,11 +29,11 @@ function tradeLabel(t: (key: string) => string, trade: string): string {
   return label === key ? trade : label;
 }
 
-export function BuildScreen({ onBack, onNeedAccount }: { onBack: () => void; onNeedAccount?: () => void }) {
+export function BuildScreen({ onBack, onNeedAccount, mineOnly = false }: { onBack: () => void; onNeedAccount?: () => void; mineOnly?: boolean }) {
   const t = useT();
   const { account } = useSession();
-  const [side, setSide] = useState<Side>("entry");
-  const [pane, setPane] = useState<Pane>("list");
+  const [side, setSide] = useState<Side>(mineOnly ? "hire" : "entry");
+  const [pane, setPane] = useState<Pane>(mineOnly ? "mine" : "list");
   const [kind, setKind] = useState<BuilderKind>("job");
   const [draft, setDraft] = useState<BuilderCard | null>(null);
   const [fromMine, setFromMine] = useState(false);
@@ -43,6 +43,10 @@ export function BuildScreen({ onBack, onNeedAccount }: { onBack: () => void; onN
   const ownKind: BuilderKind = "job";
 
   function leave() {
+    if (mineOnly && pane === "mine") {
+      onBack();
+      return;
+    }
     if (pane === "form") {
       setDraft(null);
       setPane(fromMine ? "mine" : "list");

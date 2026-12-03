@@ -88,6 +88,10 @@ export function IntercityScreen({
   }
 
   function leave() {
+    if (pane === "mine" && side === "rider" && riderPane === "mine" && !editing) {
+      onBack();
+      return;
+    }
     if (signing) {
       setSigning(null);
       if (start === "pick") setSide("pick");

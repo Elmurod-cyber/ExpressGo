@@ -131,7 +131,7 @@ test("taom zakazi tasdiqlangan telefonga yoziladi va yangisigina tahrirlanadi", 
   assert.equal(mine.some((item) => item.id === ticket.id), true);
 });
 
-test("tugagan taom 12 soatdan keyin ekrandan chiqadi, ochig'i qoladi", async () => {
+test("tugagan taom tarix uchun saqlanadi, ochig'i qoladi", async () => {
   const food = await pass("food", "998900000066", "Lola");
   const hour = 60 * 60 * 1000;
   const now = Date.now();
@@ -165,7 +165,7 @@ test("tugagan taom 12 soatdan keyin ekrandan chiqadi, ochig'i qoladi", async () 
     9003,
   );
   const mine = listMyFood(food.token);
-  assert.equal(mine.some((item) => item.id === "f9001"), false);
+  assert.equal(mine.some((item) => item.id === "f9001"), true);
   assert.equal(mine.some((item) => item.id === "f9002"), true);
   assert.equal(mine.some((item) => item.id === "f9003"), true);
 });

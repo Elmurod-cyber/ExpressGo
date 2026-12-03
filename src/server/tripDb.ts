@@ -86,6 +86,17 @@ export async function connectTripDatabase(): Promise<{ ok: true } | { ok: false;
   }
 }
 
+export async function forgetTripPhone(phone: string): Promise<void> {
+  if (!pool) return;
+  await pool.query(
+    `update public.eg_trip_ads
+     set owner_phone = 'deleted', passenger_name = 'O''chirilgan', photo = null
+     where owner_phone = $1`,
+    [phone],
+  );
+  await pool.query("delete from public.eg_driver_passes where phone = $1", [phone]).catch(() => undefined);
+}
+
 export function tripRepository(): TripRepository {
   return {
     async list() {

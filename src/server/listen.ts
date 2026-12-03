@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { networkInterfaces } from "node:os";
-import { adoptFoodOrders, exportSnapshot, importSnapshot, useConstructionRepository, useTripRepository } from "./store";
+import { sendLoginCode } from "./sms";
+import { adoptFoodOrders, exportSnapshot, importSnapshot, setLoginCodeSender, useConstructionRepository, useTripRepository } from "./store";
 import { connectDeliveryDatabase } from "./deliveryPg";
 import { connectTripDatabase, tripRepository } from "./tripDb";
 import { connectConstructionDatabase, constructionRepository } from "./constructionDb";
@@ -64,6 +65,7 @@ function lanAddresses(): string[] {
 }
 
 loadServerEnv();
+setLoginCodeSender(sendLoginCode);
 loadFile();
 
 const server = createRpcServer(scheduleSave);

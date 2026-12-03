@@ -13,6 +13,8 @@ import { kmBetween } from "../services/distance";
 import { addressScore, latinKey } from "../services/uzbekAddress";
 import { sendPushNotification } from "./expoPush";
 import { setAccountNotify } from "./notifyBus";
+import { forgetFoodPhone } from "./foodDb";
+import { forgetTripPhone } from "./tripDb";
 import { attachSignedInUser, profilePhoto, setPushToken } from "./store";
 import { listingArea } from "./places";
 import {
@@ -389,7 +391,7 @@ export async function actorFromToken(token: string): Promise<Actor | null> {
   const session = await repository.readSession(sha256(token));
   if (!session || session.expiresAt < Date.now()) return null;
   const user = await repository.readUser(session.userId);
-  if (!user) return null;
+  if (!user || user.deleted) return null;
   if (!user.phoneVerified) {
     user.phoneVerified = true;
     user.updatedAt = Date.now();
@@ -437,8 +439,6 @@ export async function registerAccount(input: {
 
 async function issueOtp(role: Role, phone: string): Promise<OtpChallenge> {
   const store = repo();
-  const user = await store.readUserByPhone(phone, role);
-  if (!user) fail("Bu telefon bilan hisob topilmadi. Avval ro'yxatdan o'ting.");
   const test = smsTestMode();
   const code = test ? SMS_TEST_CODE : makeOtpCode();
   const until = Date.now() + OTP_MS;
@@ -472,8 +472,7 @@ export async function verifyLogin(input: {
     await store.writeOtp(row);
     fail("Kod noto'g'ri.");
   }
-  const user = await store.readUserByPhone(phone, role);
-  if (!user) fail("Bu telefon bilan hisob topilmadi. Avval ro'yxatdan o'ting.");
+  const user = (await store.readUserByPhone(phone, role)) ?? blankUser({ role, name: "Mijoz", phone, vehicle: null });
   user.phoneVerified = true;
   user.updatedAt = Date.now();
   applyServerAdmin(user);
@@ -687,8 +686,37 @@ export async function confirmPhoneChange(actor: Actor, input: { phone: string; c
 
 export async function accountOf(actor: Actor): Promise<Account> {
   const user = await repo().readUser(actor.id);
-  if (!user) fail("Hisob topilmadi.");
+  if (!user || user.deleted) fail("Hisob topilmadi.");
   return toAccount(user);
+}
+
+export async function deleteOwnAccount(actor: Actor): Promise<void> {
+  const store = repo();
+  const user = await store.readUser(actor.id);
+  if (!user || user.deleted) fail("Hisob topilmadi.");
+  const phone = user.phone;
+  const role = user.role;
+  user.deleted = true;
+  user.name = "O'chirilgan";
+  user.phone = `deleted${user.id}`;
+  user.photo = null;
+  user.pushToken = null;
+  user.passwordHash = null;
+  user.phoneVerified = false;
+  user.lat = null;
+  user.lng = null;
+  user.locationAt = null;
+  user.passportUri = null;
+  user.licenseUri = null;
+  user.vehicleDocUri = null;
+  user.shiftOn = false;
+  user.updatedAt = Date.now();
+  await store.writeUser(user);
+  await store.deleteOtp(phone, role);
+  await store.deleteSessionsForUser(user.id);
+  await store.deleteLoginChallenges(phone, role);
+  await forgetFoodPhone(phone).catch(() => undefined);
+  await forgetTripPhone(phone).catch(() => undefined);
 }
 
 function timing(order: DeliveryOrder): JobTiming {

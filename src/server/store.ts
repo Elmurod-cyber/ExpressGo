@@ -1,6 +1,6 @@
 import { kmBetween, type MapPoint } from "../services/distance";
 import { addressScore, latinKey } from "../services/uzbekAddress";
-import { makeOtpCode, sendLoginCode, smsTestMode, SMS_TEST_CODE } from "./sms";
+import { makeOtpCode, rememberDevOtp, smsTestMode, SMS_TEST_CODE } from "./otpCode";
 import { sameHash, sha256 } from "./sha256";
 import { listingArea } from "./places";
 import { roadRoute, roadTrip, routeTargetKey } from "../services/route";
@@ -491,6 +491,7 @@ type FoodTicketRecord = {
   customerPhone: string;
   dropoff: string;
   handoff?: "pickup" | "courier";
+  pay?: "cash" | "card" | null;
   lines: { name: string; qty: number; price: number }[];
   foodTotal: number;
   status: FoodTicketStatus;
@@ -499,7 +500,6 @@ type FoodTicketRecord = {
   closedAt?: number | null;
 };
 
-const FOOD_HISTORY_MS = 12 * 60 * 60 * 1000;
 const FOOD_OPEN = new Set<FoodTicketStatus>(["new", "accepted", "preparing", "ready"]);
 
 function foodIsDone(status: FoodTicketStatus): boolean {
@@ -521,6 +521,7 @@ function foodBody(row: FoodTicketRecord): Record<string, unknown> {
     customerPhone: row.customerPhone,
     dropoff: row.dropoff,
     handoff: row.handoff === "pickup" ? "pickup" : "courier",
+    pay: row.pay === "card" ? "card" : "cash",
     lines: row.lines,
     foodTotal: row.foodTotal,
     status: row.status,
@@ -542,10 +543,9 @@ function syncFoodTicket(row: FoodTicketRecord) {
   }).catch(() => undefined);
 }
 
-function foodStillListed(row: FoodTicketRecord, now = Date.now()): boolean {
+function foodStillListed(row: FoodTicketRecord): boolean {
   if (FOOD_OPEN.has(row.status)) return true;
-  const closed = row.closedAt ?? row.at;
-  return now - closed < FOOD_HISTORY_MS;
+  return foodIsDone(row.status);
 }
 
 export type FoodOrderLoad = {
@@ -604,6 +604,7 @@ function ticketFromLoad(load: FoodOrderLoad): FoodTicketRecord | null {
     customerPhone,
     dropoff: typeof body.dropoff === "string" && body.dropoff.trim() ? body.dropoff.trim() : pickup,
     handoff: body.handoff === "pickup" ? "pickup" : "courier",
+    pay: body.pay === "card" ? "card" : "cash",
     lines,
     foodTotal: typeof body.foodTotal === "number" && Number.isFinite(body.foodTotal) ? body.foodTotal : lines.reduce((sum, line) => sum + line.qty * line.price, 0),
     status: foodStatus,
@@ -1831,6 +1832,12 @@ export function quoteFee(input: {
   return quoteDeliveryFee(input);
 }
 
+export function deleteAccount(userId: string): void {
+  const index = users.findIndex((item) => item.id === userId);
+  if (index < 0) fail("Hisob topilmadi.");
+  users.splice(index, 1);
+}
+
 export function register(input: {
   role: Role;
   name: string;
@@ -1923,10 +1930,6 @@ export function requestOtp(input: { role: Role; phone: string }): OtpChallenge {
   if (phone.length < 9) {
     fail("Telefon raqamini to'liq yozing.");
   }
-  const user = users.find((item) => item.role === input.role && item.phone === phone);
-  if (!user) {
-    fail("Bu telefon bilan hisob topilmadi. Avval ro'yxatdan o'ting.");
-  }
   return issueOtp(input.role, phone);
 }
 
@@ -1947,10 +1950,12 @@ export function verifyOtp(input: { role: Role; phone: string; code: string }): A
     row.tries += 1;
     fail("Kod noto'g'ri.");
   }
-  const user = users.find((item) => item.role === input.role && item.phone === phone);
+  let user = users.find((item) => item.role === input.role && item.phone === phone);
   if (!user) {
-    fail("Bu telefon bilan hisob topilmadi. Avval ro'yxatdan o'ting.");
+    register({ role: input.role, name: "Mijoz", phone });
+    user = users.find((item) => item.role === input.role && item.phone === phone);
   }
+  if (!user) fail("Hisob ochilmadi.");
   user.phoneVerified = true;
   const index = otps.indexOf(row);
   if (index >= 0) otps.splice(index, 1);
@@ -2484,6 +2489,7 @@ export async function placeFoodOrder(input: {
   phone: string;
   dropoff: string;
   handoff?: "pickup" | "courier" | null;
+  pay?: "cash" | "card" | null;
   lines: { name: string; qty: number; price: number }[];
   guestToken?: string | null;
 }): Promise<FoodTicket> {
@@ -2491,6 +2497,7 @@ export async function placeFoodOrder(input: {
   const name = input.name.trim() || session.name;
   const phone = session.phone;
   const handoff = input.handoff === "pickup" ? "pickup" : "courier";
+  const pay = input.pay === "card" ? "card" : "cash";
   const dropoff = (handoff === "pickup" ? input.pickup : input.dropoff).trim();
   const pickup = input.pickup.trim();
   const placeName = input.placeName.trim();
@@ -2516,6 +2523,7 @@ export async function placeFoodOrder(input: {
     customerPhone: phone,
     dropoff,
     handoff,
+    pay,
     lines,
     foodTotal: lines.reduce((sum, line) => sum + line.qty * line.price, 0),
     status: "new",
@@ -2532,6 +2540,7 @@ export async function placeFoodOrder(input: {
     customerName: name,
     dropoff,
     handoff,
+    pay,
     lines: row.lines.map((line) => ({ name: line.name, qty: line.qty })),
     total: row.foodTotal,
   });
@@ -2866,11 +2875,13 @@ function toFoodTicket(row: FoodTicketRecord): FoodTicket {
     customerPhone: formatPhone(row.customerPhone),
     dropoff: row.dropoff,
     handoff: row.handoff === "pickup" ? "pickup" : "courier",
+    pay: row.pay === "card" ? "card" : "cash",
     lines: row.lines.map((line) => ({ ...line })),
     foodTotal: row.foodTotal,
     status: row.status,
     orderId: row.orderId,
     at: row.at,
+    closedAt: row.closedAt ?? null,
   };
 }
 
@@ -3890,6 +3901,15 @@ export function setGuestActor(read: () => SignedGuest): void {
   readSignedGuest = read;
 }
 
+type LoginCodeSender = (phone: string, code: string) => Promise<void>;
+
+let deliverLoginCode: LoginCodeSender | null = null;
+
+/** Haqiqiy SMS faqat server jarayonida ulanadi. Telefon paketi sms.ts ni yuklamaydi. */
+export function setLoginCodeSender(send: LoginCodeSender): void {
+  deliverLoginCode = send;
+}
+
 function requireGuest(token: string, kind: GuestKind): GuestSession {
   const row = guestSessions.find((item) => item.kind === kind && token.length > 0 && sameHash(item.tokenHash, sha256(token)));
   if (row && row.until > Date.now()) return row;
@@ -3909,7 +3929,11 @@ export async function requestGuestCode(kind: string, phone: string): Promise<Otp
   const test = smsTestMode();
   const code = test ? SMS_TEST_CODE : makeOtpCode();
   const until = Date.now() + GUEST_OTP_MS;
-  if (!test) await sendLoginCode(key, code);
+  if (!test) {
+    if (process.env.EG_OTP_DEV === "1") rememberDevOtp(key, code);
+    else if (deliverLoginCode) await deliverLoginCode(key, code);
+    else fail("SMS sozlanmagan. Kirish kodi yuborilmadi.");
+  }
   const hash = sha256(code);
   const found = guestOtps.find((item) => item.kind === role && item.phone === key);
   if (found) {

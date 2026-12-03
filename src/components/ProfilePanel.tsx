@@ -27,6 +27,8 @@ export function ProfilePanel({
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   if (!account) return null;
 
@@ -180,15 +182,63 @@ export function ProfilePanel({
     </>
   );
 
+  async function removeAccount() {
+    if (!account || deleting) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await api.deleteAccount(account.id);
+      setConfirmDelete(false);
+      signOut();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t("profile.delete_fail"));
+      setDeleting(false);
+    }
+  }
+
   const logout = (
-    <Pressable
-      onPress={signOut}
-      accessibilityRole="button"
-      className="mt-3 h-12 flex-row items-center justify-center rounded-2xl bg-[#F4F6FB] active:opacity-90"
-    >
-      <Ionicons name="person-outline" size={18} color="#F04438" />
-      <Text className="ml-2 text-base font-semibold text-[#F04438]">{t("logout")}</Text>
-    </Pressable>
+    <View className="mt-3">
+      <Pressable
+        onPress={signOut}
+        accessibilityRole="button"
+        className="h-12 flex-row items-center justify-center rounded-2xl bg-[#F4F6FB] active:opacity-90"
+      >
+        <Ionicons name="person-outline" size={18} color="#F04438" />
+        <Text className="ml-2 text-base font-semibold text-[#F04438]">{t("logout")}</Text>
+      </Pressable>
+      <Pressable
+        onPress={() => setConfirmDelete(true)}
+        accessibilityRole="button"
+        className="mt-2 h-12 flex-row items-center justify-center rounded-2xl active:opacity-90"
+      >
+        <Ionicons name="trash-outline" size={18} color="#F04438" />
+        <Text className="ml-2 text-base font-semibold text-[#F04438]">{t("profile.delete")}</Text>
+      </Pressable>
+      <Modal visible={confirmDelete} transparent animationType="fade" onRequestClose={() => setConfirmDelete(false)}>
+        <Pressable onPress={() => (deleting ? undefined : setConfirmDelete(false))} className="flex-1 items-center justify-center bg-black/40 px-6">
+          <Pressable className="w-full rounded-3xl bg-card px-5 py-5">
+            <Text className="text-lg font-bold text-ink">{t("profile.delete_title")}</Text>
+            <Text className="mt-2 text-sm leading-5 text-muted">{t("profile.delete_body")}</Text>
+            <Pressable
+              onPress={() => void removeAccount()}
+              disabled={deleting}
+              accessibilityRole="button"
+              className="mt-5 items-center rounded-2xl bg-[#F04438] py-3 active:opacity-90"
+            >
+              <Text className="text-base font-semibold text-white">{deleting ? t("saving") : t("profile.delete_ok")}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setConfirmDelete(false)}
+              disabled={deleting}
+              accessibilityRole="button"
+              className="mt-2 items-center py-3"
+            >
+              <Text className="text-base font-semibold text-ink">{t("cancel")}</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
   );
 
   if (!docked) {

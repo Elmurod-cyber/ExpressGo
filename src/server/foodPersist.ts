@@ -15,6 +15,7 @@ type FoodNotice = {
   customerName: string;
   dropoff: string;
   handoff: "pickup" | "courier";
+  pay?: "cash" | "card";
   lines: { name: string; qty: number }[];
   total: number;
 };

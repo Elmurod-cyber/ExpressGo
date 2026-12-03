@@ -5,14 +5,20 @@ export const KITCHENS = [
     name: "Shahrixon Fastfood",
     phone: "998902223377",
     address: "Shahrixon shahri, Asaka ko'chasi, 6-uy",
+    card: "",
   },
   {
     id: "andijon",
     name: "Andijon taomomasi",
     phone: "998913334488",
     address: "Andijon shahri, Bobur shoh ko'chasi, 12-uy",
+    card: "",
   },
 ] as const;
+
+export function kitchenById(id: string): (typeof KITCHENS)[number] | null {
+  return KITCHENS.find((item) => item.id === id) ?? null;
+}
 
 const MENUS: Record<string, { name: string; price: number }[]> = {
   shahrixon: [

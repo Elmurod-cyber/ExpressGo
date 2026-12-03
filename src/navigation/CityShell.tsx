@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Screen } from "../components/Screen";
 import { CityTabBar, type CityBarTab, type CityTab } from "../components/CityTabBar";
@@ -6,16 +6,23 @@ import { ProfilePanel } from "../components/ProfilePanel";
 import { useSession, useT } from "../context/Session";
 import { WelcomeScreen } from "../screens/WelcomeScreen";
 import { RegisterScreen } from "../screens/RegisterScreen";
-import { SenderApp } from "../screens/SenderHomeScreen";
+import { HomeOrders } from "../screens/HomeOrders";
 import { ScreenEnter } from "../components/ScreenEnter";
 
 export function CityShell() {
   const { account } = useSession();
   const [tab, setTab] = useState<CityTab>("home");
   const [homeKey, setHomeKey] = useState(0);
+  const signedIn = useRef(Boolean(account));
 
   useEffect(() => {
-    if (!account) setTab("home");
+    const now = Boolean(account);
+    if (now && !signedIn.current) {
+      setHomeKey((key) => key + 1);
+      setTab("home");
+    }
+    if (!now) setTab("home");
+    signedIn.current = now;
   }, [account]);
 
   function go(next: CityBarTab) {
@@ -68,7 +75,7 @@ function AccountOrders() {
       </Screen>
     );
   }
-  return <SenderApp focus="orders" showTabBar={false} />;
+  return <HomeOrders />;
 }
 
 function AccountProfile({ onCancel }: { onCancel: () => void }) {

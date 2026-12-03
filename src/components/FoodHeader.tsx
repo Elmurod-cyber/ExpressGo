@@ -17,7 +17,7 @@ export function FoodHeader({
   const t = useT();
   const night = useNight();
   return (
-    <View className="mb-3 flex-row items-center">
+    <View className="flex-row items-center">
       <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t("food.back")} className="h-10 w-10 items-center justify-center">
         <Ionicons name="chevron-back" size={22} color="#155EEF" />
       </Pressable>
