@@ -12,7 +12,7 @@ import {
   touchCourierLocation,
 } from "./bridge";
 import { getApiUrl } from "./endpoint";
-import { assertOnline, postRpc } from "./rpcCall";
+import { assertOnline, postAuth, postRpc } from "./rpcCall";
 import { getSessionToken } from "./sessionToken";
 import type { AuthSession } from "../types";
 import { t } from "../i18n";
@@ -107,6 +107,13 @@ const SHARED_RPC = new Set([
   "getAdminBoard",
 ]);
 
+async function remoteAuth<T>(path: string, body: unknown, local: () => T | Promise<T>): Promise<T> {
+  const base = getApiUrl();
+  assertOnline(base, t("delivery.server_need"));
+  if (!base) return call(local);
+  return postAuth(base, path, body, getSessionToken(), t("delivery.server_need"));
+}
+
 async function invoke<T>(method: string, args: unknown[], local: () => T | Promise<T>): Promise<T> {
   const base = getApiUrl();
   if (SHARED_RPC.has(method)) assertOnline(base, t("delivery.server_need"));
@@ -139,10 +146,10 @@ export const api = {
     return invoke("register", [input], () => server.register(input));
   },
   login(input: { role: Role; phone: string }): Promise<OtpChallenge> {
-    return invoke("login", [input], () => server.login(input));
+    return remoteAuth("/send-code", input, () => server.login(input));
   },
   requestOtp(input: { role: Role; phone: string }): Promise<OtpChallenge> {
-    return invoke("requestOtp", [input], () => server.requestOtp(input));
+    return remoteAuth("/send-code", input, () => server.requestOtp(input));
   },
   authMethod(): Promise<{ mode: "telegram"; username: string } | { mode: "code" }> {
     return invoke("authMethod", [], () => ({ mode: "code" as const }));
@@ -178,7 +185,7 @@ export const api = {
     });
   },
   verifyOtp(input: { role: Role; phone: string; code: string }): Promise<AuthSession> {
-    return invoke("verifyOtp", [input], () => {
+    return remoteAuth("/login", input, () => {
       throw new Error(t("delivery.server_need"));
     });
   },

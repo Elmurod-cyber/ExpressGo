@@ -10,6 +10,7 @@ import { connectFoodDatabase, listFoodOrdersForBoot, saveFoodCartRows, saveFoodO
 import { setFoodNotify, setFoodPersist } from "./foodPersist";
 import { armLoginBot } from "./loginBot";
 import { armTelegram, notifyKitchen } from "./partner";
+import { connectPbDatabase } from "./pbStore";
 import { createRpcServer } from "./rpcHttp";
 
 const PORT = Number(process.env.PORT) || 8787;
@@ -71,6 +72,7 @@ loadFile();
 const server = createRpcServer(scheduleSave);
 
 void (async () => {
+  await connectPbDatabase();
   const delivery = await connectDeliveryDatabase();
   if (delivery.ok) {
     console.log("Yetkazib berish jadvali ulangan.");

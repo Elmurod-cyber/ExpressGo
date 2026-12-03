@@ -255,6 +255,11 @@ export type StoredDriverPass = {
   until: number;
 };
 
+function storedPass(pass: { phone: string; driverId?: string; until: number }): StoredDriverPass | null {
+  if (!pass.driverId) return null;
+  return { phone: pass.phone, driverId: pass.driverId, until: pass.until };
+}
+
 export type TripRepository = {
   list(): Promise<StoredTrip[]>;
   upsert(row: StoredTrip): Promise<void>;
@@ -327,7 +332,9 @@ async function syncDriverPasses(repo: TripRepository): Promise<void> {
   }
   for (const pass of tripPasses) {
     if (remoteKeys.has(phoneKey(pass.phone).slice(-9))) continue;
-    const stored = await repo.grantPass(pass);
+    const ready = storedPass(pass);
+    if (!ready) continue;
+    const stored = await repo.grantPass(ready);
     pass.until = stored.until;
     if (stored.driverId) pass.driverId = stored.driverId;
   }
@@ -3993,12 +4000,14 @@ function grantDriverTrial(driverId: string, phone: string): void {
   if (found) {
     found.driverId = driverId;
     found.phone = key;
-    void tripRepo?.grantPass?.(found);
+    const ready = storedPass(found);
+    if (ready) void tripRepo?.grantPass?.(ready);
     return;
   }
   const row = { phone: key, driverId, until: Date.now() + TRIP_PASS_DAYS * 24 * 60 * 60 * 1000 };
   tripPasses.push(row);
-  void tripRepo?.grantPass?.(row).then((stored) => {
+  const ready = storedPass(row);
+  if (ready) void tripRepo?.grantPass?.(ready).then((stored) => {
     if (!stored) return;
     row.until = stored.until;
     if (stored.driverId) row.driverId = stored.driverId;
@@ -4438,7 +4447,8 @@ export function rememberTripPassUntil(driverId: string, until: number): void {
   const row = tripPasses.find((item) => item.driverId === driverId);
   if (!row) fail("Obuna topilmadi.");
   row.until = until;
-  void tripRepo?.renewPass?.(row);
+  const ready = storedPass(row);
+  if (ready) void tripRepo?.renewPass?.(ready);
 }
 
 export function startTripPass(driverKey: string): TripPass {
@@ -4449,11 +4459,13 @@ export function startTripPass(driverKey: string): TripPass {
     found.until = until;
     found.driverId = account.id;
     found.phone = account.phone;
-    void tripRepo?.renewPass?.(found);
+    const ready = storedPass(found);
+    if (ready) void tripRepo?.renewPass?.(ready);
   } else {
     const row = { phone: account.phone, driverId: account.id, until };
     tripPasses.push(row);
-    void tripRepo?.renewPass?.(row);
+    const ready = storedPass(row);
+    if (ready) void tripRepo?.renewPass?.(ready);
   }
   return tripPassStatus(account.id);
 }

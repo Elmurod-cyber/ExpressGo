@@ -6,15 +6,17 @@ import { handlePartner } from "./partner";
 import { PUBLIC_RPC, RPC, type RpcName } from "./rpc";
 import { setGuestActor } from "./store";
 import { tripDatabaseStatus } from "./tripDb";
+import { appAllowsRole, type AppClient } from "./appClient";
+import { handleV1 } from "./v1Http";
 
 setGuestActor(() => actorStore.getStore() ?? null);
 
-function json(res: ServerResponse, status: number, body: unknown) {
+export function writeJson(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, x-app-client",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
   });
   res.end(JSON.stringify(body));
 }
@@ -30,6 +32,8 @@ function readBody(req: IncomingMessage): Promise<string> {
 
 export function createRpcServer(onHandled?: () => void) {
   return createServer((req, res) => {
+    void handleV1(req, res, onHandled).then((v1Handled) => {
+      if (v1Handled) return;
     void handleLoginBot(req, res).then((loginHandled) => {
       if (loginHandled) return;
       void handlePartner(req, res, onHandled).then((handled) => {
@@ -37,38 +41,44 @@ export function createRpcServer(onHandled?: () => void) {
         routeRpc(req, res, onHandled);
       });
     });
+    });
   });
 }
 
-function routeRpc(req: IncomingMessage, res: ServerResponse, onHandled?: () => void) {
-    if (req.method === "OPTIONS") {
-      json(res, 204, {});
-      return;
-    }
-    if (req.method === "GET" && req.url === "/health") {
-      const trips = tripDatabaseStatus();
-      const delivery = deliveryDatabaseStatus();
-      json(res, 200, {
-        ok: true,
-        name: "Express Go",
-        tripsDb: trips.ready,
-        tripsDbReason: trips.ready ? undefined : trips.reason,
-        deliveryDb: delivery.ready,
-        deliveryDbReason: delivery.ready ? undefined : delivery.reason,
-      });
-      return;
-    }
-    if (req.method !== "POST" || req.url !== "/rpc") {
-      json(res, 404, { error: "Topilmadi." });
-      return;
-    }
-    void (async () => {
-      try {
+export function routeRpc(req: IncomingMessage, res: ServerResponse, onHandled?: () => void) {
+  if (req.method === "OPTIONS") {
+    writeJson(res, 204, {});
+    return;
+  }
+  if (req.method === "GET" && req.url === "/health") {
+    const trips = tripDatabaseStatus();
+    const delivery = deliveryDatabaseStatus();
+    writeJson(res, 200, {
+      ok: true,
+      name: "Express Go",
+      tripsDb: trips.ready,
+      tripsDbReason: trips.ready ? undefined : trips.reason,
+      deliveryDb: delivery.ready,
+      deliveryDbReason: delivery.ready ? undefined : delivery.reason,
+    });
+    return;
+  }
+  if (req.method !== "POST" || req.url !== "/rpc") {
+    writeJson(res, 404, { error: "Topilmadi." });
+    return;
+  }
+  void executeRpc(req, res, onHandled);
+}
+
+export type RpcGate = { app?: AppClient; guardReveal?: boolean };
+
+export async function executeRpc(req: IncomingMessage, res: ServerResponse, onHandled?: () => void, gate?: RpcGate) {
+  try {
         const raw = await readBody(req);
         const payload = JSON.parse(raw) as { method?: string; args?: unknown[] };
         const method = payload.method as RpcName | undefined;
         if (!method || !(method in RPC)) {
-          json(res, 400, { error: "Noma'lum so'rov." });
+          writeJson(res, 400, { error: "Noma'lum so'rov." });
           return;
         }
         const args = Array.isArray(payload.args) ? payload.args : [];
@@ -76,17 +86,25 @@ function routeRpc(req: IncomingMessage, res: ServerResponse, onHandled?: () => v
         const headerValue = Array.isArray(header) ? header[0] : header;
         const match = /^Bearer\s+(\S+)/i.exec(headerValue);
         const actor = match ? await actorFromToken(match[1]) : null;
-        if (!PUBLIC_RPC.has(method) && !actor) {
-          json(res, 401, { error: "Sessiya yo'q. Qayta kiring." });
+        if (gate?.app && actor && !appAllowsRole(gate.app, actor.role)) {
+          writeJson(res, 403, { error: "Bu ilova uchun rol mos emas." });
+          return;
+        }
+        const revealLocked = gate?.guardReveal && method === "revealTripPhone";
+        if ((revealLocked || !PUBLIC_RPC.has(method)) && !actor) {
+          writeJson(res, 401, { error: "Sessiya yo'q. Qayta kiring." });
+          return;
+        }
+        if (revealLocked && actor?.role !== "courier") {
+          writeJson(res, 403, { error: "Telefonni faqat haydovchi ko‘radi." });
           return;
         }
         if (actor) rememberActor(actor);
         const result = await actorStore.run(actor, () => (RPC[method] as (...next: unknown[]) => unknown)(...args));
         onHandled?.();
-        json(res, 200, { result });
-      } catch (caught) {
-        const message = caught instanceof Error ? caught.message : "Server xato.";
-        json(res, 400, { error: message });
-      }
-    })();
+        writeJson(res, 200, { result });
+  } catch (caught) {
+    const message = caught instanceof Error ? caught.message : "Server xato.";
+    writeJson(res, 400, { error: message });
+  }
 }
