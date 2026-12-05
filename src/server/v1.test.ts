@@ -90,21 +90,43 @@ test("v1 sarlavha, ombor va telefonni yopadi, eski /rpc esa qoladi", async () =>
     const health = await fetch(`${base}/health`);
     assert.equal(health.status, 200);
 
-    const demo = await fetch(`${base}/api/v1/auth/send-code`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-app-client": "probazar" },
-      body: JSON.stringify({ phone: "90 111 22 33" }),
-    });
-    assert.equal(demo.status, 200);
-    const sent = (await demo.json()) as { demoCode?: string };
-    assert.equal(sent.demoCode, "0000");
+    const saved = {
+      USMS_LIVE: process.env.USMS_LIVE,
+      EG_OTP_DEV: process.env.EG_OTP_DEV,
+      ESKIZ_LIVE: process.env.ESKIZ_LIVE,
+      ESKIZ_EMAIL: process.env.ESKIZ_EMAIL,
+      ESKIZ_SECRET: process.env.ESKIZ_SECRET,
+      SMS_WEBHOOK_URL: process.env.SMS_WEBHOOK_URL,
+    };
+    delete process.env.USMS_LIVE;
+    delete process.env.EG_OTP_DEV;
+    delete process.env.ESKIZ_LIVE;
+    delete process.env.ESKIZ_EMAIL;
+    delete process.env.ESKIZ_SECRET;
+    delete process.env.SMS_WEBHOOK_URL;
+    try {
+      const demo = await fetch(`${base}/api/v1/auth/send-code`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-app-client": "probazar" },
+        body: JSON.stringify({ phone: "90 111 22 33" }),
+      });
+      assert.equal(demo.status, 400);
+      const sent = (await demo.json()) as { demoCode?: string; error?: string };
+      assert.equal(sent.demoCode, undefined);
+      assert.match(sent.error ?? "", /SMS/);
 
-    const login = await fetch(`${base}/api/v1/auth/login`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-app-client": "probazar" },
-      body: JSON.stringify({ phone: "901112233", code: "1234" }),
-    });
-    assert.equal(login.status, 503);
+      const login = await fetch(`${base}/api/v1/auth/login`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-app-client": "probazar" },
+        body: JSON.stringify({ phone: "901112233", code: "1234" }),
+      });
+      assert.equal(login.status, 400);
+    } finally {
+      for (const [key, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
   } finally {
     await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
   }

@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { attachLoginChat, confirmLoginContact } from "./deliveryService";
+import { attachPbLoginChat, confirmPbLoginContact } from "./pbHttp";
 
 function botToken(): string {
   return process.env.TELEGRAM_LOGIN_BOT_TOKEN?.trim() ?? "";
@@ -91,7 +92,8 @@ async function onLoginMessage(chatId: number, message: LoginMessage): Promise<vo
   const contact = message.contact?.phone_number?.trim();
   if (contact) {
     const own = message.contact?.user_id != null && message.contact.user_id === message.from?.id;
-    const result = await confirmLoginContact(chatId, contact, own);
+    let result = await confirmLoginContact(chatId, contact, own);
+    if (result === "missing") result = await confirmPbLoginContact(chatId, contact, own);
     const text =
       result === "ok"
         ? "Raqam tasdiqlandi. Ilovaga qayting."
@@ -108,13 +110,17 @@ async function onLoginMessage(chatId: number, message: LoginMessage): Promise<vo
     return;
   }
   const id = start[1] ?? "";
-  if (!id || !(await attachLoginChat(id, chatId))) {
+  const express = Boolean(id) && (await attachLoginChat(id, chatId));
+  const bazaar = !express && Boolean(id) && (await attachPbLoginChat(id, chatId));
+  if (!express && !bazaar) {
     await telegram("sendMessage", { chat_id: chatId, text: "Bu tasdiqlash eskirgan. Ilovada qaytadan boshlang." });
     return;
   }
   await telegram("sendMessage", {
     chat_id: chatId,
-    text: "Pastdagi tugma bilan o'z raqamingizni yuboring. Qo'lda yozilgan raqam qabul qilinmaydi.",
+    text: bazaar
+      ? "Pastdagi tugma bilan o'z raqamingizni yuboring. So'ng ProBazar ilovasiga qayting."
+      : "Pastdagi tugma bilan o'z raqamingizni yuboring. Qo'lda yozilgan raqam qabul qilinmaydi.",
     reply_markup: shareKeyboard,
   });
 }

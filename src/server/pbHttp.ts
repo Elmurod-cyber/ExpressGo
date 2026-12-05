@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import { canonicalRole, type AppClient } from "./appClient";
@@ -6,6 +7,7 @@ import { pbDelete, pbHash, pbId, pbList, pbPut, pbToken } from "./pbStore";
 import { writeJson } from "./rpcHttp";
 
 const OTP_MS = 10 * 60 * 1000;
+const SMS_CODE_MS = 3 * 60 * 1000;
 const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 const DEMO_CODE = "0000";
 
@@ -176,34 +178,41 @@ export async function handlePbAuth(req: IncomingMessage, res: ServerResponse, pa
       writeJson(res, 400, { error: "Raqamni to‘liq yozing." });
       return;
     }
-    const review = reviewPhones().has(phone);
-    const test = review || smsTestMode();
-    const code = test ? (review ? DEMO_CODE : SMS_TEST_CODE) : makeOtpCode();
-    if (!test) await sendLoginCode(phone, code);
-    await pbPut("otps", phone, { phone, codeHash: pbHash(code), altHash: review ? pbHash(SMS_TEST_CODE) : "", expiresAt: Date.now() + OTP_MS });
-    writeJson(res, 200, test ? { ok: true, demoCode: code } : { ok: true });
+    const code = makeOtpCode();
+    await sendLoginCode(phone, code);
+    await pbPut("otps", phone, { phone, codeHash: pbHash(code), altHash: "", expiresAt: Date.now() + SMS_CODE_MS });
+    writeJson(res, 200, { ok: true });
     return;
   }
   if (method === "POST" && (path === "/login" || path === "/register")) {
     const body = await readBody(req);
     const phone = digits(String(body.phone ?? ""));
     const typed = String(body.code ?? "").replace(/\D/g, "");
-    const review = reviewPhones().has(phone);
     const rows = await pbList("otps");
     const otp = rows.find((row) => row.id === phone);
     const hash = pbHash(typed);
-    const matches = Boolean(otp && (otp.body.codeHash === hash || otp.body.altHash === hash) && Number(otp.body.expiresAt) > Date.now());
+    const matches = Boolean(otp && otp.body.codeHash === hash && Number(otp.body.expiresAt) > Date.now());
     if (!matches) {
-      writeJson(res, 400, { error: "Kod noto‘g‘ri." });
+      writeJson(res, 400, { error: "Kod noto‘g‘ri yoki muddati o‘tgan." });
       return;
     }
-    if (review) {
-      offline(res);
-      return;
-    }
-    await pbDelete("otps", phone);
     const role = asRole(body.role, "retailer");
     const existing = (await users()).find((item) => digits(item.phone) === phone && item.role === role);
+    const profileOpen = path === "/login" && !String(existing?.businessName ?? "").trim();
+    if (!profileOpen) await pbDelete("otps", phone);
+    if (existing && path === "/register") {
+      const name = String(body.name ?? "").trim();
+      const businessName = String(body.businessName ?? "").trim();
+      if (name && businessName && !String(existing.businessName ?? "").trim()) {
+        existing.name = name;
+        existing.businessName = businessName;
+        const region = String(body.region ?? "").trim();
+        const district = String(body.district ?? "").trim();
+        if (region) existing.region = region;
+        if (district) existing.district = district;
+        await pbPut("users", existing.id, { ...existing });
+      }
+    }
     const user: PbUser = existing ?? {
       id: pbId(),
       role,
@@ -220,5 +229,108 @@ export async function handlePbAuth(req: IncomingMessage, res: ServerResponse, pa
     writeJson(res, 200, await issueSession(user));
     return;
   }
+  if (method === "POST" && path === "/telegram/start") {
+    const body = await readBody(req);
+    const phone = digits(String(body.phone ?? ""));
+    const username = pbBotUsername();
+    if (phone.length !== 9) {
+      writeJson(res, 400, { error: "Raqamni to‘liq yozing." });
+      return;
+    }
+    if (!username) {
+      writeJson(res, 503, { error: "Telegram bot hali ulanmagan." });
+      return;
+    }
+    const id = randomBytes(9).toString("hex");
+    const row: PbLoginChallenge = { id, phone, chatId: null, confirmed: false, expiresAt: Date.now() + OTP_MS };
+    await pbPut(PB_LOGIN, id, { ...row });
+    writeJson(res, 200, { id, username });
+    return;
+  }
+  if (method === "GET" && path === "/telegram/status") {
+    const row = await readPbChallenge(requestId(req, {}));
+    if (!row || Date.now() > row.expiresAt) {
+      writeJson(res, 200, { state: "expired" });
+      return;
+    }
+    writeJson(res, 200, { state: row.confirmed ? "confirmed" : "wait" });
+    return;
+  }
+  if (method === "POST" && path === "/telegram/finish") {
+    const body = await readBody(req);
+    const row = await readPbChallenge(requestId(req, body));
+    if (!row || Date.now() > row.expiresAt || !row.confirmed) {
+      writeJson(res, 400, { error: "Avval Telegramda raqamni yuboring." });
+      return;
+    }
+    const phone = digits(row.phone);
+    const existing = (await users()).find((item) => digits(item.phone) === phone);
+    if (existing) {
+      writeJson(res, 200, await issueSession(existing));
+      return;
+    }
+    const review = reviewPhones().has(phone);
+    const test = review || smsTestMode();
+    const registerCode = test ? (review ? DEMO_CODE : SMS_TEST_CODE) : makeOtpCode();
+    await pbPut("otps", phone, {
+      phone,
+      codeHash: pbHash(registerCode),
+      altHash: review ? pbHash(SMS_TEST_CODE) : "",
+      expiresAt: Date.now() + OTP_MS,
+    });
+    writeJson(res, 200, { needsRegister: true, phone, registerCode });
+    return;
+  }
   writeJson(res, 404, { error: "Topilmadi." });
+}
+
+const PB_LOGIN = "login_challenges";
+
+type PbLoginChallenge = {
+  id: string;
+  phone: string;
+  chatId: number | null;
+  confirmed: boolean;
+  expiresAt: number;
+};
+
+function pbBotUsername() {
+  const username = (process.env.PB_TELEGRAM_BOT_USERNAME ?? process.env.TELEGRAM_LOGIN_BOT_USERNAME ?? "")
+    .trim()
+    .replace(/^@/, "");
+  return /^[A-Za-z0-9_]{5,32}$/.test(username) ? username : "";
+}
+
+function requestId(req: IncomingMessage, body: Record<string, unknown>) {
+  const raw = req.url ?? "";
+  const query = raw.includes("?") ? raw.slice(raw.indexOf("?") + 1) : "";
+  return String(body.id ?? new URLSearchParams(query).get("id") ?? "").trim();
+}
+
+async function readPbChallenge(id: string): Promise<PbLoginChallenge | null> {
+  if (!id) return null;
+  const rows = await pbList(PB_LOGIN);
+  const row = rows.find((item) => item.id === id);
+  return row ? (row.body as unknown as PbLoginChallenge) : null;
+}
+
+export async function attachPbLoginChat(id: string, chatId: number) {
+  const row = await readPbChallenge(id.trim());
+  if (!row || Date.now() > row.expiresAt || row.confirmed) return false;
+  row.chatId = chatId;
+  await pbPut(PB_LOGIN, row.id, { ...row });
+  return true;
+}
+
+export async function confirmPbLoginContact(chatId: number, phone: string, own: boolean): Promise<"ok" | "mismatch" | "missing"> {
+  if (!own) return "mismatch";
+  const rows = await pbList(PB_LOGIN);
+  const row = rows
+    .map((item) => item.body as unknown as PbLoginChallenge)
+    .find((item) => item.chatId === chatId && !item.confirmed && Date.now() <= item.expiresAt);
+  if (!row) return "missing";
+  if (digits(row.phone) !== digits(phone)) return "mismatch";
+  row.confirmed = true;
+  await pbPut(PB_LOGIN, row.id, { ...row });
+  return "ok";
 }
