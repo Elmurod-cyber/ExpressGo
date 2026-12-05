@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { appAllowsRole, canonicalRole } from "./appClient";
-import { pbList, pbPut, pbSelectSql, PB_TABLE, usePbMemoryOnly } from "./pbStore";
+import { pbHash, pbList, pbPut, pbSelectSql, pbToken, PB_TABLE, usePbMemoryOnly } from "./pbStore";
 import { createRpcServer } from "./rpcHttp";
 
 usePbMemoryOnly();
@@ -89,6 +89,36 @@ test("v1 sarlavha, ombor va telefonni yopadi, eski /rpc esa qoladi", async () =>
 
     const health = await fetch(`${base}/health`);
     assert.equal(health.status, 200);
+
+    const token = pbToken();
+    await pbPut("users", "new-shop", {
+      id: "new-shop",
+      role: "retailer",
+      name: "",
+      phone: "901110099",
+      businessName: "",
+      region: "Toshkent",
+      district: "Chilonzor",
+      sellerId: "new-shop",
+      shopId: "",
+    });
+    await pbPut("sessions", pbHash(token), {
+      tokenHash: pbHash(token),
+      userId: "new-shop",
+      expiresAt: Date.now() + 60_000,
+    });
+    const profile = await fetch(`${base}/api/v1/auth/complete-profile`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-app-client": "probazar",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ name: "Aziza", businessName: "Aziza Market", role: "retailer" }),
+    });
+    assert.equal(profile.status, 200);
+    const profileBody = (await profile.json()) as { user?: { businessName?: string } };
+    assert.equal(profileBody.user?.businessName, "Aziza Market");
 
     const saved = {
       USMS_LIVE: process.env.USMS_LIVE,

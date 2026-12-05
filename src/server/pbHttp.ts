@@ -171,6 +171,31 @@ export async function handlePbAuth(req: IncomingMessage, res: ServerResponse, pa
     writeJson(res, 200, await issueSession(target));
     return;
   }
+  if (method === "POST" && path === "/complete-profile") {
+    const user = await actorFrom(req);
+    if (!user) {
+      writeJson(res, 401, { error: "Sessiya yo‘q." });
+      return;
+    }
+    if (String(user.businessName ?? "").trim()) {
+      writeJson(res, 409, { error: "Profil allaqachon to‘ldirilgan." });
+      return;
+    }
+    const body = await readBody(req);
+    const name = String(body.name ?? "").trim();
+    const businessName = String(body.businessName ?? "").trim();
+    if (!name || !businessName) {
+      writeJson(res, 400, { error: "Ism va do‘kon nomini yozing." });
+      return;
+    }
+    user.name = name;
+    user.businessName = businessName;
+    user.role = asRole(body.role, user.role);
+    user.sellerId = user.sellerId || user.id;
+    await pbPut("users", user.id, { ...user });
+    writeJson(res, 200, { user });
+    return;
+  }
   if (method === "POST" && path === "/send-code") {
     const body = await readBody(req);
     const phone = digits(String(body.phone ?? ""));
