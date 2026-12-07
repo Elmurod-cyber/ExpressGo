@@ -4,7 +4,15 @@ function digits(phone: string): string {
   return phone.replace(/\D/g, "");
 }
 
-export { makeOtpCode, readDevOtp, SMS_TEST_CODE, smsTestMode } from "./otpCode";
+export {
+  isReviewPhone,
+  makeOtpCode,
+  planOtp,
+  readDevOtp,
+  reviewLoginCode,
+  SMS_TEST_CODE,
+  smsTestMode,
+} from "./otpCode";
 
 export function otpConfigured(): "dev" | "usms" | "eskiz" | "webhook" | "off" {
   if (process.env.EG_OTP_DEV === "1") return "dev";
@@ -23,8 +31,21 @@ function maskPhone(phone: string): string {
   return `${value.slice(0, 3)}***${value.slice(-2)}`;
 }
 
+/** Express Go 202, ProBazar 206. USMS_PB_TEMPLATE_ID bo‘lsa ProBazar uchun o‘sha ID. */
+export function usmsTemplateId(app?: string): number {
+  const raw =
+    app === "probazar"
+      ? process.env.USMS_PB_TEMPLATE_ID?.trim() || "206"
+      : process.env.USMS_TEMPLATE_ID?.trim() || "";
+  const templateId = Number(raw);
+  if (!Number.isInteger(templateId) || templateId <= 0) {
+    throw new Error("SMS sozlanmagan. Kirish kodi yuborilmadi.");
+  }
+  return templateId;
+}
+
 /** Haqiqiy SMS yo'q. Sinov rejimi alohida: EG_OTP_DEV=1. Kod javobga yozilmaydi. */
-export async function sendLoginCode(phone: string, code: string): Promise<void> {
+export async function sendLoginCode(phone: string, code: string, app?: string): Promise<void> {
   const mode = otpConfigured();
   if (mode === "off") {
     throw new Error("SMS sozlanmagan. Kirish kodi yuborilmadi.");
@@ -35,7 +56,7 @@ export async function sendLoginCode(phone: string, code: string): Promise<void> 
     return;
   }
   if (mode === "usms") {
-    await sendUsms(digits(phone), code);
+    await sendUsms(digits(phone), code, app);
     return;
   }
   if (mode === "eskiz") {
@@ -71,10 +92,9 @@ function usmsEnv(name: string): string {
   return value;
 }
 
-async function sendUsms(phone: string, code: string): Promise<void> {
+async function sendUsms(phone: string, code: string, app?: string): Promise<void> {
   if (!/^\d{5}$/.test(code)) throw new Error("Kod noto'g'ri.");
-  const templateId = Number(usmsEnv("USMS_TEMPLATE_ID"));
-  if (!Number.isInteger(templateId) || templateId <= 0) throw new Error("SMS sozlanmagan. Kirish kodi yuborilmadi.");
+  const templateId = usmsTemplateId(app);
   const param = process.env.USMS_CODE_PARAM?.trim() || "code";
   const response = await fetch(USMS_SEND, {
     method: "POST",

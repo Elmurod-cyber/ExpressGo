@@ -1,9 +1,55 @@
 export const SMS_TEST_CODE = "1234";
 
+/** Play Console App Access. Render’da EG_REVIEW_PHONE / EG_REVIEW_OTP bilan almashtirish mumkin. */
+const DEFAULT_REVIEW_PHONE = "998900000000";
+const DEFAULT_REVIEW_OTP = "77889";
+
 const inbox = new Map<string, string>();
 
 function digits(phone: string): string {
   return phone.replace(/\D/g, "");
+}
+
+function reviewPhoneDigits(): string {
+  const raw = digits(process.env.EG_REVIEW_PHONE ?? "");
+  return raw.length >= 9 ? raw : DEFAULT_REVIEW_PHONE;
+}
+
+function reviewOtpDigits(): string {
+  const raw = digits(process.env.EG_REVIEW_OTP ?? "");
+  return raw.length >= 4 ? raw : DEFAULT_REVIEW_OTP;
+}
+
+function samePhone(a: string, b: string): boolean {
+  const x = digits(a);
+  const y = digits(b);
+  if (x.length < 9 || y.length < 9) return false;
+  if (x === y) return true;
+  const long = x.length >= y.length ? x : y;
+  const short = x.length >= y.length ? y : x;
+  return long.length === short.length + 3 && long.startsWith("998") && long.slice(3) === short;
+}
+
+export function isReviewPhone(phone: string): boolean {
+  return samePhone(phone, reviewPhoneDigits());
+}
+
+/** Moderator raqami uchun doimiy kod. Javobga chiqarilmaydi. */
+export function reviewLoginCode(phone: string): string | null {
+  return isReviewPhone(phone) ? reviewOtpDigits() : null;
+}
+
+export type OtpPlan = {
+  code: string;
+  sendSms: boolean;
+  exposeTestCode: boolean;
+};
+
+export function planOtp(phone: string, liveCode: () => string): OtpPlan {
+  const review = reviewLoginCode(phone);
+  if (review) return { code: review, sendSms: false, exposeTestCode: false };
+  if (smsTestMode()) return { code: SMS_TEST_CODE, sendSms: false, exposeTestCode: true };
+  return { code: liveCode(), sendSms: true, exposeTestCode: false };
 }
 
 /** USMS_LIVE=1 yoki ESKIZ_LIVE=1 bo'lmaguncha SMS ketmaydi, kod 1234. */

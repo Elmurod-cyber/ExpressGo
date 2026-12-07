@@ -20,3 +20,7 @@ services:
         sync: false
       - key: EG_ADMIN_PHONES
         sync: false
+      - key: EG_REVIEW_PHONE
+        sync: false
+      - key: EG_REVIEW_OTP
+        sync: false
