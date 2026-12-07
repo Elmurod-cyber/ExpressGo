@@ -6,8 +6,8 @@ import { CLOUD_API_URL, getApiUrl, setApiUrl } from "../services/endpoint";
 import type { Account } from "../types";
 import { startCloudSync } from "../services/cloud";
 
-const STORE_KEY = "expressgo.v1.store";
-const SESSION_KEY = "expressgo.v1.session";
+const STORE_KEY = "expressgo.client.v1.store";
+const SESSION_KEY = "expressgo.client.v1.session";
 
 export type SessionSnap = {
   accountId: string | null;

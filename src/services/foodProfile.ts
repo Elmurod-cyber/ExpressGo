@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const KEY = "expressgo.v1.food-profile";
+const KEY = "expressgo.client.v1.food-profile";
 
 export type FoodProfile = {
   name: string;
@@ -28,7 +28,7 @@ export async function clearFoodProfile(): Promise<void> {
   await AsyncStorage.removeItem(KEY);
 }
 
-const CART_KEY = "expressgo.v1.food-cart";
+const CART_KEY = "expressgo.client.v1.food-cart";
 
 export type FoodCartSnap = {
   restaurantId: string;

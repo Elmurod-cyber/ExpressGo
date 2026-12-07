@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const KEY = "expressgo.v1.care-bookings";
+const KEY = "expressgo.client.v1.care-bookings";
 
 export type CareBooking = {
   id: string;

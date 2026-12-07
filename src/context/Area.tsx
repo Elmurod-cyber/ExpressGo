@@ -6,7 +6,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { placeGroups, PLACES, placeFromPoint, type Place } from "../server/places";
 import { useT } from "./Session";
 
-const AREA_KEY = "expressgo.v1.area";
+const AREA_KEY = "expressgo.client.v1.area";
 
 type AreaValue = {
   place: Place | null;

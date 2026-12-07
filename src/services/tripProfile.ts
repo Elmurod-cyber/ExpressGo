@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const KEY = "expressgo.v1.trip-profile";
+const KEY = "expressgo.client.v1.trip-profile";
 
 export type TripSide = "rider" | "driver";
 

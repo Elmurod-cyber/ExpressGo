@@ -3,7 +3,7 @@ import { colorScheme, useColorScheme, vars } from "nativewind";
 
 export type ThemeMode = "day" | "night";
 
-const KEY = "expressgo.v1.theme";
+const KEY = "expressgo.client.v1.theme";
 
 const dayColors = {
   "--eg-card": "255 255 255",
