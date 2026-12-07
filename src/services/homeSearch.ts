@@ -1,10 +1,11 @@
 import { CARE_OFFERS } from "../data/careOffers";
 import { FOOD_PLACES } from "../data/foodPlaces";
+import { MARKET_PRODUCTS } from "../data/marketCatalog";
 import { tIn, type Locale } from "../i18n";
 import type { BuilderCard, LiveJob, TripCard } from "../types";
 import { addressScore, latinKey } from "./uzbekAddress";
 
-export type HomeSearchGo = "food" | "barber" | "builder" | "trips" | "jobs" | "place" | "care" | "job" | "trip";
+export type HomeSearchGo = "food" | "barber" | "builder" | "trips" | "jobs" | "place" | "care" | "job" | "trip" | "market" | "market-item";
 
 export type HomeSearchHit = {
   id: string;
@@ -75,6 +76,13 @@ export function homeSuggestions(input: {
       go: "jobs",
       fields: [...both("city.tile_delivery"), "yetkazish", "kuryer", "dostavka", "доставка", "курьер"],
     },
+    {
+      id: "sec-market",
+      title: label("city.tile_market"),
+      hint: label("home.hit_section"),
+      go: "market",
+      fields: [...both("city.tile_market"), ...both("home.market_d"), "bozorlik", "bozor", "sabzavot", "овощи", "базар"],
+    },
   ];
   for (const place of FOOD_PLACES) {
     rows.push({
@@ -96,6 +104,16 @@ export function homeSuggestions(input: {
         fields: [...both(dish.nameKey), place.name],
       });
     }
+  }
+  for (const product of MARKET_PRODUCTS) {
+    rows.push({
+      id: `market-${product.id}`,
+      title: label(product.nameKey),
+      hint: label("home.hit_market"),
+      go: "market-item",
+      ref: product.id,
+      fields: [...both(product.nameKey), ...product.search, label("city.tile_market")],
+    });
   }
   for (const offer of CARE_OFFERS) {
     rows.push({

@@ -39,6 +39,51 @@ export type FoodTicketStatus = "new" | "accepted" | "preparing" | "ready" | "rej
 export type FoodHandoff = "pickup" | "courier";
 export type FoodPay = "cash" | "card";
 
+export type MarketUnit = "kg" | "piece";
+
+export type MarketCategoryId = "roots" | "veg" | "other";
+
+export type MarketOrderStatus =
+  | "new"
+  | "confirmed"
+  | "collecting"
+  | "preparing"
+  | "with_courier"
+  | "delivered"
+  | "cancelled"
+  | "unavailable";
+
+export type MarketLine = {
+  productId: string;
+  name: string;
+  unit: MarketUnit;
+  qty: number;
+  unitPrice: number;
+  lineTotal: number;
+};
+
+export type MarketOrder = {
+  id: string;
+  userId: string;
+  status: MarketOrderStatus;
+  address: string;
+  phone: string;
+  note: string;
+  slot: string;
+  lines: MarketLine[];
+  goodsTotal: number;
+  deliveryFee: number;
+  total: number;
+  at: number;
+  closedAt?: number | null;
+};
+
+export type MarketConfig = {
+  freeDeliveryMin: number;
+  deliveryFee: number;
+  slots: string[];
+};
+
 export type FoodTicket = {
   id: string;
   placeId: string;

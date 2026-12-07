@@ -23,6 +23,7 @@ import { IntercityScreen, TripEntry } from "./IntercityScreen";
 import { FoodOrders, FoodScreen } from "../components/FoodBoard";
 import { BuildScreen } from "./BuildScreen";
 import { CareScreen } from "./CareScreen";
+import { MarketScreen } from "./MarketScreen";
 import { DeliveryEntry } from "./DeliveryEntry";
 import { CityTabBar, type CityBarTab, type CityTab } from "../components/CityTabBar";
 import { useInbox } from "../hooks/useInbox";
@@ -30,7 +31,7 @@ import { useActivePoll } from "../hooks/useActivePoll";
 import type { SenderPage } from "../components/SenderTabBar";
 
 type Gate = "sender" | "rider";
-type Feed = "all" | "jobs" | "food" | "trips" | "barber" | "builder";
+type Feed = "all" | "jobs" | "food" | "trips" | "barber" | "builder" | "market";
 
 export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: CityTab) => void; onProfile?: () => void }) {
   const t = useT();
@@ -54,6 +55,7 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
   const [foodPlace, setFoodPlace] = useState<string | null>(null);
   const [foodDish, setFoodDish] = useState<string | null>(null);
   const [careOffer, setCareOffer] = useState<string | null>(null);
+  const [marketProduct, setMarketProduct] = useState<string | null>(null);
   const { inbox } = useInbox(account?.id, true);
 
   const load = useCallback(async () => {
@@ -84,6 +86,7 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
     setFoodPlace(null);
     setFoodDish(null);
     setCareOffer(null);
+    setMarketProduct(null);
     if (feed === next) {
       setFeed("all");
       return;
@@ -133,6 +136,7 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
     setFoodPlace(null);
     setFoodDish(null);
     setCareOffer(null);
+    setMarketProduct(null);
     if (hit.go === "job" && hit.ref) {
       openDetail({ kind: "job", id: hit.ref });
       return;
@@ -152,6 +156,11 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
       setFeed("barber");
       return;
     }
+    if (hit.go === "market" || hit.go === "market-item") {
+      setMarketProduct(hit.go === "market-item" ? hit.ref ?? null : null);
+      setFeed("market");
+      return;
+    }
     if (hit.go === "trips") setTripDoor("gate");
     if (hit.go === "food" || hit.go === "barber" || hit.go === "builder" || hit.go === "trips" || hit.go === "jobs") setFeed(hit.go);
   }
@@ -167,7 +176,7 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
   }, [detail, jobs, trips]);
 
   const inDelivery = account?.role === "sender" && (feed === "jobs" || gate === "sender");
-  const sectionFeed = feed === "food" || feed === "trips" || feed === "builder" || feed === "barber";
+  const sectionFeed = feed === "food" || feed === "trips" || feed === "builder" || feed === "barber" || feed === "market";
   const barTab: CityBarTab = ordersHere
     ? "orders"
     : inDelivery && (senderFocus === "orders" || senderFocus === "chat")
@@ -243,6 +252,13 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
       </ScreenEnter>,
     );
   }
+  if (ordersHere && feed === "market") {
+    return dock(
+      <ScreenEnter>
+        <MarketScreen mineOnly onBack={() => setOrdersHere(false)} />
+      </ScreenEnter>,
+    );
+  }
 
   if (gate === "sender") {
     if (account?.role === "sender") {
@@ -306,6 +322,19 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
     return dock(
       <ScreenEnter>
         <CareScreen startOfferId={careOffer} onBack={() => { setCareOffer(null); setFeed("all"); }} />
+      </ScreenEnter>,
+    );
+  }
+  if (feed === "market") {
+    return dock(
+      <ScreenEnter>
+        <MarketScreen
+          startProductId={marketProduct}
+          onBack={() => {
+            setMarketProduct(null);
+            setFeed("all");
+          }}
+        />
       </ScreenEnter>,
     );
   }
@@ -432,6 +461,19 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
                   height={tileH}
                   wide
                   onPress={() => pickFeed("jobs")}
+                />
+              </View>
+              <View className="mt-2">
+                <MarketHomeTile
+                  art={tiles.market}
+                  title={t("city.tile_market")}
+                  body={t("home.market_d")}
+                  badge={t("home.market_free")}
+                  soon={t("home.market_soon")}
+                  width={boardWidth}
+                  height={Math.max(tileH, 118)}
+                  light={!night}
+                  onPress={() => pickFeed("market")}
                 />
               </View>
             </>
@@ -623,6 +665,7 @@ const homeArt = {
   car: require("../../assets/home/car.jpg"),
   build: require("../../assets/home/build.jpg"),
   barber: require("../../assets/home/services.jpg"),
+  market: require("../../assets/home/market.jpg"),
 };
 
 const homeArtDay = {
@@ -631,6 +674,7 @@ const homeArtDay = {
   car: require("../../assets/home/car-day.jpg"),
   build: require("../../assets/home/build-day.jpg"),
   barber: require("../../assets/home/services-day.jpg"),
+  market: require("../../assets/home/market-day.jpg"),
 };
 
 function HomeAd({
@@ -683,6 +727,54 @@ function HomeAd({
       <View className="ml-2 items-end">
         {money ? <Text className="text-sm font-bold text-ink">{money}</Text> : null}
         <Ionicons name="chevron-forward" size={16} color="#8A8A8A" style={{ marginTop: 6 }} />
+      </View>
+    </Pressable>
+  );
+}
+
+function MarketHomeTile({
+  art,
+  title,
+  body,
+  badge,
+  soon,
+  width,
+  height,
+  light = false,
+  onPress,
+}: {
+  art: number;
+  title: string;
+  body: string;
+  badge: string;
+  soon: string;
+  width: number;
+  height: number;
+  light?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${soon}. ${body}. ${badge}`}
+      style={{ width, height, backgroundColor: light ? "#D6DEEB" : "#000000" }}
+      className="overflow-hidden rounded-[18px] active:opacity-90"
+    >
+      <Image source={art} style={{ width, height }} resizeMode="cover" />
+      <View className="absolute right-2 top-2 rounded-full bg-[#FF8A00] px-2.5 py-1">
+        <Text className="text-[11px] font-extrabold tracking-wide text-[#171717]">{soon}</Text>
+      </View>
+      <View className={`absolute inset-x-0 bottom-0 px-3 pb-2 ${light ? "bg-white/55" : "bg-black/45"}`}>
+        <Text numberOfLines={1} className={`text-[15px] font-bold ${light ? "text-[#171717]" : "text-white"}`}>
+          {title}
+        </Text>
+        <Text numberOfLines={1} className={`mt-0.5 text-xs ${light ? "text-[#344054]" : "text-white/80"}`}>
+          {body}
+        </Text>
+        <Text numberOfLines={1} className="mt-0.5 text-xs font-semibold text-[#FF8A00]">
+          {badge}
+        </Text>
       </View>
     </Pressable>
   );

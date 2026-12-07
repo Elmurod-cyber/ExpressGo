@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { FoodMine } from "../components/FoodBoard";
+import { MarketMine } from "./MarketScreen";
 import { Screen } from "../components/Screen";
 import { useSession } from "../context/Session";
 import { api } from "../services/api";
@@ -17,6 +18,7 @@ export function HomeOrders() {
   const [orders, setOrders] = useState<SenderOrder[]>([]);
   const [ready, setReady] = useState(false);
   const [foodCount, setFoodCount] = useState(-1);
+  const [marketCount, setMarketCount] = useState(-1);
 
   useEffect(() => {
     if (!account) return;
@@ -48,7 +50,7 @@ export function HomeOrders() {
     const at = order.deliveredAt ?? order.cancelledAt;
     return at != null && at >= today;
   });
-  const empty = ready && foodCount === 0 && trips.length === 0 && builders.length === 0 && live.length === 0;
+  const empty = ready && foodCount === 0 && marketCount === 0 && trips.length === 0 && builders.length === 0 && live.length === 0;
 
   return (
     <Screen>
@@ -56,6 +58,7 @@ export function HomeOrders() {
         <Text className="text-xl font-bold text-ink">{t("nav.jobs")}</Text>
         {empty ? <Text className="mt-4 text-base text-muted">{t("orders.none")}</Text> : null}
         <FoodMine token={token} title={t("city.tile_food")} onCount={setFoodCount} />
+        <MarketMine onCount={setMarketCount} />
         {trips.length > 0 ? (
           <View className="mt-3 rounded-3xl bg-card px-4 py-4">
             <Text className="text-base font-bold text-ink">{t("city.tile_trip")}</Text>
