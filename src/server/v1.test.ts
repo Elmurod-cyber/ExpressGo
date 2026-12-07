@@ -151,6 +151,50 @@ test("v1 sarlavha, ombor va telefonni yopadi, eski /rpc esa qoladi", async () =>
         body: JSON.stringify({ phone: "901112233", code: "1234" }),
       });
       assert.equal(login.status, 400);
+
+      const prevReview = {
+        live: process.env.USMS_LIVE,
+        phone: process.env.EG_REVIEW_PHONE,
+        otp: process.env.EG_REVIEW_OTP,
+      };
+      process.env.USMS_LIVE = "1";
+      process.env.EG_REVIEW_PHONE = "998900000000";
+      process.env.EG_REVIEW_OTP = "77889";
+      try {
+        const reviewSend = await fetch(`${base}/api/v1/auth/send-code`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-app-client": "probazar" },
+          body: JSON.stringify({ phone: "90 000 00 00" }),
+        });
+        assert.equal(reviewSend.status, 200);
+        const reviewBody = (await reviewSend.json()) as { ok?: boolean; testCode?: string; demoCode?: string };
+        assert.equal(reviewBody.ok, true);
+        assert.equal(reviewBody.testCode, undefined);
+        assert.equal(reviewBody.demoCode, undefined);
+
+        const bad = await fetch(`${base}/api/v1/auth/login`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-app-client": "probazar" },
+          body: JSON.stringify({ phone: "900000000", code: "1234" }),
+        });
+        assert.equal(bad.status, 400);
+
+        const reviewLogin = await fetch(`${base}/api/v1/auth/login`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-app-client": "probazar" },
+          body: JSON.stringify({ phone: "900000000", code: "77889" }),
+        });
+        assert.equal(reviewLogin.status, 200);
+        const session = (await reviewLogin.json()) as { token?: string };
+        assert.ok(session.token);
+      } finally {
+        if (prevReview.live === undefined) delete process.env.USMS_LIVE;
+        else process.env.USMS_LIVE = prevReview.live;
+        if (prevReview.phone === undefined) delete process.env.EG_REVIEW_PHONE;
+        else process.env.EG_REVIEW_PHONE = prevReview.phone;
+        if (prevReview.otp === undefined) delete process.env.EG_REVIEW_OTP;
+        else process.env.EG_REVIEW_OTP = prevReview.otp;
+      }
     } finally {
       for (const [key, value] of Object.entries(saved)) {
         if (value === undefined) delete process.env[key];

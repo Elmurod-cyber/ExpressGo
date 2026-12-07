@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import { canonicalRole, type AppClient } from "./appClient";
-import { makeOtpCode, sendLoginCode, smsTestMode, SMS_TEST_CODE } from "./sms";
+import { makeOtpCode, reviewLoginCode, sendLoginCode, smsTestMode, SMS_TEST_CODE } from "./sms";
 import { pbDelete, pbHash, pbId, pbList, pbPut, pbToken } from "./pbStore";
 import { writeJson } from "./rpcHttp";
 
@@ -203,8 +203,9 @@ export async function handlePbAuth(req: IncomingMessage, res: ServerResponse, pa
       writeJson(res, 400, { error: "Raqamni to‘liq yozing." });
       return;
     }
-    const code = makeOtpCode();
-    await sendLoginCode(phone, code);
+    const review = reviewLoginCode(phone);
+    const code = review ?? makeOtpCode();
+    if (!review) await sendLoginCode(phone, code, "probazar");
     await pbPut("otps", phone, { phone, codeHash: pbHash(code), altHash: "", expiresAt: Date.now() + SMS_CODE_MS });
     writeJson(res, 200, { ok: true });
     return;
