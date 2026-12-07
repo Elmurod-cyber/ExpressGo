@@ -1,5 +1,5 @@
 import { kmBetween, type MapPoint } from "../services/distance";
-import { sendLoginCode, smsTestMode, SMS_TEST_CODE } from "./sms";
+import { isReviewPhone, planOtp, sendLoginCode, smsTestMode, SMS_TEST_CODE } from "./sms";
 import { sameHash, sha256 } from "./sha256";
 import { listingArea } from "./places";
 import { roadRoute, roadTrip, routeTargetKey } from "../services/route";
@@ -1715,25 +1715,24 @@ export function register(input: {
 const OTP_SENT = "Kirish kodi yuborildi.";
 
 /** Eski qurilma xotirasi. Haqiqiy SMS emas. Umumiy server deliveryService orqali yuboradi. */
-function sendOtp(_phone: string, _code: string) {
-  if (process.env.EG_OTP_DEV === "1" || smsTestMode()) return;
+function sendOtp(phone: string, _code: string, sendSms: boolean) {
+  if (!sendSms || process.env.EG_OTP_DEV === "1" || isReviewPhone(phone) || smsTestMode()) return;
   fail("SMS sozlanmagan. Kirish kodi yuborilmadi.");
 }
 
 function issueOtp(role: Role, phone: string): OtpChallenge {
-  const test = smsTestMode();
-  const code = test ? SMS_TEST_CODE : String(1000 + Math.floor(Math.random() * 9000));
+  const plan = planOtp(phone, () => String(1000 + Math.floor(Math.random() * 9000)));
   const until = Date.now() + OTP_MS;
   const existing = otps.find((item) => item.role === role && item.phone === phone);
   if (existing) {
-    existing.code = code;
+    existing.code = plan.code;
     existing.until = until;
     existing.tries = 0;
   } else {
-    otps.push({ phone, role, code, until, tries: 0 });
+    otps.push({ phone, role, code: plan.code, until, tries: 0 });
   }
-  sendOtp(phone, code);
-  return test ? { phone, until, testCode: SMS_TEST_CODE } : { phone, until };
+  sendOtp(phone, plan.code, plan.sendSms);
+  return plan.exposeTestCode ? { phone, until, testCode: SMS_TEST_CODE } : { phone, until };
 }
 
 export function requestOtp(input: { role: Role; phone: string }): OtpChallenge {
@@ -1741,9 +1740,11 @@ export function requestOtp(input: { role: Role; phone: string }): OtpChallenge {
   if (phone.length < 9) {
     fail("Telefon raqamini to'liq yozing.");
   }
-  const user = users.find((item) => item.role === input.role && item.phone === phone);
-  if (!user) {
-    fail("Bu telefon bilan hisob topilmadi. Avval ro'yxatdan o'ting.");
+  if (!isReviewPhone(phone)) {
+    const user = users.find((item) => item.role === input.role && item.phone === phone);
+    if (!user) {
+      fail("Bu telefon bilan hisob topilmadi. Avval ro'yxatdan o'ting.");
+    }
   }
   return issueOtp(input.role, phone);
 }
@@ -3617,18 +3618,17 @@ export async function requestGuestCode(kind: string, phone: string): Promise<Otp
   const role = guestKind(kind);
   const key = phoneKey(phone);
   if (key.length < 9) fail("Telefon raqamini to'liq yozing.");
-  const test = smsTestMode();
-  const code = test ? SMS_TEST_CODE : String(1000 + (Number.parseInt(randomHex(2), 16) % 9000));
+  const plan = planOtp(key, () => String(1000 + (Number.parseInt(randomHex(2), 16) % 9000)));
   const until = Date.now() + GUEST_OTP_MS;
-  if (!test) await sendLoginCode(key, code);
-  const hash = sha256(code);
+  if (plan.sendSms) await sendLoginCode(key, plan.code);
+  const hash = sha256(plan.code);
   const found = guestOtps.find((item) => item.kind === role && item.phone === key);
   if (found) {
     found.codeHash = hash;
     found.until = until;
     found.tries = 0;
   } else guestOtps.push({ kind: role, phone: key, codeHash: hash, until, tries: 0 });
-  return test ? { phone: key, until, testCode: SMS_TEST_CODE } : { phone: key, until };
+  return plan.exposeTestCode ? { phone: key, until, testCode: SMS_TEST_CODE } : { phone: key, until };
 }
 
 export async function verifyGuestCode(kind: string, phone: string, code: string, name: string): Promise<GuestPass> {

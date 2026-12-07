@@ -25,7 +25,7 @@ export function CourierKassaCard({ userId }: { userId: string; onChanged: () => 
   const moves = (kassa?.entries ?? []).filter((entry) => entry.kind !== "deposit");
 
   return (
-    <View className="mt-3 rounded-3xl bg-white px-4 py-3">
+    <View className="mt-3 rounded-2xl bg-card px-4 py-3">
       <Text className="text-xs text-muted">{t("auth.deposit")}</Text>
       <Text className="text-lg font-bold text-ink">{formatMoney(balance)}</Text>
 
@@ -44,7 +44,7 @@ export function CourierKassaCard({ userId }: { userId: string; onChanged: () => 
         <PayLine label={t("kassa.telegram")} value={TOPUP_PAY.telegram} />
       </View>
 
-      {error ? <Text className="mt-2 text-sm text-red-600">{error}</Text> : null}
+      {error ? <Text className="mt-2 text-sm text-[#DC4545]">{error}</Text> : null}
 
       {moves.length > 0 ? (
         <View className="mt-3 border-t border-slate-100 pt-3">
@@ -85,14 +85,14 @@ function LedgerRow({ entry }: { entry: LedgerEntry }) {
     <View className="mt-2">
       <View className="flex-row items-center justify-between">
         <Text className="flex-1 pr-3 text-sm font-medium text-ink">{entry.label}</Text>
-        <Text className={`text-sm font-semibold ${plus ? "text-[#12B76A]" : "text-[#B42318]"}`}>
+        <Text className={`text-sm font-semibold ${plus ? "text-[#16A36A]" : "text-[#DC4545]"}`}>
           {plus ? "+" : ""}
           {formatMoney(entry.amount)}
         </Text>
       </View>
       <View className="mt-0.5 flex-row items-center justify-between">
         <Text className="text-sm font-medium text-ink">{shown}</Text>
-        <Text className="text-sm font-semibold text-[#12B76A]">{formatMoney(entry.balance)}</Text>
+        <Text className="text-sm font-semibold text-[#16A36A]">{formatMoney(entry.balance)}</Text>
       </View>
     </View>
   );

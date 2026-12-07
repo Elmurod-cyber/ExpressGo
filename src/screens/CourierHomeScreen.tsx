@@ -11,7 +11,7 @@ import { statusLabel } from "../components/orderStatus";
 import { useSession } from "../context/Session";
 import { alertPing } from "../services/alert";
 import { api } from "../services/api";
-import { startBackgroundGps, stopBackgroundGps } from "../services/backgroundGps";
+import { stopBackgroundGps } from "../services/backgroundGps";
 import { isDemoToken } from "../services/demoAuth";
 import { formatMoney } from "../services/money";
 import { takeProofPhoto } from "../services/photo";
@@ -21,13 +21,14 @@ import { VEHICLE_LABEL, lastDropoff, listRadiusKm } from "../server/rules";
 import type { Account, CourierBoard, CourierOrder, ErrandJob, ErrandOffer } from "../types";
 import { OrderDetailSheet, actionLabel, stopViews } from "../components/OrderDetailSheet";
 import { CourierKassaCard } from "../components/CourierKassaCard";
-import { BrandMark } from "../components/BrandMark";
+import { BrandSheet } from "../components/BrandSheet";
 import { ProfilePanel } from "../components/ProfilePanel";
 import { RoleSwitcher } from "../components/RoleSwitcher";
 import { AdminEntry } from "../components/DemoDock";
 import { CourierTabBar, type CourierPage } from "../components/CourierTabBar";
 import { HistoryStats } from "../components/HistoryStats";
 import { useInbox } from "../hooks/useInbox";
+import { useInk } from "../services/theme";
 
 function confirmRelease(
   penalty: number,
@@ -89,6 +90,7 @@ function useMsLeft(until: number | null): number {
 
 export function CourierHomeScreen() {
   const { account, replaceAccount, t } = useSession();
+  const ink = useInk();
   const insets = useSafeAreaInsets();
   const userId = account?.id;
   const { inbox } = useInbox(userId);
@@ -169,14 +171,9 @@ export function CourierHomeScreen() {
     };
   }, [userId]);
 
-  const shiftOn = account?.shiftOn === true;
   useEffect(() => {
-    if (!userId || !shiftOn) {
-      void stopBackgroundGps();
-      return;
-    }
-    void startBackgroundGps(userId);
-  }, [userId, shiftOn]);
+    void stopBackgroundGps();
+  }, []);
 
   const pingShown = useRef<string | null>(null);
 
@@ -497,7 +494,7 @@ export function CourierHomeScreen() {
           </View>
         ) : null}
         {nearby.length === 0 && errands.length === 0 && waiting.length === 0 && waitingErrands.length === 0 && !board.active && !board.activeErrand ? (
-          <View className="rounded-3xl bg-white px-5 py-8">
+          <View className="rounded-2xl bg-card px-5 py-8">
             <Text className="text-base font-semibold text-ink">{t("courier.empty")}</Text>
             {(() => {
               const hint = !account?.docs?.ready
@@ -550,7 +547,7 @@ export function CourierHomeScreen() {
     <Screen scroll={!fill} compact={profileOpen}>
       <View className={fill ? "flex-1 px-4 pt-3" : "px-4 pt-3"}>
         <View className="flex-row items-center">
-          <BrandMark />
+          <BrandSheet />
           <View className="ml-3 flex-1">
             <Text className="text-base font-semibold text-ink" numberOfLines={1}>
               {pageTitle}
@@ -565,12 +562,12 @@ export function CourierHomeScreen() {
             onPress={() => setProfileOpen((open) => !open)}
             accessibilityRole="button"
             accessibilityLabel={profileOpen ? t("close") : t("nav.profile")}
-            className="h-10 w-10 items-center justify-center rounded-full bg-white"
+            className="h-10 w-10 items-center justify-center rounded-full bg-card"
           >
-            <Ionicons name={profileOpen ? "close" : "person-circle-outline"} size={22} color="#171717" />
+            <Ionicons name={profileOpen ? "close" : "person-circle-outline"} size={22} color={ink} />
           </Pressable>
         </View>
-        {error && !profileOpen ? <Text className="mt-2 text-sm text-red-600">{error}</Text> : null}
+        {error && !profileOpen ? <Text className="mt-2 text-sm text-[#DC4545]">{error}</Text> : null}
 
         {profileOpen && account ? (
           <>
@@ -795,7 +792,7 @@ export function CourierHomeScreen() {
 
         {page === "map" && !profileOpen ? (
           <View className="mt-3 flex-1">
-            <View className="flex-1 overflow-hidden rounded-3xl">
+            <View className="flex-1 overflow-hidden rounded-2xl">
               <MapBoard
                 pins={board.pins}
                 fill
@@ -816,9 +813,9 @@ export function CourierHomeScreen() {
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={account?.shiftOn ? t("partner.line_off") : t("partner.line_on")}
-                  className={`items-center rounded-full px-8 py-5 ${account?.shiftOn ? "bg-white" : "bg-[#12B76A]"}`}
+                  className={`items-center rounded-full px-8 py-5 ${account?.shiftOn ? "bg-card" : "bg-[#16A36A]"}`}
                 >
-                  <Text className={`text-center text-base font-extrabold ${account?.shiftOn ? "text-[#12B76A]" : "text-white"}`}>
+                  <Text className={`text-center text-base font-extrabold ${account?.shiftOn ? "text-[#16A36A]" : "text-white"}`}>
                     {account?.shiftOn ? t("partner.line_off") : t("partner.line_on")}
                   </Text>
                 </Pressable>
@@ -846,7 +843,7 @@ export function CourierHomeScreen() {
               ]}
             />
             {pastOrders.length === 0 && pastErrands.length === 0 ? (
-              <View className="rounded-3xl bg-white px-5 py-8">
+              <View className="rounded-2xl bg-card px-5 py-8">
                 <Text className="text-base font-semibold text-ink">{t("sender.empty_hist")}</Text>
                 <Text className="mt-2 text-sm text-muted">{t("courier.hist_hint")}</Text>
               </View>
@@ -856,7 +853,7 @@ export function CourierHomeScreen() {
                 key={errand.id}
                 onPress={() => openJob({ kind: "errand", id: errand.id })}
                 accessibilityRole="button"
-                className="mb-3 rounded-3xl bg-white p-4"
+                className="mb-3 rounded-2xl bg-card p-4"
               >
                 <Text className="text-base font-semibold text-ink">{errand.item}</Text>
                 <Text className="mt-1 text-sm text-muted">{errand.district}</Text>
@@ -873,7 +870,7 @@ export function CourierHomeScreen() {
                 key={order.id}
                 onPress={() => openJob({ kind: "order", id: order.id })}
                 accessibilityRole="button"
-                className="mb-3 rounded-3xl bg-white p-4"
+                className="mb-3 rounded-2xl bg-card p-4"
               >
                 <Text className="text-base font-semibold text-ink">{order.item}</Text>
                 <Text className="mt-1 text-sm text-muted">
@@ -1009,7 +1006,7 @@ function Segment({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      className={`flex-1 flex-row items-center justify-center rounded-2xl py-3 ${selected ? "bg-[#121212]" : "bg-white"}`}
+      className={`flex-1 flex-row items-center justify-center rounded-2xl py-3 ${selected ? "bg-brand" : "bg-card"}`}
     >
       <Ionicons
         name={icon === "list" ? "list" : "time-outline"}
@@ -1071,7 +1068,7 @@ function OfferRoute({ pickup, dropoffs, large }: { pickup: string; dropoffs: str
         <View key={`${label}-${index}`}>
           <View className={`ml-[7px] w-px bg-[#D0D5DD] ${large ? "h-5" : "h-3"}`} />
           <View className="flex-row">
-            <Ionicons name="location-sharp" size={16} color="#155EEF" />
+            <Ionicons name="location-sharp" size={16} color="#FF6A00" />
             <View className="ml-2 flex-1">
               <Text className={caption}>{`${t("create.drop")}:`}</Text>
               <Text className={`text-ink ${text}`}>{label}</Text>
@@ -1110,7 +1107,7 @@ function JobOfferCard({
     <Pressable
       onPress={onOpen}
       accessibilityRole="button"
-      className={`mb-3 rounded-3xl bg-[#E7EEF6] px-4 py-2.5 ${ping ? "border-2 border-brand" : ""}`}
+      className={`mb-3 rounded-2xl bg-[#E7EEF6] px-4 py-2.5 ${ping ? "border-2 border-brand" : ""}`}
     >
       <WaitingHead item={item} />
       {ping ? <Text className="mt-2 text-xs font-semibold text-[#C47E09]">{t("courier.offer")}</Text> : null}
@@ -1137,7 +1134,7 @@ function ErrandOfferCard({
     <Pressable
       onPress={onOpen}
       accessibilityRole="button"
-      className={`mb-3 rounded-3xl bg-[#E7EEF6] px-4 py-2.5 ${errand.offeredToYou ? "border-2 border-brand" : ""}`}
+      className={`mb-3 rounded-2xl bg-[#E7EEF6] px-4 py-2.5 ${errand.offeredToYou ? "border-2 border-brand" : ""}`}
     >
       <WaitingHead item={errand.item} who={errand.district} />
       {errand.offeredToYou ? <Text className="mt-2 text-xs font-semibold text-[#C47E09]">{t("courier.offer")}</Text> : null}
@@ -1167,7 +1164,7 @@ function MineCard({
 }) {
   const { t } = useSession();
   return (
-    <Pressable onPress={onOpen} accessibilityRole="button" className="mt-5 rounded-3xl bg-white p-4">
+    <Pressable onPress={onOpen} accessibilityRole="button" className="mt-5 rounded-2xl bg-card p-4">
       <Text className="text-sm font-semibold text-brand">{title}</Text>
       <Text className="mt-2 text-lg font-semibold text-ink">{item}</Text>
       <Text className="mt-2 text-sm text-muted">{t("courier.open_card", { status: statusLabel[status] })}</Text>

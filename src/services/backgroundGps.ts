@@ -4,14 +4,13 @@ import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
 import { hydrateApp } from "../server/persist";
 import type { CourierBoard } from "../types";
-import { t } from "../i18n";
 import { api } from "./api";
 import { alertBackgroundOffer } from "./push";
 import { setSessionToken } from "./sessionToken";
 
-const TASK = "expressgo-courier-gps";
-const COURIER_KEY = "expressgo.v1.bgCourier";
-const OFFER_KEY = "expressgo.v1.bgOffer";
+const TASK = "expressgo-partner-courier-gps";
+const COURIER_KEY = "expressgo.partner.v1.bgCourier";
+const OFFER_KEY = "expressgo.partner.v1.bgOffer";
 
 export type BackgroundGps = "on" | "denied" | "unsupported";
 
@@ -46,36 +45,9 @@ async function showAsleepOffer(board: CourierBoard) {
   await AsyncStorage.setItem(OFFER_KEY, offer.id);
 }
 
-export async function startBackgroundGps(courierId: string): Promise<BackgroundGps> {
-  if (Platform.OS !== "ios" && Platform.OS !== "android") return "unsupported";
-  try {
-    if (!(await TaskManager.isAvailableAsync())) return "unsupported";
-    const fg = await Location.requestForegroundPermissionsAsync();
-    if (fg.status !== "granted") return "denied";
-    const bg = await Location.requestBackgroundPermissionsAsync();
-    if (bg.status !== "granted") return "denied";
-
-    await AsyncStorage.setItem(COURIER_KEY, courierId);
-    if (await Location.hasStartedLocationUpdatesAsync(TASK)) return "on";
-    await Location.startLocationUpdatesAsync(TASK, {
-      accuracy: Location.Accuracy.Balanced,
-      timeInterval: 20_000,
-      distanceInterval: 50,
-      pausesUpdatesAutomatically: false,
-      activityType: Location.ActivityType.AutomotiveNavigation,
-      showsBackgroundLocationIndicator: true,
-      foregroundService: {
-        notificationTitle: t("gps.bg_title"),
-        notificationBody: t("gps.bg_body"),
-        notificationColor: "#155EEF",
-        killServiceOnDestroy: false,
-      },
-    });
-    return "on";
-  } catch {
-    // Expo Go iOS fon rejimini qo'llamaydi.
-    return "unsupported";
-  }
+export async function startBackgroundGps(_courierId: string): Promise<BackgroundGps> {
+  await stopBackgroundGps();
+  return "unsupported";
 }
 
 export async function stopBackgroundGps() {

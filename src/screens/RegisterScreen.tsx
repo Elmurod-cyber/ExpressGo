@@ -116,7 +116,7 @@ export function RegisterScreen({ role, onBack, initialPhone, initialName, lockPh
               {challenge.testCode ? t("otp.test_hint", { code: challenge.testCode }) : t("otp.body", { phone: challenge.phone })}
             </Text>
           </View>
-          <View className="mt-6 rounded-[28px] bg-white px-5 py-6">
+          <View className="mt-6 rounded-2xl bg-card px-5 py-6">
             {typeof __DEV__ !== "undefined" && __DEV__ ? (
               <Text className="mb-4 text-sm text-muted">{t("otp.dev_hint")}</Text>
             ) : null}
@@ -128,12 +128,12 @@ export function RegisterScreen({ role, onBack, initialPhone, initialName, lockPh
               placeholder="0000"
               keyboardType="number-pad"
             />
-            {error ? <Text className="mb-4 text-sm text-red-600">{error}</Text> : null}
+            {error ? <Text className="mb-4 text-sm text-[#DC4545]">{error}</Text> : null}
             <Pressable
               onPress={() => void confirmOtp()}
               disabled={busy || code.length < 4}
               accessibilityRole="button"
-              className={`items-center rounded-2xl py-4 ${busy || code.length < 4 ? "bg-slate-200" : "bg-[#121212] active:opacity-90"}`}
+              className={`items-center rounded-2xl py-4 ${busy || code.length < 4 ? "bg-slate-200" : "bg-brand active:opacity-90"}`}
             >
               <Text className={`text-base font-semibold ${busy || code.length < 4 ? "text-slate-500" : "text-white"}`}>
                 {busy ? t("auth.wait") : t("otp.ok")}
@@ -171,7 +171,7 @@ export function RegisterScreen({ role, onBack, initialPhone, initialName, lockPh
           </Text>
         </View>
 
-        <View className="mt-6 rounded-[28px] bg-white px-5 py-6">
+        <View className="mt-6 rounded-2xl bg-card px-5 py-6">
           {signup ? (
             <AuthField
               label={t("auth.name")}
@@ -203,7 +203,7 @@ export function RegisterScreen({ role, onBack, initialPhone, initialName, lockPh
                       onPress={() => setVehicle(kind)}
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
-                      className={`items-center rounded-2xl px-3 py-3 ${selected ? "bg-ink" : "bg-canvas"}`}
+                      className={`items-center rounded-2xl px-3 py-3 ${selected ? "bg-brand" : "bg-canvas"}`}
                     >
                       <Text className={`text-center text-sm font-semibold ${selected ? "text-white" : "text-ink"}`}>
                         {VEHICLE_LABEL[kind]}
@@ -216,14 +216,14 @@ export function RegisterScreen({ role, onBack, initialPhone, initialName, lockPh
             </View>
           ) : null}
 
-          {error ? <Text className="mb-4 text-sm text-red-600">{error}</Text> : null}
+          {error ? <Text className="mb-4 text-sm text-[#DC4545]">{error}</Text> : null}
 
           <Pressable
             onPress={() => void submit()}
             disabled={busy}
             accessibilityRole="button"
             accessibilityState={{ disabled: busy }}
-            className={`items-center rounded-2xl py-4 ${busy ? "bg-slate-200" : "bg-[#121212] active:opacity-90"}`}
+            className={`items-center rounded-2xl py-4 ${busy ? "bg-slate-200" : "bg-brand active:opacity-90"}`}
           >
             <Text className={`text-base font-semibold ${busy ? "text-slate-500" : "text-white"}`}>
               {busy ? t("auth.wait") : signup ? t("auth.signup") : t("auth.login")}
@@ -266,7 +266,7 @@ function AuthField({
   return (
     <View className="mb-4">
       <Text className="mb-2 text-sm font-medium text-ink">{label}</Text>
-      <View className="flex-row items-center rounded-2xl border border-line bg-white px-3">
+      <View className="flex-row items-center rounded-2xl border border-line bg-card px-3">
         <Ionicons name={icon} size={18} color="#98A2B3" />
         <TextInput
           value={value}

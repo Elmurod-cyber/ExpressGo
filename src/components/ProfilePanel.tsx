@@ -3,6 +3,8 @@ import { Image, Modal, Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSession, useT } from "../context/Session";
 import { LANGUAGE_SWITCH_ENABLED } from "../i18n";
+import { DeleteAccountButton } from "./DeleteAccountButton";
+import { LogoutButton } from "./LogoutButton";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { api } from "../services/api";
 import { formatMoney } from "../services/money";
@@ -12,7 +14,7 @@ import { DOC_LABEL, VEHICLE_LABEL } from "../server/rules";
 import type { CourierDocKind, CourierDocs, DocStatus } from "../types";
 
 export function ProfilePanel({ onClose }: { onClose?: () => void }) {
-  const { account, replaceAccount, signOut, pushOn, setPushOn } = useSession();
+  const { account, replaceAccount, pushOn, setPushOn } = useSession();
   const t = useT();
   const [name, setName] = useState(account?.name ?? "");
   const [phone, setPhone] = useState(formatUzPhone(account?.phone ?? ""));
@@ -75,7 +77,8 @@ export function ProfilePanel({ onClose }: { onClose?: () => void }) {
   if (!account) return null;
 
   return (
-    <View className="mt-3 rounded-3xl bg-white px-4 py-3">
+    <>
+    <View className="mt-3 rounded-2xl bg-card px-4 py-3">
       <View className="flex-row items-center">
         {account.role === "courier" ? (
           <Pressable
@@ -122,7 +125,7 @@ export function ProfilePanel({ onClose }: { onClose?: () => void }) {
             {pushOn ? t("profile.push_on") : t("profile.push_off")}
           </Text>
         </View>
-        <View className={`h-6 w-11 justify-center rounded-full px-0.5 ${pushOn ? "bg-[#12B76A]" : "bg-slate-300"}`}>
+        <View className={`h-6 w-11 justify-center rounded-full px-0.5 ${pushOn ? "bg-[#16A36A]" : "bg-slate-300"}`}>
           <View className={`h-5 w-5 rounded-full bg-white ${pushOn ? "self-end" : "self-start"}`} />
         </View>
       </Pressable>
@@ -133,7 +136,7 @@ export function ProfilePanel({ onClose }: { onClose?: () => void }) {
           onChangeText={setName}
           placeholder={t("auth.name_ph")}
           placeholderTextColor="#98A2B3"
-          className="h-11 rounded-xl border border-line bg-canvas px-3 text-sm text-ink"
+          className="h-11 rounded-xl border border-line bg-soft px-3 text-sm text-ink"
         />
       </Field>
       <Field label={t("auth.phone")}>
@@ -143,7 +146,7 @@ export function ProfilePanel({ onClose }: { onClose?: () => void }) {
           placeholder="+998"
           placeholderTextColor="#98A2B3"
           keyboardType="phone-pad"
-          className="h-11 rounded-xl border border-line bg-canvas px-3 text-sm text-ink"
+          className="h-11 rounded-xl border border-line bg-soft px-3 text-sm text-ink"
         />
       </Field>
 
@@ -158,14 +161,14 @@ export function ProfilePanel({ onClose }: { onClose?: () => void }) {
         />
       ) : null}
 
-      {error ? <Text className="mt-2 text-xs text-red-600">{error}</Text> : null}
+      {error ? <Text className="mt-2 text-xs text-[#DC4545]">{error}</Text> : null}
       {saved && !error ? <Text className="mt-2 text-xs font-semibold text-brand">{t("saved_ok")}</Text> : null}
 
       <Pressable
         onPress={() => void save()}
         disabled={busy}
         accessibilityRole="button"
-        className={`mt-3 h-11 items-center justify-center rounded-xl ${busy ? "bg-slate-200" : "bg-[#121212] active:opacity-90"}`}
+        className={`mt-3 h-11 items-center justify-center rounded-xl ${busy ? "bg-slate-200" : "bg-brand active:opacity-90"}`}
       >
         <Text className={`text-sm font-semibold ${busy ? "text-slate-500" : "text-white"}`}>
           {busy ? t("saving") : t("save")}
@@ -174,7 +177,7 @@ export function ProfilePanel({ onClose }: { onClose?: () => void }) {
 
       <Modal visible={photoOpen} transparent animationType="fade" onRequestClose={() => setPhotoOpen(false)}>
         <Pressable onPress={() => setPhotoOpen(false)} accessibilityRole="button" className="flex-1 items-center justify-center bg-black/70 px-6">
-          <Pressable onPress={() => undefined} className="w-full items-center rounded-3xl bg-white px-5 py-5">
+          <Pressable onPress={() => undefined} className="w-full items-center rounded-2xl bg-card px-5 py-5">
             {account.avatar ? (
               <Image source={{ uri: account.avatar }} style={{ width: 280, height: 280, borderRadius: 24 }} />
             ) : (
@@ -186,7 +189,7 @@ export function ProfilePanel({ onClose }: { onClose?: () => void }) {
               onPress={() => void changePhoto()}
               disabled={busy}
               accessibilityRole="button"
-              className={`mt-5 w-full items-center rounded-2xl py-4 ${busy ? "bg-slate-200" : "bg-[#121212]"}`}
+              className={`mt-5 w-full items-center rounded-2xl py-4 ${busy ? "bg-slate-200" : "bg-brand"}`}
             >
               <Text className={`text-base font-bold ${busy ? "text-slate-500" : "text-white"}`}>
                 {account.avatar ? t("profile.photo_change") : t("profile.photo_add")}
@@ -196,10 +199,13 @@ export function ProfilePanel({ onClose }: { onClose?: () => void }) {
         </Pressable>
       </Modal>
 
-      <Pressable onPress={signOut} accessibilityRole="button" className="mt-1 h-10 items-center justify-center">
-        <Text className="text-sm font-semibold text-red-600">{t("logout")}</Text>
-      </Pressable>
     </View>
+    <View className="mt-4 rounded-2xl bg-card px-4 py-3">
+      <Text className="text-sm font-bold text-ink">{t("profile.section_account")}</Text>
+      <LogoutButton />
+      <DeleteAccountButton phone={account.phone} />
+    </View>
+    </>
   );
 }
 
@@ -306,7 +312,7 @@ function DocRow({
           ? "close-circle"
           : "chevron-forward";
   const color =
-    status === "approved" ? "#12B76A" : status === "pending" ? "#C47E09" : status === "rejected" ? "#D92D20" : "#98A2B3";
+    status === "approved" ? "#16A36A" : status === "pending" ? "#C47E09" : status === "rejected" ? "#DC4545" : "#98A2B3";
   return (
     <Pressable
       onPress={onPress}
@@ -318,13 +324,13 @@ function DocRow({
       {uri ? (
         <Image source={{ uri }} style={{ width: 36, height: 36, borderRadius: 10 }} />
       ) : (
-        <View className="h-9 w-9 items-center justify-center rounded-lg bg-white">
+        <View className="h-9 w-9 items-center justify-center rounded-lg bg-card">
           <Ionicons name="camera-outline" size={16} color="#667085" />
         </View>
       )}
       <View className="ml-2.5 flex-1">
         <Text className="text-sm font-semibold text-ink">{DOC_LABEL[kind]}</Text>
-        <Text className={`text-xs ${status === "rejected" ? "text-red-600" : "text-muted"}`}>{hint}</Text>
+        <Text className={`text-xs ${status === "rejected" ? "text-[#DC4545]" : "text-muted"}`}>{hint}</Text>
       </View>
       <Ionicons name={icon} size={18} color={color} />
     </Pressable>

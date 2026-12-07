@@ -46,13 +46,13 @@ export function ServerUrlField() {
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
-          className="h-11 flex-1 rounded-xl border border-line bg-canvas px-3 text-sm text-ink"
+          className="h-11 flex-1 rounded-xl border border-line bg-soft px-3 text-sm text-ink"
         />
         <Pressable
           onPress={() => void check()}
           disabled={busy}
           accessibilityRole="button"
-          className={`ml-2 h-11 justify-center rounded-xl px-3 ${busy ? "bg-slate-200" : "bg-[#121212] active:opacity-90"}`}
+          className={`ml-2 h-11 justify-center rounded-xl px-3 ${busy ? "bg-slate-200" : "bg-brand active:opacity-90"}`}
         >
           <Text className={`text-xs font-semibold ${busy ? "text-slate-500" : "text-white"}`}>
             {t("profile.server_check")}

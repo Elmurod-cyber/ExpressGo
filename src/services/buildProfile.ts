@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const KEY = "expressgo.v1.build-profile";
+const KEY = "expressgo.partner.v1.build-profile";
 
 export type BuildWho = "master" | "employer";
 

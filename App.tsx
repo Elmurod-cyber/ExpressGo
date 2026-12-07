@@ -7,6 +7,7 @@ import { SessionProvider } from "./src/context/Session";
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { downloadUpdateInBackground } from "./src/services/appUpdates";
 import { registerForPushNotificationsAsync } from "./src/services/push";
+import { loadTheme, themeVars, useNight } from "./src/services/theme";
 
 function useScreenAwake() {
   useEffect(() => {
@@ -25,23 +26,26 @@ function useScreenAwake() {
 }
 
 export default function App() {
+  const night = useNight();
+  const palette = night ? themeVars.dark : themeVars.light;
   useScreenAwake();
   useEffect(() => {
+    void loadTheme();
     void downloadUpdateInBackground();
     void registerForPushNotificationsAsync();
   }, []);
 
   return (
     <SafeAreaProvider style={{ flex: 1, width: "100%" }}>
-      <StatusBar style="dark" />
+      <StatusBar style={night ? "light" : "dark"} />
       <SessionProvider>
         <View
-          className={Platform.OS === "web" ? "flex-1 items-center bg-[#D5DBE6]" : "w-full flex-1"}
-          style={Platform.OS === "web" ? undefined : { flex: 1, width: "100%", backgroundColor: "#171717" }}
+          className={Platform.OS === "web" ? "flex-1 items-center bg-[#D5DBE6]" : "w-full flex-1 bg-canvas"}
+          style={Platform.OS === "web" ? palette : [{ flex: 1, width: "100%" }, palette]}
         >
           <View
             className={Platform.OS === "web" ? "h-full w-full max-w-md flex-1 bg-canvas" : "h-full w-full flex-1"}
-            style={Platform.OS === "web" ? undefined : { flex: 1, width: "100%" }}
+            style={Platform.OS === "web" ? palette : { flex: 1, width: "100%" }}
           >
             <RootNavigator />
           </View>

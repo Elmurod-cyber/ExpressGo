@@ -1,24 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { BrandSheet } from "../components/BrandSheet";
+import { DriverProfile } from "../components/DriverProfile";
 import { Screen } from "../components/Screen";
-import { RoleSwitcher } from "../components/RoleSwitcher";
 import { useSession } from "../context/Session";
 import { api } from "../services/api";
 import { formatMoney } from "../services/money";
-import { formatUzPhone } from "../services/phoneMask";
 import { pickAvatarPhoto } from "../services/photo";
 import { PLACES, placeGroups, type Place } from "../server/places";
-import { TOPUP_PAY } from "../server/rules";
-import type { TripCard } from "../types";
-
-const DRIVER_PLAN = 70_000;
+import { useInk } from "../services/theme";
+import type { TripCard, TripPass } from "../types";
 
 const defaultFrom = PLACES.find((place) => place.id === "shahrixon") ?? PLACES[0];
 const defaultTo = PLACES.find((place) => place.id === "toshkent") ?? PLACES[1];
 
 export function DriverDesk() {
   const { partner, setPartner, t } = useSession();
+  const ink = useInk();
   const [trips, setTrips] = useState<TripCard[]>([]);
   const [mine, setMine] = useState<TripCard[]>([]);
   const [open, setOpen] = useState(false);
@@ -34,7 +33,9 @@ export function DriverDesk() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [phones, setPhones] = useState<Record<string, string>>({});
-  const [daysLeft, setDaysLeft] = useState(18);
+  const [pass, setPass] = useState<TripPass | null>(null);
+  const [passReady, setPassReady] = useState(false);
+  const [renewing, setRenewing] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -51,8 +52,16 @@ export function DriverDesk() {
       setMine(await api.listMyTrips(driverId));
     } catch {
       const card = await api.registerTripAccount("driver", partner.name, partner.phone);
-      if (card.id !== driverId) setPartner({ ...partner, driverId: card.id });
+      driverId = card.id;
+      if (card.id !== partner.driverId) setPartner({ ...partner, driverId: card.id });
       setMine(await api.listMyTrips(card.id));
+    }
+    try {
+      setPass(await api.tripPassStatus(driverId));
+    } catch {
+      // Eski tasdiqlangan holat saqlanadi. Bir marta yuklanmasa, ekran uni muddati tugagan deb ko'rsatmaydi.
+    } finally {
+      setPassReady(true);
     }
   }, [partner, setPartner]);
 
@@ -128,14 +137,16 @@ export function DriverDesk() {
     const driverId = partner.driverId;
     if (!driverId) return;
     setBusy(true);
+    setRenewing(true);
     setError(null);
     try {
-      const next = await api.startTripPass(driverId);
-      if (next.until) setDaysLeft(Math.max(0, Math.ceil((next.until - Date.now()) / 86_400_000)));
+      setPass(await api.startTripPass(driverId));
+      setPassReady(true);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t("fail.generic"));
     } finally {
       setBusy(false);
+      setRenewing(false);
     }
   }
 
@@ -170,70 +181,52 @@ export function DriverDesk() {
   return (
     <Screen>
       <View className="px-4 pb-8 pt-3">
-        {profileOpen ? (
-          <View className="rounded-3xl bg-white px-4 py-4">
-            <View className="flex-row items-center">
-              <Pressable
-                onPress={() => setPhotoOpen(true)}
-                accessibilityRole="button"
-                accessibilityLabel={partner?.avatar ? t("profile.photo_change") : t("profile.photo_add")}
-              >
-                {partner?.avatar ? (
-                  <Image source={{ uri: partner.avatar }} style={{ width: 56, height: 56, borderRadius: 28 }} />
-                ) : (
-                  <View className="h-14 w-14 items-center justify-center rounded-full bg-canvas">
-                    <Ionicons name="person" size={26} color="#667085" />
-                  </View>
-                )}
-              </Pressable>
-              <View className="ml-3 flex-1">
-                <Text className="text-lg font-bold text-ink">{partner?.name?.toLocaleUpperCase("uz-UZ")}</Text>
-                {partner?.phone ? <Text className="text-sm text-muted">{formatUzPhone(partner.phone)}</Text> : null}
-              </View>
-              <Pressable
-                onPress={() => setProfileOpen(false)}
-                accessibilityRole="button"
-                accessibilityLabel={t("close")}
-                className="h-10 w-10 items-center justify-center"
-              >
-                <Ionicons name="close" size={22} color="#171717" />
-              </Pressable>
-            </View>
-            <View className="mt-3 flex-row">
-              <Text className="flex-1 text-sm font-semibold text-[#12B76A]">{t("master.days", { n: daysLeft })}</Text>
-              <Text className="text-sm font-semibold text-ink">{formatMoney(DRIVER_PLAN)}</Text>
-            </View>
-          </View>
+        {profileOpen && partner ? (
+          <>
+            {error ? <Text className="mb-2 text-sm text-[#DC4545]">{error}</Text> : null}
+            <DriverProfile
+              partner={partner}
+              pass={pass}
+              passReady={passReady}
+              pending={renewing}
+              trips={mine}
+              busy={renewing}
+              onClose={() => setProfileOpen(false)}
+              onOpenPhoto={() => setPhotoOpen(true)}
+              onRenew={() => void renewPass()}
+            />
+          </>
         ) : (
           <View className="flex-row items-center">
-            <View className="flex-1">
+            <BrandSheet />
+            <View className="ml-3 min-w-0 flex-1">
               <Text className="text-xl font-bold text-ink">{t("driver.section")}</Text>
-              <Text className="text-sm font-bold text-ink">{partner?.name?.toLocaleUpperCase("uz-UZ")}</Text>
+              <Text className="text-sm font-bold text-ink" numberOfLines={1}>{partner?.name?.toLocaleUpperCase("uz-UZ")}</Text>
             </View>
             <Pressable
               onPress={() => setProfileOpen(true)}
               accessibilityRole="button"
               accessibilityLabel={t("nav.profile")}
-              className="h-10 w-10 items-center justify-center rounded-full bg-white"
+              className="h-10 w-10 items-center justify-center rounded-full bg-card"
             >
-              <Ionicons name="person-circle-outline" size={22} color="#171717" />
+              <Ionicons name="person-circle-outline" size={22} color={ink} />
             </Pressable>
           </View>
         )}
-        {error ? <Text className="mt-2 text-sm text-red-600">{error}</Text> : null}
+        {!profileOpen && error ? <Text className="mt-2 text-sm text-[#DC4545]">{error}</Text> : null}
 
         {!profileOpen ? (
         <Pressable
           onPress={() => setOpen((value) => !value)}
           accessibilityRole="button"
-          className="mt-4 items-center rounded-2xl bg-[#121212] px-4 py-4 active:opacity-90"
+          className="mt-4 items-center rounded-2xl bg-brand px-4 py-4 active:opacity-90"
         >
           <Text className="text-center text-base font-bold text-white">{t("driver.post")}</Text>
         </Pressable>
         ) : null}
 
         {!profileOpen && open ? (
-          <View className="mt-3 rounded-3xl bg-white px-4 py-4">
+          <View className="mt-3 rounded-2xl bg-card px-4 py-4">
             <Text className="text-sm font-medium text-ink">{t("driver.direction")}</Text>
             <View className="mt-2 flex-row gap-2">
               <Pressable onPress={() => setPicking("from")} accessibilityRole="button" className="flex-1 rounded-2xl bg-canvas px-3 py-3">
@@ -246,7 +239,7 @@ export function DriverDesk() {
               </Pressable>
             </View>
             <Label text={t("driver.when")} />
-            <TextInput value={whenLabel} onChangeText={setWhenLabel} className="rounded-2xl border border-line bg-canvas px-3 py-3 text-base text-ink" />
+            <TextInput value={whenLabel} onChangeText={setWhenLabel} className="rounded-2xl border border-line bg-soft px-3 py-3 text-base text-ink" />
             <Label text={t("driver.seats")} />
             <View className="flex-row gap-2">
               {[1, 2, 3, 4].map((count) => (
@@ -264,7 +257,7 @@ export function DriverDesk() {
                 placeholder={deal ? t("driver.deal") : ""}
                 placeholderTextColor="#98A2B3"
                 keyboardType="number-pad"
-                className="flex-1 rounded-2xl border border-line bg-canvas px-3 py-3 text-base text-ink"
+                className="flex-1 rounded-2xl border border-line bg-soft px-3 py-3 text-base text-ink"
               />
               <Pressable
                 onPress={() => {
@@ -273,7 +266,7 @@ export function DriverDesk() {
                 }}
                 accessibilityRole="button"
                 accessibilityState={{ selected: deal }}
-                className={`items-center justify-center rounded-2xl px-3 ${deal ? "bg-[#121212]" : "bg-canvas"}`}
+                className={`items-center justify-center rounded-2xl px-3 ${deal ? "bg-brand" : "bg-canvas"}`}
               >
                 <Text className={`text-sm font-semibold ${deal ? "text-white" : "text-ink"}`}>{t("driver.deal")}</Text>
               </Pressable>
@@ -282,40 +275,21 @@ export function DriverDesk() {
               onPress={() => void publish()}
               disabled={busy}
               accessibilityRole="button"
-              className="mt-4 items-center rounded-2xl bg-[#12B76A] py-3.5"
+              className="mt-4 items-center rounded-2xl bg-brand py-3.5"
             >
               <Text className="text-base font-bold text-white">{busy ? t("auth.wait") : t("driver.publish")}</Text>
             </Pressable>
           </View>
         ) : null}
 
-        {profileOpen ? (
-            <View className="mt-3 rounded-3xl bg-white px-4 py-4">
-              <Text className="text-sm font-bold text-ink">{t("master.sub")}</Text>
-              <Text className="mt-2 text-sm text-muted">
-                {t("driver.plan")} ({formatMoney(DRIVER_PLAN)})
-              </Text>
-              <Text className="mt-2 text-xs text-muted">{TOPUP_PAY.card}</Text>
-              <Text className="text-xs text-muted">{TOPUP_PAY.phone}</Text>
-              <Pressable
-                onPress={() => void renewPass()}
-                disabled={busy}
-                accessibilityRole="button"
-                className="mt-3 items-center rounded-2xl bg-[#12B76A] py-3.5"
-              >
-                <Text className="text-center text-sm font-bold text-white">{busy ? t("auth.wait") : t("master.pay")}</Text>
-              </Pressable>
-            </View>
-        ) : null}
-
-        <Text className="mb-2 mt-5 text-sm font-bold text-ink">{t("driver.passengers")}</Text>
-        {trips.length === 0 ? (
-          <View className="rounded-3xl bg-white px-4 py-6">
+        {!profileOpen ? <Text className="mb-2 mt-5 text-sm font-bold text-ink">{t("driver.passengers")}</Text> : null}
+        {!profileOpen && trips.length === 0 ? (
+          <View className="rounded-2xl bg-card px-4 py-6">
             <Text className="text-sm text-muted">{t("driver.empty")}</Text>
           </View>
-        ) : (
+        ) : !profileOpen ? (
           trips.map((trip) => (
-            <View key={trip.id} className="mb-3 rounded-3xl bg-white px-4 py-4">
+            <View key={trip.id} className="mb-3 rounded-2xl bg-card px-4 py-4">
               <Text className="text-base font-bold text-ink">
                 {trip.from} → {trip.to}
               </Text>
@@ -332,13 +306,13 @@ export function DriverDesk() {
               )}
             </View>
           ))
-        )}
+        ) : null}
 
-        {mine.length > 0 ? (
+        {!profileOpen && mine.length > 0 ? (
           <>
             <Text className="mb-2 mt-2 text-sm font-bold text-ink">{t("driver.mine")}</Text>
             {mine.map((trip) => (
-              <View key={trip.id} className="mb-3 rounded-3xl bg-white px-4 py-4">
+              <View key={trip.id} className="mb-3 rounded-2xl bg-card px-4 py-4">
                 <Text className="text-base font-bold text-ink">
                   {trip.from} → {trip.to}
                 </Text>
@@ -349,7 +323,6 @@ export function DriverDesk() {
             ))}
           </>
         ) : null}
-        {profileOpen ? <RoleSwitcher /> : null}
       </View>
       <Modal
         visible={picking != null}
@@ -368,7 +341,7 @@ export function DriverDesk() {
           accessibilityRole="button"
           className="flex-1 justify-end bg-black/50"
         >
-          <Pressable onPress={() => undefined} className="max-h-[80%] rounded-t-3xl bg-white px-4 pb-8 pt-4">
+          <Pressable onPress={() => undefined} className="max-h-[80%] rounded-t-2xl bg-card px-4 pb-8 pt-4">
             <Text className="mb-3 text-lg font-bold text-ink">{picking === "from" ? t("driver.from") : t("driver.to")}</Text>
             <ScrollView>
               {placeGroups().map((group) => {
@@ -392,7 +365,7 @@ export function DriverDesk() {
                               key={place.id}
                               onPress={() => choosePlace(place)}
                               accessibilityRole="button"
-                              className={`mt-1 rounded-2xl px-3 py-3 ${selected ? "bg-[#121212]" : "bg-white"}`}
+                              className={`mt-1 rounded-2xl px-3 py-3 ${selected ? "bg-brand" : "bg-card"}`}
                             >
                               <Text className={`text-sm font-semibold ${selected ? "text-white" : "text-ink"}`}>{place.name}</Text>
                             </Pressable>
@@ -408,7 +381,7 @@ export function DriverDesk() {
       </Modal>
       <Modal visible={photoOpen} transparent animationType="fade" onRequestClose={() => setPhotoOpen(false)}>
         <Pressable onPress={() => setPhotoOpen(false)} accessibilityRole="button" className="flex-1 items-center justify-center bg-black/70 px-6">
-          <Pressable onPress={() => undefined} className="w-full items-center rounded-3xl bg-white px-5 py-5">
+          <Pressable onPress={() => undefined} className="w-full items-center rounded-2xl bg-card px-5 py-5">
             {partner?.avatar ? (
               <Image source={{ uri: partner.avatar }} style={{ width: 280, height: 280, borderRadius: 24 }} />
             ) : (
@@ -419,7 +392,7 @@ export function DriverDesk() {
             <Pressable
               onPress={() => void choosePhoto()}
               accessibilityRole="button"
-              className="mt-5 w-full items-center rounded-2xl bg-[#121212] py-4"
+              className="mt-5 w-full items-center rounded-2xl bg-brand py-4"
             >
               <Text className="text-base font-bold text-white">{partner?.avatar ? t("profile.photo_change") : t("profile.photo_add")}</Text>
             </Pressable>
@@ -443,7 +416,7 @@ function Label({ text }: { text: string }) {
 
 function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} className={`flex-1 items-center rounded-2xl px-2 py-3 ${on ? "bg-[#121212]" : "bg-canvas"}`}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} className={`flex-1 items-center rounded-2xl px-2 py-3 ${on ? "bg-brand" : "bg-canvas"}`}>
       <Text className={`text-center text-xs font-semibold ${on ? "text-white" : "text-ink"}`}>{label}</Text>
     </Pressable>
   );

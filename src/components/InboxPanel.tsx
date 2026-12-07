@@ -17,7 +17,7 @@ export function InboxPanel({
   const t = useT();
   const open = notes.filter((note) => !note.read);
   return (
-    <View className="mt-4 rounded-[28px] bg-white px-5 py-5">
+    <View className="mt-4 rounded-2xl bg-card px-5 py-5">
       <View className="flex-row items-center justify-between">
         <Text className="text-xl font-bold text-ink">{t("inbox")}</Text>
         <View className="flex-row items-center">
@@ -47,10 +47,10 @@ export function InboxPanel({
             className={`mt-3 rounded-2xl px-4 py-3 ${note.read ? "bg-canvas" : "bg-[#FFF6E5]"}`}
           >
             <View className="flex-row items-start justify-between">
-              <Text className="flex-1 pr-2 text-sm font-bold text-ink">{note.title}</Text>
-              <Text className="text-xs text-muted">{ago(note.at, t)}</Text>
+              <Text className={`flex-1 pr-2 text-sm font-bold ${note.read ? "text-ink" : "text-[#25282D]"}`}>{note.title}</Text>
+              <Text className={`text-xs ${note.read ? "text-muted" : "text-[#777F89]"}`}>{ago(note.at, t)}</Text>
             </View>
-            <Text className="mt-1 text-sm text-muted">{note.body}</Text>
+            <Text className={`mt-1 text-sm ${note.read ? "text-muted" : "text-[#777F89]"}`}>{note.body}</Text>
           </Pressable>
         ))
       )}

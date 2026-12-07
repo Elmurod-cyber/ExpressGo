@@ -56,7 +56,7 @@ async function ensureChannels() {
     sound: ORDER_SOUND,
   });
   await Notifications.setNotificationChannelAsync(CHANNEL, {
-    name: "Express Go",
+    name: "ExpressGo Partner",
     importance: Notifications.AndroidImportance.MAX,
     vibrationPattern: pattern,
     lightColor: "#155EEF",

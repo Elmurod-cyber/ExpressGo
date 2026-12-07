@@ -76,11 +76,16 @@ const SHARED_RPC = new Set([
   "login",
   "requestOtp",
   "verifyOtp",
+  "checkPartnerCode",
+  "assertPartnerProof",
+  "openCourierWithProof",
   "authMethod",
   "beginTelegramSignup",
   "telegramSignupStatus",
   "finishTelegramSignup",
   "getAccount",
+  "deleteAccount",
+  "deletePartnerAccount",
   "creditCourier",
   "topUp",
   "getKassa",
@@ -169,11 +174,36 @@ export const api = {
       throw new Error(t("delivery.server_need"));
     });
   },
+  checkPartnerCode(input: { phone: string; code: string }): Promise<{ ok: true; proof: string }> {
+    return invoke("checkPartnerCode", [input], () => {
+      throw new Error(t("delivery.server_need"));
+    });
+  },
+  assertPartnerProof(input: { proof: string; phone: string }): Promise<{ ok: true }> {
+    return invoke("assertPartnerProof", [input], () => {
+      throw new Error(t("delivery.server_need"));
+    });
+  },
+  openCourierWithProof(input: { proof: string; phone: string; name: string }): Promise<AuthSession> {
+    return invoke("openCourierWithProof", [input], () => {
+      throw new Error(t("delivery.server_need"));
+    });
+  },
   ensureDemoPair(): Promise<never> {
     return Promise.reject(new Error("Sinov hisobi o'chirilgan."));
   },
   getAccount(userId: string): Promise<Account> {
     return invoke("getAccount", [userId], () => server.getAccount(userId));
+  },
+  deleteAccount(userId: string): Promise<void> {
+    return invoke("deleteAccount", [userId], () => {
+      throw new Error(t("delivery.server_need"));
+    });
+  },
+  deletePartnerAccount(phone: string): Promise<void> {
+    return invoke("deletePartnerAccount", [phone], () => {
+      throw new Error(t("delivery.server_need"));
+    });
   },
   updateProfile(userId: string, input: { name?: string; phone?: string; avatar?: string | null }): Promise<Account> {
     return invoke("updateProfile", [userId, input], () => server.updateProfile(userId, input));

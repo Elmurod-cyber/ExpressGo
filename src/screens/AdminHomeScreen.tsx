@@ -5,6 +5,7 @@ import { MapBoard } from "../components/MapBoard";
 import { Screen } from "../components/Screen";
 import { api } from "../services/api";
 import { formatMoney } from "../services/money";
+import { useInk } from "../services/theme";
 import { editUzPhone, formatUzPhone } from "../services/phoneMask";
 import {
   AD_PLAN_LABEL,
@@ -20,7 +21,7 @@ import {
 } from "../server/rules";
 import type { AdCard, AdPlan, AdSlot, AdminBoard, AdminDocReview, AdminJob, AdminPerson, OrderStatus } from "../types";
 import { HeaderActions } from "../components/HeaderActions";
-import { BrandMark } from "../components/BrandMark";
+import { BrandSheet } from "../components/BrandSheet";
 import { InboxPanel } from "../components/InboxPanel";
 import { ProfilePanel } from "../components/ProfilePanel";
 import { useInbox } from "../hooks/useInbox";
@@ -268,7 +269,7 @@ export function AdminHomeScreen() {
           >
             <Ionicons name="close" size={22} color="#98A2B3" />
           </Pressable>
-          <BrandMark />
+          <BrandSheet />
           <View className="flex-1" />
           <HeaderActions unread={inbox.unread} onInbox={() => setPanel("inbox")} onProfile={() => setPanel("profile")} />
         </View>
@@ -283,7 +284,7 @@ export function AdminHomeScreen() {
         ) : null}
         {panel === "profile" ? <ProfilePanel onClose={() => setPanel(null)} /> : null}
 
-        <View className="mt-4 overflow-hidden rounded-[28px] bg-[#121212] px-5 py-5">
+        <View className="mt-4 overflow-hidden rounded-2xl bg-[#17191C] px-5 py-5">
           <View className="absolute -right-8 -top-10 h-36 w-36 rounded-full bg-brand-sky/25" />
           <Text className="text-sm font-medium text-brand-sky">{t("admin.hello")}</Text>
           <Text className="mt-4 text-3xl font-bold text-white">
@@ -329,9 +330,9 @@ export function AdminHomeScreen() {
           <Tile icon="bicycle" value={board.couriers} label={t("admin.couriers")} />
         </View>
 
-        {error ? <Text className="mt-4 text-sm text-red-600">{error}</Text> : null}
+        {error ? <Text className="mt-4 text-sm text-[#DC4545]">{error}</Text> : null}
 
-        <View className="mt-5 flex-row flex-wrap rounded-2xl bg-white p-1">
+        <View className="mt-5 flex-row flex-wrap rounded-2xl bg-card p-1">
           <TextTab label={t("admin.tab.jobs")} selected={tab === "jobs"} onPress={() => setTab("jobs")} />
           <TextTab label={t("admin.tab.people")} selected={tab === "users"} onPress={() => setTab("users")} />
           <TextTab label={t("admin.tab.docs")} selected={tab === "docs"} onPress={() => setTab("docs")} />
@@ -356,7 +357,7 @@ export function AdminHomeScreen() {
                 </View>
               ) : null}
               {jobs.length === 0 ? (
-                <View className="rounded-3xl bg-white px-5 py-8">
+                <View className="rounded-2xl bg-card px-5 py-8">
                   <Text className="text-base font-semibold text-ink">
                     {t("admin.empty_jobs")}
                   </Text>
@@ -372,7 +373,7 @@ export function AdminHomeScreen() {
         {tab === "users" ? (
           <View className="mt-4">
             {board.payouts.length > 0 ? (
-              <View className="mb-3 rounded-3xl bg-white p-4">
+              <View className="mb-3 rounded-2xl bg-card p-4">
                 <Text className="text-base font-bold text-ink">{t("admin.payouts")}</Text>
                 <Text className="mt-1 text-xs text-muted">
                   {t("admin.payouts_total", { money: formatMoney(board.cashoutTotal) })}
@@ -389,7 +390,7 @@ export function AdminHomeScreen() {
               </View>
             ) : null}
             {people.length === 0 ? (
-              <View className="rounded-3xl bg-white px-5 py-8">
+              <View className="rounded-2xl bg-card px-5 py-8">
                 <Text className="text-base font-semibold text-ink">{t("admin.empty_people")}</Text>
                 <Text className="mt-2 text-sm text-muted">{t("admin.empty_people_hint")}</Text>
               </View>
@@ -404,7 +405,7 @@ export function AdminHomeScreen() {
         {tab === "docs" ? (
           <View className="mt-4">
             {board.reviews.length === 0 ? (
-              <View className="rounded-3xl bg-white px-5 py-8">
+              <View className="rounded-2xl bg-card px-5 py-8">
                 <Text className="text-base font-semibold text-ink">{t("admin.docs_empty")}</Text>
                 <Text className="mt-2 text-sm text-muted">{t("admin.docs_empty_hint")}</Text>
               </View>
@@ -425,12 +426,12 @@ export function AdminHomeScreen() {
         {tab === "checks" ? (
           <View className="mt-4">
             {checks.map((check) => (
-              <View key={check.title} className="mb-3 rounded-3xl bg-white p-4">
+              <View key={check.title} className="mb-3 rounded-2xl bg-card p-4">
                 <View className="flex-row items-center">
                   <Ionicons
                     name={check.ok ? "checkmark-circle" : "alert-circle"}
                     size={22}
-                    color={check.ok ? "#12B76A" : "#D92D20"}
+                    color={check.ok ? "#16A36A" : "#DC4545"}
                   />
                   <Text className="ml-2 text-base font-bold text-ink">{check.title}</Text>
                 </View>
@@ -460,18 +461,18 @@ export function AdminHomeScreen() {
 
         {tab === "sms" ? (
           <View className="mt-4">
-            <View className="mb-3 rounded-3xl bg-white p-4">
+            <View className="mb-3 rounded-2xl bg-card p-4">
               <Text className="text-base font-bold text-ink">{t("admin.sms_title")}</Text>
               <Text className="mt-1 text-xs leading-4 text-muted">{t("admin.sms_hint")}</Text>
             </View>
             {board.sms.length === 0 ? (
-              <View className="rounded-3xl bg-white px-5 py-8">
+              <View className="rounded-2xl bg-card px-5 py-8">
                 <Text className="text-base font-semibold text-ink">{t("admin.sms_empty")}</Text>
                 <Text className="mt-2 text-sm text-muted">{t("admin.sms_empty_hint")}</Text>
               </View>
             ) : (
               board.sms.map((item) => (
-                <View key={item.id} className="mb-3 rounded-3xl bg-white p-4">
+                <View key={item.id} className="mb-3 rounded-2xl bg-card p-4">
                   <View className="flex-row items-start justify-between">
                     <Text className="text-xs font-semibold text-brand">{t(`sms.${item.kind}`)}</Text>
                     <Text className="text-[11px] text-muted">{formatReadyAt(item.at)}</Text>
@@ -486,18 +487,18 @@ export function AdminHomeScreen() {
 
         {tab === "push" ? (
           <View className="mt-4">
-            <View className="mb-3 rounded-3xl bg-white p-4">
+            <View className="mb-3 rounded-2xl bg-card p-4">
               <Text className="text-base font-bold text-ink">{t("admin.push_title")}</Text>
               <Text className="mt-1 text-xs leading-4 text-muted">{t("admin.push_hint")}</Text>
             </View>
             {board.pushes.length === 0 ? (
-              <View className="rounded-3xl bg-white px-5 py-8">
+              <View className="rounded-2xl bg-card px-5 py-8">
                 <Text className="text-base font-semibold text-ink">{t("admin.push_empty")}</Text>
                 <Text className="mt-2 text-sm text-muted">{t("admin.push_empty_hint")}</Text>
               </View>
             ) : (
               board.pushes.map((item) => (
-                <View key={item.id} className="mb-3 rounded-3xl bg-white p-4">
+                <View key={item.id} className="mb-3 rounded-2xl bg-card p-4">
                   <View className="flex-row items-start justify-between">
                     <Text className="flex-1 pr-3 text-sm font-semibold text-ink">{item.title}</Text>
                     <Text className="text-[11px] text-muted">{formatReadyAt(item.at)}</Text>
@@ -546,7 +547,7 @@ function AdsPanel({
   const { t } = useSession();
   return (
     <View className="mt-4">
-      <View className="rounded-3xl bg-white p-4">
+      <View className="rounded-2xl bg-card p-4">
         <Text className="text-base font-bold text-ink">{t("admin.ad_buy")}</Text>
         <Text className="mt-1 text-xs leading-4 text-muted">{t("admin.ad_hint")}</Text>
         <TextInput
@@ -577,7 +578,7 @@ function AdsPanel({
             <Pressable
               key={item}
               onPress={() => onSlot(item)}
-              className={`mb-1 mr-1 rounded-full px-3 py-2 ${slot === item ? "bg-[#121212]" : "bg-slate-100"}`}
+              className={`mb-1 mr-1 rounded-full px-3 py-2 ${slot === item ? "bg-brand" : "bg-canvas"}`}
             >
               <Text className={`text-xs font-semibold ${slot === item ? "text-white" : "text-ink"}`}>
                 {AD_SLOT_LABEL[item]}
@@ -591,7 +592,7 @@ function AdsPanel({
             <Pressable
               key={item}
               onPress={() => onPlan(item)}
-              className={`mb-1 mr-1 rounded-full px-3 py-2 ${plan === item ? "bg-[#121212]" : "bg-slate-100"}`}
+              className={`mb-1 mr-1 rounded-full px-3 py-2 ${plan === item ? "bg-brand" : "bg-canvas"}`}
             >
               <Text className={`text-xs font-semibold ${plan === item ? "text-white" : "text-ink"}`}>
                 {AD_PLAN_LABEL[item]} · {formatMoney(AD_PLAN_SOM[item])}
@@ -603,7 +604,7 @@ function AdsPanel({
           onPress={onBuy}
           disabled={busy}
           accessibilityRole="button"
-          className="mt-3 items-center rounded-2xl bg-[#121212] py-3.5 active:opacity-90"
+          className="mt-3 items-center rounded-2xl bg-brand py-3.5 active:opacity-90"
         >
           <Text className="text-base font-semibold text-white">
             {busy ? t("admin.ad_writing") : t("admin.ad_pay", { money: formatMoney(AD_PLAN_SOM[plan]) })}
@@ -611,7 +612,7 @@ function AdsPanel({
         </Pressable>
       </View>
       {ads.length === 0 ? (
-        <View className="mt-3 rounded-3xl bg-white px-5 py-8">
+        <View className="mt-3 rounded-2xl bg-card px-5 py-8">
           <Text className="text-base font-semibold text-ink">{t("admin.ad_none")}</Text>
         </View>
       ) : (
@@ -632,7 +633,7 @@ function AdRow({ ad }: { ad: AdCard }) {
           { text: t("close"), style: "cancel" },
         ])
       }
-      className="mt-3 rounded-3xl bg-white p-4"
+      className="mt-3 rounded-2xl bg-card p-4"
     >
       <View className="flex-row items-start justify-between">
         <Text className="flex-1 pr-3 text-base font-bold text-ink">{ad.title}</Text>
@@ -659,7 +660,7 @@ function TextTab({ label, selected, onPress }: { label: string; selected: boolea
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      className={`flex-1 items-center rounded-xl py-2.5 ${selected ? "bg-[#121212]" : ""}`}
+      className={`flex-1 items-center rounded-xl py-2.5 ${selected ? "bg-brand" : ""}`}
     >
       <Text className={`text-xs font-semibold ${selected ? "text-white" : "text-muted"}`}>{label}</Text>
     </Pressable>
@@ -682,7 +683,7 @@ function Segment({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      className={`flex-1 flex-row items-center justify-center rounded-2xl py-3 ${selected ? "bg-[#121212]" : "bg-white"}`}
+      className={`flex-1 flex-row items-center justify-center rounded-2xl py-3 ${selected ? "bg-brand" : "bg-card"}`}
     >
       <Ionicons name={icon === "list" ? "list" : "map-outline"} size={16} color={selected ? "#FFFFFF" : "#667085"} />
       <Text className={`ml-2 text-sm font-semibold ${selected ? "text-white" : "text-muted"}`}>{label}</Text>
@@ -701,9 +702,10 @@ function Tile({
   label: string;
   tone?: "green";
 }) {
-  const color = tone === "green" ? "#12B76A" : "#101828";
+  const ink = useInk();
+  const color = tone === "green" ? "#16A36A" : ink;
   return (
-    <View className="flex-1 rounded-3xl bg-white px-4 py-5">
+    <View className="flex-1 rounded-2xl bg-card px-4 py-5">
       <Ionicons name={icon} size={22} color={color} />
       <Text className="mt-3 text-3xl font-bold text-ink">{value}</Text>
       <Text className="mt-1 text-sm text-muted">{label}</Text>
@@ -715,10 +717,10 @@ function AdminJobCard({ job, map }: { job: AdminJob; map: boolean }) {
   const { t } = useSession();
   const waiting = job.status === "posted";
   const accepted = job.status === "accepted";
-  const statusColor = waiting ? "text-[#C47E09]" : accepted ? "text-[#155EEF]" : job.status === "delivered" ? "text-emerald-600" : "text-muted";
-  const dot = waiting ? "bg-[#F5A524]" : accepted ? "bg-[#155EEF]" : job.status === "delivered" ? "bg-emerald-500" : "bg-slate-300";
+  const statusColor = waiting ? "text-[#C47E09]" : accepted ? "text-[#FF6A00]" : job.status === "delivered" ? "text-[#16A36A]" : "text-muted";
+  const dot = waiting ? "bg-[#F5A524]" : accepted ? "bg-[#FF6A00]" : job.status === "delivered" ? "bg-[#16A36A]" : "bg-line";
   return (
-    <View className="mb-3 rounded-3xl bg-white p-4">
+    <View className="mb-3 rounded-2xl bg-card p-4">
       <View className="flex-row items-start justify-between">
         <Text className="flex-1 pr-3 text-lg font-bold text-ink">{job.item}</Text>
         <View className="flex-row items-center">
@@ -735,7 +737,7 @@ function AdminJobCard({ job, map }: { job: AdminJob; map: boolean }) {
         </Text>
       ) : null}
       {job.pingCourierName ? (
-        <Text className="mt-1 text-xs font-semibold text-[#155EEF]">{t("admin.offer", { name: job.pingCourierName })}</Text>
+        <Text className="mt-1 text-xs font-semibold text-[#FF6A00]">{t("admin.offer", { name: job.pingCourierName })}</Text>
       ) : null}
       <View className="mt-3 flex-row">
         <Ionicons name="location-sharp" size={16} color="#98A2B3" />
@@ -762,7 +764,7 @@ function AdminJobCard({ job, map }: { job: AdminJob; map: boolean }) {
           {job.releasePenalty > 0 ? t("admin.pen", { money: formatMoney(job.releasePenalty) }) : ""}
         </Text>
         <View className="flex-row items-center">
-          <Ionicons name="cash-outline" size={16} color="#12B76A" />
+          <Ionicons name="cash-outline" size={16} color="#16A36A" />
           <Text className="ml-1 text-sm font-bold text-ink">{formatMoney(job.fee)}</Text>
         </View>
       </View>
@@ -795,7 +797,7 @@ function DocReviewCard({
   const { t } = useSession();
   const pending = item.status === "pending";
   return (
-    <View className="mb-3 rounded-3xl bg-white p-4">
+    <View className="mb-3 rounded-2xl bg-card p-4">
       <View className="flex-row items-start justify-between">
         <View className="flex-1 pr-3">
           <Text className="text-base font-bold text-ink">{item.who}</Text>
@@ -803,7 +805,7 @@ function DocReviewCard({
             {item.phone} · {VEHICLE_LABEL[item.vehicle]}
           </Text>
           <Text className="mt-2 text-sm font-semibold text-ink">{DOC_LABEL[item.kind]}</Text>
-          <Text className={`mt-1 text-xs font-semibold ${pending ? "text-[#C47E09]" : "text-red-600"}`}>
+          <Text className={`mt-1 text-xs font-semibold ${pending ? "text-[#C47E09]" : "text-[#DC4545]"}`}>
             {pending ? t("doc.pending") : `${t("doc.rejected")}${item.note ? ` · ${item.note}` : ""}`}
           </Text>
         </View>
@@ -814,7 +816,7 @@ function DocReviewCard({
           onPress={onApprove}
           disabled={busy}
           accessibilityRole="button"
-          className="mr-2 flex-1 items-center rounded-2xl bg-[#12B76A] py-3 active:opacity-90"
+          className="mr-2 flex-1 items-center rounded-2xl bg-[#16A36A] py-3 active:opacity-90"
         >
           <Text className="text-sm font-semibold text-white">{t("admin.approve")}</Text>
         </Pressable>
@@ -824,7 +826,7 @@ function DocReviewCard({
           accessibilityRole="button"
           className="ml-2 flex-1 items-center rounded-2xl bg-[#FEF3F2] py-3 active:opacity-90"
         >
-          <Text className="text-sm font-semibold text-[#B42318]">{t("admin.reject")}</Text>
+          <Text className="text-sm font-semibold text-[#DC4545]">{t("admin.reject")}</Text>
         </Pressable>
       </View>
     </View>
@@ -845,7 +847,7 @@ function PersonRow({
   const courier = person.role === "courier";
   const amount = Math.round(Number(sum));
   return (
-    <View className="mb-3 rounded-3xl bg-white p-4">
+    <View className="mb-3 rounded-2xl bg-card p-4">
       <View className="flex-row items-center justify-between">
         <Text className="flex-1 pr-3 text-base font-bold text-ink">{person.name}</Text>
         <Text className="text-xs font-semibold text-muted">
@@ -882,7 +884,7 @@ function PersonRow({
               placeholder={t("admin.credit_ph")}
               placeholderTextColor="#98A2B3"
               keyboardType="number-pad"
-              className="h-10 flex-1 rounded-xl border border-line bg-canvas px-3 text-sm text-ink"
+              className="h-10 flex-1 rounded-xl border border-line bg-soft px-3 text-sm text-ink"
             />
             <Pressable
               onPress={() => {
@@ -893,7 +895,7 @@ function PersonRow({
               }}
               disabled={busy || amount <= 0}
               accessibilityRole="button"
-              className={`ml-2 h-10 justify-center rounded-xl px-3 ${busy || amount <= 0 ? "bg-slate-200" : "bg-[#121212] active:opacity-90"}`}
+              className={`ml-2 h-10 justify-center rounded-xl px-3 ${busy || amount <= 0 ? "bg-slate-200" : "bg-brand active:opacity-90"}`}
             >
               <Text className={`text-xs font-semibold ${busy || amount <= 0 ? "text-slate-500" : "text-white"}`}>
                 {t("admin.credit")}

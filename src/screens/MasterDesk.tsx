@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Image, Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { BrandSheet } from "../components/BrandSheet";
+import { DeleteAccountButton } from "../components/DeleteAccountButton";
+import { LogoutButton } from "../components/LogoutButton";
 import { Screen } from "../components/Screen";
 import { RoleSwitcher } from "../components/RoleSwitcher";
 import { useSession } from "../context/Session";
@@ -9,10 +12,12 @@ import { formatMoney } from "../services/money";
 import { formatUzPhone } from "../services/phoneMask";
 import { pickAvatarPhoto } from "../services/photo";
 import { TOPUP_PAY } from "../server/rules";
+import { useInk } from "../services/theme";
 import type { BuilderCard, MasterPass } from "../types";
 
 export function MasterDesk() {
   const { partner, setPartner, t } = useSession();
+  const ink = useInk();
   const [pass, setPass] = useState<MasterPass | null>(null);
   const [card, setCard] = useState<BuilderCard | null>(null);
   const [offers, setOffers] = useState<BuilderCard[]>([]);
@@ -124,12 +129,13 @@ export function MasterDesk() {
             accessibilityLabel={t("master.back")}
             className="mb-3 flex-row items-center self-start py-1"
           >
-            <Ionicons name="chevron-back" size={22} color="#171717" />
+            <Ionicons name="chevron-back" size={22} color={ink} />
             <Text className="text-base font-bold text-ink">{t("master.back")}</Text>
           </Pressable>
         ) : (
           <View className="mb-3 flex-row items-center">
-            <View className="flex-1">
+            <BrandSheet />
+            <View className="ml-3 flex-1">
               <Text className="text-xl font-bold text-ink">{t("master.board")}</Text>
               <Text className="text-sm font-bold text-ink">{partner?.name?.toLocaleUpperCase("uz-UZ")}</Text>
             </View>
@@ -137,15 +143,15 @@ export function MasterDesk() {
               onPress={() => setProfileOpen(true)}
               accessibilityRole="button"
               accessibilityLabel={t("nav.profile")}
-              className="h-10 w-10 items-center justify-center rounded-full bg-white"
+              className="h-10 w-10 items-center justify-center rounded-full bg-card"
             >
-              <Ionicons name="person-circle-outline" size={22} color="#171717" />
+              <Ionicons name="person-circle-outline" size={22} color={ink} />
             </Pressable>
           </View>
         )}
         {profileOpen ? (
         <>
-        <View className="rounded-3xl bg-white px-4 py-4">
+        <View className="rounded-2xl bg-card px-4 py-4">
           <View className="flex-row items-center">
             {partner?.avatar ? (
               <Image source={{ uri: partner.avatar }} style={{ width: 56, height: 56, borderRadius: 28 }} />
@@ -160,32 +166,32 @@ export function MasterDesk() {
               {partner?.phone ? <Text className="text-sm text-muted">{formatUzPhone(partner.phone)}</Text> : null}
             </View>
             <Pressable onPress={() => setProfileOpen(false)} accessibilityRole="button" accessibilityLabel={t("close")}>
-              <Ionicons name="close" size={22} color="#171717" />
+              <Ionicons name="close" size={22} color={ink} />
             </Pressable>
           </View>
           <View className="mt-3 flex-row">
-            <Text className="flex-1 text-sm font-semibold text-[#12B76A]">
+            <Text className="flex-1 text-sm font-semibold text-[#16A36A]">
               {pass?.active ? t("master.days", { n: days }) : t("master.inactive")}
             </Text>
             <Text className="text-sm font-semibold text-ink">{pass ? formatMoney(pass.price) : ""}</Text>
           </View>
         </View>
 
-        {error ? <Text className="mt-3 text-sm text-red-600">{error}</Text> : null}
+        {error ? <Text className="mt-3 text-sm text-[#DC4545]">{error}</Text> : null}
 
         <View className="mt-3 flex-row gap-2">
-          <Pressable onPress={() => setEditing((value) => !value)} accessibilityRole="button" className="flex-1 items-center rounded-2xl bg-white py-3">
+          <Pressable onPress={() => setEditing((value) => !value)} accessibilityRole="button" className="flex-1 items-center rounded-2xl bg-card py-3">
             <Text className="text-xs font-bold text-ink">{t("master.edit")}</Text>
           </Pressable>
-          <Pressable onPress={() => void addPhoto()} accessibilityRole="button" className="flex-1 items-center rounded-2xl bg-white py-3">
+          <Pressable onPress={() => void addPhoto()} accessibilityRole="button" className="flex-1 items-center rounded-2xl bg-card py-3">
             <Text className="text-xs font-bold text-ink">{t("master.gallery")}</Text>
           </Pressable>
         </View>
 
         {editing ? (
-          <View className="mt-3 rounded-3xl bg-white px-4 py-4">
+          <View className="mt-3 rounded-2xl bg-card px-4 py-4">
             <Text className="text-sm font-medium text-ink">{t("master.trade")}</Text>
-            <TextInput value={trade} onChangeText={setTrade} placeholder="Santexnika" placeholderTextColor="#98A2B3" className="mt-2 rounded-2xl border border-line bg-canvas px-3 py-3 text-base text-ink" />
+            <TextInput value={trade} onChangeText={setTrade} placeholder="Santexnika" placeholderTextColor="#98A2B3" className="mt-2 rounded-2xl border border-line bg-soft px-3 py-3 text-base text-ink" />
             <Text className="mt-3 text-sm font-medium text-ink">{t("master.about")}</Text>
             <TextInput
               value={about}
@@ -193,15 +199,15 @@ export function MasterDesk() {
               multiline
               placeholder={t("master.about")}
               placeholderTextColor="#98A2B3"
-              className="mt-2 min-h-[88px] rounded-2xl border border-line bg-canvas px-3 py-3 text-base text-ink"
+              className="mt-2 min-h-[88px] rounded-2xl border border-line bg-soft px-3 py-3 text-base text-ink"
             />
-            <Pressable onPress={() => void saveProfile()} disabled={busy} accessibilityRole="button" className="mt-3 items-center rounded-2xl bg-[#121212] py-3">
+            <Pressable onPress={() => void saveProfile()} disabled={busy} accessibilityRole="button" className="mt-3 items-center rounded-2xl bg-brand py-3">
               <Text className="font-bold text-white">{busy ? t("auth.wait") : t("master.save")}</Text>
             </Pressable>
           </View>
         ) : null}
 
-        <View className="mt-3 rounded-3xl bg-white px-4 py-4">
+        <View className="mt-3 rounded-2xl bg-card px-4 py-4">
           <Text className="text-sm font-bold text-ink">{t("master.stats")}</Text>
           <Stat label={t("master.views")} value={t("master.people", { n: partner?.views ?? 0 })} />
           <Stat label={t("master.calls")} value={t("master.people", { n: partner?.calls ?? 0 })} />
@@ -211,7 +217,7 @@ export function MasterDesk() {
           />
         </View>
 
-        <View className="mt-3 rounded-3xl bg-white px-4 py-4">
+        <View className="mt-3 rounded-2xl bg-card px-4 py-4">
           <Text className="text-sm font-bold text-ink">
             {t("master.works")} ({gallery.length}/8)
           </Text>
@@ -226,16 +232,16 @@ export function MasterDesk() {
                   onPress={() => removePhoto(index)}
                   accessibilityRole="button"
                   accessibilityLabel={t("close")}
-                  className="absolute right-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-white"
+                  className="absolute right-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-card"
                 >
-                  <Ionicons name="trash" size={12} color="#F04438" />
+                  <Ionicons name="trash" size={12} color="#DC4545" />
                 </Pressable>
               </View>
             ))}
           </View>
         </View>
 
-        <View className="mt-3 rounded-3xl bg-white px-4 py-4">
+        <View className="mt-3 rounded-2xl bg-card px-4 py-4">
           <Text className="text-sm font-bold text-ink">{t("master.sub")}</Text>
           <Text className="mt-2 text-sm text-muted">
             {t("master.plan")}
@@ -243,22 +249,27 @@ export function MasterDesk() {
           </Text>
           <Text className="mt-2 text-xs text-muted">{TOPUP_PAY.card}</Text>
           <Text className="text-xs text-muted">{TOPUP_PAY.phone}</Text>
-          <Pressable onPress={() => void renew()} disabled={busy} accessibilityRole="button" className="mt-3 items-center rounded-2xl bg-[#12B76A] py-3.5">
-            <Text className="text-center text-sm font-bold text-white">{t("master.pay")}</Text>
+          <Pressable onPress={() => void renew()} disabled={busy} accessibilityRole="button" className="mt-3 items-center rounded-2xl bg-brand py-3.5">
+            <Text className="text-center text-sm font-bold text-white">{busy ? t("auth.wait") : t("profile.sub_renew")}</Text>
           </Pressable>
         </View>
         <RoleSwitcher />
+        <Text className="mb-2 mt-5 text-sm font-bold text-ink">{t("profile.section_account")}</Text>
+        <View className="rounded-2xl bg-card px-4 py-2">
+          <LogoutButton />
+          {partner?.phone ? <DeleteAccountButton phone={partner.phone} /> : null}
+        </View>
         </>
         ) : (
           <>
-            {error ? <Text className="mb-3 text-sm text-red-600">{error}</Text> : null}
+            {error ? <Text className="mb-3 text-sm text-[#DC4545]">{error}</Text> : null}
             {offers.length === 0 ? (
-              <View className="rounded-3xl bg-white px-4 py-6">
+              <View className="rounded-2xl bg-card px-4 py-6">
                 <Text className="text-sm text-muted">{t("build.empty_job")}</Text>
               </View>
             ) : (
               offers.map((item) => (
-                <View key={item.id} className="mb-3 rounded-3xl bg-white px-4 py-4">
+                <View key={item.id} className="mb-3 rounded-2xl bg-card px-4 py-4">
                   <Text className="text-base font-bold text-ink">{item.name.toLocaleUpperCase("uz-UZ")}</Text>
                   <Text className="mt-1 text-sm text-muted">{item.trade}{item.area ? ` · ${item.area}` : ""}</Text>
                   {item.text ? <Text className="mt-2 text-sm text-ink">{item.text}</Text> : null}

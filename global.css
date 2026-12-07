@@ -1,3 +1,23 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --eg-card: 255 255 255;
+  --eg-canvas: 244 245 247;
+  --eg-ink: 37 40 45;
+  --eg-muted: 119 127 137;
+  --eg-line: 229 231 235;
+  --eg-soft: 255 255 255;
+  --eg-raised: 255 255 255;
+}
+
+.dark {
+  --eg-card: 28 32 36;
+  --eg-canvas: 16 18 20;
+  --eg-ink: 241 243 245;
+  --eg-muted: 161 168 176;
+  --eg-line: 48 54 61;
+  --eg-soft: 32 37 42;
+  --eg-raised: 37 42 48;
+}

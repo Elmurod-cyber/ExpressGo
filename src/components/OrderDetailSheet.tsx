@@ -232,7 +232,7 @@ export function OrderDetailSheet({
       <Pressable
         onPress={onSecondary}
         accessibilityRole="button"
-        className="items-center rounded-[28px] bg-[#F4C7C7] px-3 py-3.5 active:opacity-90"
+        className="items-center rounded-2xl bg-[#F4C7C7] px-3 py-3.5 active:opacity-90"
       >
         <Text className="text-sm font-bold text-[#912018]">{secondaryLabel}</Text>
       </Pressable>
@@ -260,7 +260,7 @@ export function OrderDetailSheet({
 
   const tight = proofRole === "courier";
   const vehiclePill = vehicle ? (
-    <View className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1">
+    <View className="shrink-0 rounded-full bg-canvas px-2.5 py-1">
       <Text className="text-xs font-semibold text-ink">{VEHICLE_LABEL[vehicle]}</Text>
     </View>
   ) : null;
@@ -269,10 +269,10 @@ export function OrderDetailSheet({
       onPress={() => void call()}
       disabled={!phone}
       accessibilityRole="button"
-      className={`${tight ? "mt-2 py-3" : "mt-4 py-3.5"} flex-row items-center justify-center rounded-2xl ${phone ? "bg-[#FFD000] active:opacity-90" : "bg-[#FFF3B0]"}`}
+      className={`${tight ? "mt-2 py-3" : "mt-4 py-3.5"} flex-row items-center justify-center rounded-2xl ${phone ? "bg-brand active:opacity-90" : "bg-line"}`}
     >
-      <Ionicons name="call-outline" size={16} color={phone ? "#101828" : "#98A2B3"} />
-      <Text className={`ml-2 text-base font-semibold ${phone ? "text-ink" : "text-muted"}`}>{t("sheet.call")}</Text>
+      <Ionicons name="call-outline" size={16} color={phone ? "#FFFFFF" : "#777F89"} />
+      <Text className={`ml-2 text-base font-semibold ${phone ? "text-white" : "text-muted"}`}>{t("sheet.call")}</Text>
     </Pressable>
   );
   const routeRows: { key: string; label: string; value: string; tone: "pick" | "drop"; onMap: (() => void) | null }[] = [];
@@ -317,7 +317,7 @@ export function OrderDetailSheet({
         <View className="flex-row items-start">
           <View className="min-w-0 flex-1">
             {shownBanner ? (
-              <View className="rounded-2xl bg-[#12B76A] px-3 py-3">
+              <View className="rounded-2xl bg-[#16A36A] px-3 py-3">
                 <View className="flex-row items-center">
                   <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
                   <Text className="ml-2 flex-1 text-base font-bold text-white">{shownBanner.title}</Text>
@@ -361,7 +361,7 @@ export function OrderDetailSheet({
       </View>
 
       {shownBanner ? (
-        <View className="mt-2 rounded-2xl bg-[#12B76A] px-4 py-4">
+        <View className="mt-2 rounded-2xl bg-[#16A36A] px-4 py-4">
           <View className="flex-row items-center">
             <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
             <Text className="ml-2 text-base font-bold text-white">{shownBanner.title}</Text>
@@ -384,7 +384,7 @@ export function OrderDetailSheet({
       {proofRole === "courier" ? (
         current >= 0 && steps[current] ? (
           <View className="mt-2 flex-row items-center">
-            <Ionicons name="checkmark-circle" size={18} color="#12B76A" />
+            <Ionicons name="checkmark-circle" size={18} color="#16A36A" />
             <Text className="ml-2 text-sm font-semibold text-ink">{steps[current].label}</Text>
           </View>
         ) : null
@@ -396,12 +396,12 @@ export function OrderDetailSheet({
               <View key={step.label} className="flex-row">
                 <View className="items-center">
                   {done ? (
-                    <Ionicons name="checkmark-circle" size={22} color="#12B76A" />
+                    <Ionicons name="checkmark-circle" size={22} color="#16A36A" />
                   ) : (
                     <View className="mt-1 h-3.5 w-3.5 rounded-full border-2 border-slate-300" />
                   )}
                   {index < steps.length - 1 ? (
-                    <View className={`my-1 w-px flex-1 ${done && current > index ? "bg-[#12B76A]" : "bg-slate-200"}`} style={{ minHeight: 18 }} />
+                    <View className={`my-1 w-px flex-1 ${done && current > index ? "bg-[#16A36A]" : "bg-slate-200"}`} style={{ minHeight: 18 }} />
                   ) : null}
                 </View>
                 <Text className={`mb-3 ml-3 text-sm ${done ? "font-semibold text-ink" : "text-muted"}`}>{step.label}</Text>
@@ -465,7 +465,7 @@ export function OrderDetailSheet({
         <InfoBox icon="call-outline" label={t("sheet.phone")} value={phone || t("sheet.hidden_name")} />
       </View>
       {vehicle ? (
-        <View className="mt-3 rounded-2xl bg-[#F7F8FB] px-4 py-3">
+        <View className="mt-3 rounded-2xl bg-canvas px-4 py-3">
           <Text className="text-xs text-muted">{t("create.vehicle")}</Text>
           <Text className="mt-1 text-base font-semibold text-ink">{VEHICLE_LABEL[vehicle]}</Text>
         </View>
@@ -476,7 +476,7 @@ export function OrderDetailSheet({
       {waiting && readyAt != null && readyHint(readyAt) ? (
         <View className="mt-3 rounded-2xl bg-[#FFF6E5] px-4 py-3">
           <Text className="text-xs text-[#C47E09]">{t("later")}</Text>
-          <Text className="mt-1 text-base font-semibold text-ink">{readyHint(readyAt)}</Text>
+          <Text className="mt-1 text-base font-semibold text-[#25282D]">{readyHint(readyAt)}</Text>
         </View>
       ) : null}
 
@@ -486,9 +486,9 @@ export function OrderDetailSheet({
 
       {proofRole === "courier" ? null : cancelTotal != null && cancelTotal > 0 ? (
         <View className="mt-3 rounded-2xl bg-[#FEF3F2] px-4 py-3">
-          <Text className="text-xs text-[#B42318]">{t("sheet.cancel_fee")}</Text>
-          <Text className="mt-1 text-base font-bold text-ink">{t("sheet.cash_to", { money: formatMoney(cancelTotal) })}</Text>
-          {cancelLabel ? <Text className="mt-1 text-xs text-muted">{cancelLabel}</Text> : null}
+          <Text className="text-xs text-[#DC4545]">{t("sheet.cancel_fee")}</Text>
+          <Text className="mt-1 text-base font-bold text-[#25282D]">{t("sheet.cash_to", { money: formatMoney(cancelTotal) })}</Text>
+          {cancelLabel ? <Text className="mt-1 text-xs text-[#777F89]">{cancelLabel}</Text> : null}
         </View>
       ) : cancelLabel && status !== "cancelled" ? (
         <Text className="mt-3 text-xs text-muted">{cancelLabel}</Text>
@@ -506,7 +506,7 @@ export function OrderDetailSheet({
 
       {hint && proofRole !== "courier" ? <Text className="mt-3 text-sm font-semibold text-ink">{hint}</Text> : null}
 
-      {status === "posted" && acceptReason ? <Text className="mt-3 text-sm text-red-600">{acceptReason}</Text> : null}
+      {status === "posted" && acceptReason ? <Text className="mt-3 text-sm text-[#DC4545]">{acceptReason}</Text> : null}
 
       {proofRole && status !== "posted" && status !== "cancelled" ? (
         <ProofBlock
@@ -558,9 +558,9 @@ export function OrderDetailSheet({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View className={`rounded-[28px] bg-white ${tight ? "px-3 py-2" : "p-4"}`}>{body}</View>
+          <View className={`rounded-2xl bg-card ${tight ? "px-3 py-2" : "p-4"}`}>{body}</View>
         </ScrollView>
-        {actions ? <View className={`rounded-[28px] bg-white px-3 ${tight ? "mt-2 py-2" : "mt-3 px-4 py-3"}`}>{actions}</View> : null}
+        {actions ? <View className={`rounded-2xl bg-card px-3 ${tight ? "mt-2 py-2" : "mt-3 px-4 py-3"}`}>{actions}</View> : null}
         {dangerButton ? <View className="mt-2">{dangerButton}</View> : null}
         {pad}
       </View>
@@ -568,7 +568,7 @@ export function OrderDetailSheet({
   }
 
   return (
-    <View className="mt-4 rounded-[28px] bg-white p-4">
+    <View className="mt-4 rounded-2xl bg-card p-4">
       {body}
       {pad}
     </View>
@@ -609,7 +609,7 @@ function WaitBox({
       <View className="mt-2 rounded-2xl bg-[#FFF6E5] px-3 py-2">
         <View className="flex-row items-center">
           <Ionicons name="time-outline" size={16} color="#C47E09" />
-          <Text className="ml-2 flex-1 text-sm font-semibold text-ink">{line}</Text>
+          <Text className="ml-2 flex-1 text-sm font-semibold text-[#25282D]">{line}</Text>
         </View>
         {clock.maxed && !(live && clock.freeLeftSec > 0) ? (
           <Text className="mt-1 text-xs text-[#C47E09]">{t("sheet.wait_max")}</Text>
@@ -621,11 +621,11 @@ function WaitBox({
     <View className="mt-3 rounded-2xl bg-[#FFF6E5] px-4 py-3">
       <Text className="text-xs text-[#C47E09]">{t("sheet.wait")}</Text>
       {live && clock.freeLeftSec > 0 ? (
-        <Text className="mt-1 text-base font-bold text-ink">{t("sheet.free_wait", { time: formatWaitSec(clock.freeLeftSec) })}</Text>
+        <Text className="mt-1 text-base font-bold text-[#25282D]">{t("sheet.free_wait", { time: formatWaitSec(clock.freeLeftSec) })}</Text>
       ) : (
         <>
-          <Text className="mt-1 text-base font-bold text-ink">{t("sheet.wait_fee", { money: formatMoney(clock.fee) })}</Text>
-          {clock.maxed ? <Text className="mt-1 text-xs text-muted">{t("sheet.wait_max")}</Text> : null}
+          <Text className="mt-1 text-base font-bold text-[#25282D]">{t("sheet.wait_fee", { money: formatMoney(clock.fee) })}</Text>
+          {clock.maxed ? <Text className="mt-1 text-xs text-[#777F89]">{t("sheet.wait_max")}</Text> : null}
         </>
       )}
     </View>
@@ -667,7 +667,7 @@ function ProofBlock({
 }) {
   const [open, setOpen] = useState(proofRole !== "courier");
   return (
-    <View className="mt-2 rounded-2xl bg-[#F7F8FB] px-3 py-2">
+    <View className="mt-2 rounded-2xl bg-canvas px-3 py-2">
       <Pressable
         onPress={() => setOpen((value) => !value)}
         accessibilityRole="button"
@@ -690,7 +690,7 @@ function ProofBlock({
         <Pressable
           onPress={onPickupPhoto}
           accessibilityRole="button"
-          className="mt-3 items-center rounded-2xl bg-[#121212] py-3 active:opacity-90"
+          className="mt-3 items-center rounded-2xl bg-brand py-3 active:opacity-90"
         >
           <Text className="text-sm font-semibold text-white">
             {pickupPhoto ? t("sheet.pick_swap") : t("sheet.pick_take")}
@@ -701,7 +701,7 @@ function ProofBlock({
         <Pressable
           onPress={onDropoffPhoto}
           accessibilityRole="button"
-          className="mt-2 items-center rounded-2xl bg-[#121212] py-3 active:opacity-90"
+          className="mt-2 items-center rounded-2xl bg-brand py-3 active:opacity-90"
         >
           <Text className="text-sm font-semibold text-white">
             {dropoffPhoto ? t("sheet.drop_swap") : t("sheet.drop_take")}
@@ -709,7 +709,7 @@ function ProofBlock({
         </Pressable>
       ) : null}
       {canSign ? (
-        <Pressable onPress={onSign} accessibilityRole="button" className="mt-2 items-center rounded-2xl border border-slate-200 bg-white py-3">
+        <Pressable onPress={onSign} accessibilityRole="button" className="mt-2 items-center rounded-2xl border border-slate-200 bg-card py-3">
           <Text className="text-sm font-semibold text-ink">{signature ? t("sheet.sign_swap") : t("sheet.sign_opt")}</Text>
         </Pressable>
       ) : null}
@@ -739,7 +739,7 @@ function ProofThumb({ label, uri }: { label: string; uri: string | null }) {
       {uri ? (
         <Image source={{ uri }} style={{ height: 80, width: "100%", borderRadius: 12, backgroundColor: "#E4E7EC" }} resizeMode="cover" />
       ) : (
-        <View className="h-20 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white">
+        <View className="h-20 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-card">
           <Ionicons name="camera-outline" size={18} color="#98A2B3" />
         </View>
       )}
@@ -777,7 +777,7 @@ function CourierRoute({
   phone: string;
 }) {
   return (
-    <View className="mt-2 rounded-3xl border border-slate-200 bg-[#F8FAFC] px-3 py-3">
+    <View className="mt-2 rounded-2xl border border-slate-200 bg-canvas px-3 py-3">
       {rows.map((row, index) => {
         const color = row.tone === "drop" ? "#027A48" : "#B54708";
         const last = index === rows.length - 1;
@@ -799,7 +799,7 @@ function CourierRoute({
                   onPress={row.onMap}
                   accessibilityRole="button"
                   accessibilityLabel={t("courier.route_pick")}
-                  className="ml-2 shrink-0 flex-row items-center rounded-xl bg-[#155EEF] px-2.5 py-2 active:opacity-90"
+                  className="ml-2 shrink-0 flex-row items-center rounded-xl bg-[#FF6A00] px-2.5 py-2 active:opacity-90"
                 >
                   <Ionicons name="navigate" size={14} color="#FFFFFF" />
                   <Text className="ml-1.5 text-xs font-bold text-white">{t("courier.route_pick")}</Text>
@@ -844,14 +844,14 @@ function AddressBox({
           <Ionicons name={icon} size={16} color={ink} />
           <Text className="ml-1 flex-1 text-base font-semibold" style={{ color: ink }}>{label}</Text>
         </View>
-        <Text className={`${tight ? "mt-0.5" : "mt-1"} text-xl font-semibold text-ink`}>{value}</Text>
+        <Text className={`${tight ? "mt-0.5" : "mt-1"} text-xl font-semibold text-[#25282D]`}>{value}</Text>
       </View>
       {onMap ? (
         <Pressable
           onPress={onMap}
           accessibilityRole="button"
           accessibilityLabel={t("courier.route_pick")}
-          className="ml-2 shrink-0 flex-row items-center rounded-xl bg-[#155EEF] px-2.5 py-2 active:opacity-90"
+          className="ml-2 shrink-0 flex-row items-center rounded-xl bg-[#FF6A00] px-2.5 py-2 active:opacity-90"
         >
           <Ionicons name="navigate" size={14} color="#FFFFFF" />
           <Text className="ml-1.5 text-xs font-bold text-white">{t("courier.route_pick")}</Text>
@@ -863,7 +863,7 @@ function AddressBox({
 
 function InfoBox({ icon, label, value, tight = false }: { icon: "person-outline" | "call-outline"; label: string; value: string; tight?: boolean }) {
   return (
-    <View className={`flex-1 rounded-2xl bg-[#F7F8FB] ${tight ? "px-3 py-2" : "px-4 py-3"}`}>
+    <View className={`flex-1 rounded-2xl bg-canvas ${tight ? "px-3 py-2" : "px-4 py-3"}`}>
       <View className="flex-row items-center">
         <Ionicons name={icon} size={14} color="#98A2B3" />
         <Text className="ml-1 text-xs text-muted">{label}</Text>

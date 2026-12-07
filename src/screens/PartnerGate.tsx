@@ -1,25 +1,35 @@
 import { useEffect, useState } from "react";
 import { AppState, Linking, Pressable, Text, TextInput, View } from "react-native";
-import type { ConfirmationResult } from "@react-native-firebase/auth";
+import { FontAwesome5, Ionicons } from "@expo/vector-icons";
+import { StatusBar } from "expo-status-bar";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Screen } from "../components/Screen";
-import { BrandMark } from "../components/BrandMark";
+import { BrandSheet } from "../components/BrandSheet";
+import { BrandMark, BrandWord } from "../components/BrandMark";
+import { useNight } from "../services/theme";
+import { LegalDocScreen, type LegalDoc } from "../components/LegalDocScreen";
 import { useSession } from "../context/Session";
 import { api } from "../services/api";
-import { editUzPhone, formatUzPhone } from "../services/phoneMask";
-import { PhoneAuthError, confirmLoginCode, sendLoginCode, watchVerifiedPhone } from "../services/phoneAuth";
+import { cardDigits, editCardPhone } from "../services/phoneMask";
 import { setSessionToken } from "../services/sessionToken";
 import type { PartnerRole } from "../services/partner";
+import type { OtpChallenge } from "../types";
 
-type Step = "phone" | "telegram" | "code" | "role" | "name" | "server";
+type Step = "phone" | "telegram" | "role" | "name";
+type Channel = "phone" | "telegram";
 
 const choices: PartnerRole[] = ["driver", "courier", "master"];
 
 export function PartnerGate() {
   const { setPartner, signIn, t } = useSession();
+  const night = useNight();
+  const insets = useSafeAreaInsets();
   const [step, setStep] = useState<Step>("phone");
-  const [phone, setPhone] = useState(formatUzPhone(""));
+  const [channel, setChannel] = useState<Channel>("phone");
+  const [phone, setPhone] = useState("+998 ");
   const [code, setCode] = useState("");
-  const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(null);
+  const [sms, setSms] = useState<OtpChallenge | null>(null);
+  const [smsProof, setSmsProof] = useState("");
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [botUser, setBotUser] = useState("");
   const [role, setRole] = useState<PartnerRole | null>(null);
@@ -27,35 +37,69 @@ export function PartnerGate() {
   const [serverPhone, setServerPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [doc, setDoc] = useState<LegalDoc | null>(null);
 
   function fail(caught: unknown) {
-    if (caught instanceof PhoneAuthError) {
-      setError(caught.detail ? `${t(caught.key)}\n${caught.detail}` : t(caught.key));
-      return;
-    }
     setError(caught instanceof Error ? caught.message : t("auth.sms_fail"));
   }
 
-  async function continuePhone() {
-    if (phone.replace(/\D/g, "").length < 12) {
-      setError(t("partner.phone_hint"));
-      return;
+  function fullPhone(): string {
+    return `+998${cardDigits(phone)}`;
+  }
+
+  async function sendSms() {
+    const digits = cardDigits(phone);
+    if (!agreed || digits.length < 9) return;
+    const full = `+998${digits}`;
+    setBusy(true);
+    setError(null);
+    try {
+      const challenge = await api.requestOtp({ role: "courier", phone: full });
+      setServerPhone(challenge.phone || full);
+      setSms(challenge);
+      setSmsProof("");
+      setCode("");
+    } catch (caught) {
+      fail(caught);
+    } finally {
+      setBusy(false);
     }
+  }
+
+  async function confirmSms() {
+    const need = sms?.testCode?.length || 5;
+    if (!sms || code.length < need) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const checked = await api.checkPartnerCode({ phone: serverPhone || fullPhone(), code });
+      setSmsProof(checked.proof);
+      setStep("role");
+    } catch (caught) {
+      fail(caught);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function startTelegram() {
+    const digits = cardDigits(phone);
+    if (!agreed || digits.length < 9) return;
+    const full = `+998${digits}`;
     setBusy(true);
     setError(null);
     try {
       const gate = await api.authMethod();
-      if (gate.mode === "telegram") {
-        const row = await api.beginTelegramSignup({ role: "courier", name: "Kuryer", phone });
-        setChallengeId(row.id);
-        setBotUser(gate.username);
-        setStep("telegram");
-        await Linking.openURL(`https://t.me/${gate.username}?start=${row.id}`);
+      if (gate.mode !== "telegram") {
+        setError(t("auth.telegram_off"));
         return;
       }
-      setConfirmation(await sendLoginCode(phone));
-      setCode("");
-      setStep("code");
+      const row = await api.beginTelegramSignup({ role: "courier", name: "Kuryer", phone: full });
+      setChallengeId(row.id);
+      setBotUser(gate.username);
+      setStep("telegram");
+      await Linking.openURL(`https://t.me/${gate.username}?start=${row.id}`);
     } catch (caught) {
       fail(caught);
     } finally {
@@ -67,28 +111,6 @@ export function PartnerGate() {
     if (!challengeId || !botUser) return;
     await Linking.openURL(`https://t.me/${botUser}?start=${challengeId}`);
   }
-
-  async function confirmCode() {
-    if (!confirmation || code.trim().length < 6) {
-      setError(t("auth.code_hint"));
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await confirmLoginCode(confirmation, code.trim());
-      setStep("role");
-    } catch (caught) {
-      fail(caught);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  useEffect(() => {
-    if (step !== "code") return;
-    return watchVerifiedPhone(phone, () => setStep("role"));
-  }, [step, phone]);
 
   useEffect(() => {
     if (step !== "telegram" || !challengeId) return;
@@ -130,12 +152,12 @@ export function PartnerGate() {
   }
 
   async function openCourier(clean: string) {
-    try {
-      await api.register({ role: "courier", name: clean, phone, vehicle: "moto" });
-    } catch (caught) {
-      if (!alreadyRegistered(caught)) throw caught;
-    }
     if (challengeId) {
+      try {
+        await api.register({ role: "courier", name: clean, phone, vehicle: "moto" });
+      } catch (caught) {
+        if (!alreadyRegistered(caught)) throw caught;
+      }
       const session = await api.finishTelegramSignup({ id: challengeId });
       setSessionToken(session.token);
       let account = session.account;
@@ -149,32 +171,17 @@ export function PartnerGate() {
       await signIn(account, session.token);
       return;
     }
-    const challenge = await api.login({ role: "courier", phone });
-    if (challenge.testCode) {
-      const session = await api.verifyOtp({ role: "courier", phone: challenge.phone, code: challenge.testCode });
-      await signIn(session.account, session.token);
-      return;
+    const session = await api.openCourierWithProof({ proof: smsProof, phone: serverPhone || phone, name: clean });
+    setSessionToken(session.token);
+    let account = session.account;
+    if (account.name.trim() !== clean) {
+      try {
+        account = await api.updateProfile(account.id, { name: clean, phone: account.phone });
+      } catch {
+        account = session.account;
+      }
     }
-    setServerPhone(challenge.phone);
-    setCode("");
-    setStep("server");
-  }
-
-  async function confirmServer() {
-    if (code.trim().length < 4) {
-      setError(t("auth.server_hint"));
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const session = await api.verifyOtp({ role: "courier", phone: serverPhone || phone, code: code.trim() });
-      await signIn(session.account, session.token);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t("auth.bad_code"));
-    } finally {
-      setBusy(false);
-    }
+    await signIn(account, session.token);
   }
 
   async function finish() {
@@ -191,6 +198,7 @@ export function PartnerGate() {
         await openCourier(clean);
         return;
       }
+      if (!challengeId) await api.assertPartnerProof({ proof: smsProof, phone: serverPhone || phone });
       if (role === "driver") {
         const card = await api.registerTripAccount("driver", clean, phone);
         setPartner({
@@ -206,6 +214,7 @@ export function PartnerGate() {
           avatar: null,
           views: 0,
           calls: 0,
+          courierProof: smsProof || undefined,
         });
         return;
       }
@@ -223,6 +232,7 @@ export function PartnerGate() {
         avatar: null,
         views: 0,
         calls: 0,
+        courierProof: smsProof || undefined,
       });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t("fail.generic"));
@@ -231,108 +241,153 @@ export function PartnerGate() {
     }
   }
 
+  if (doc) return <LegalDocScreen doc={doc} onClose={() => setDoc(null)} />;
+
+  const codeNeed = sms?.testCode?.length || 5;
+  const smsWaiting = channel === "phone" && sms != null;
+  const canContinue = smsWaiting ? agreed && !busy && code.length >= codeNeed : agreed && !busy && cardDigits(phone).length >= 9;
+
   return (
-    <Screen>
-      <View className={step === "phone" ? "flex-1 justify-start px-5 pt-2" : "px-5 pt-8"}>
+    <Screen
+      surface="bg-canvas"
+      keyboardInsets={step === "phone"}
+      footer={
+        step === "phone" ? (
+          <View className="px-5" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+            <View className="rounded-2xl bg-card px-5 py-4">
+              {error ? <Text selectable className="mb-3 text-sm text-[#DC4545]">{error}</Text> : null}
+              <Pressable
+                onPress={() => void (channel === "telegram" ? startTelegram() : smsWaiting ? confirmSms() : sendSms())}
+                disabled={!canContinue}
+                accessibilityRole="button"
+                className={`flex-row items-center justify-center rounded-2xl py-4 ${canContinue ? "bg-[#FF6A00] active:opacity-90" : night ? "bg-raised" : "bg-[#E5E7EB]"}`}
+              >
+                {channel === "telegram" && !busy ? (
+                  <FontAwesome5 name="telegram" brand size={16} color={canContinue ? "#FFFFFF" : "#777F89"} style={{ marginRight: 8 }} />
+                ) : null}
+                <Text className={`text-base font-semibold ${canContinue ? "text-white" : "text-muted"}`}>
+                  {busy ? t("auth.wait") : t("partner.next")}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null
+      }
+    >
+      <StatusBar style={night ? "light" : "dark"} />
+      <View className={step === "phone" ? "flex-1 justify-center px-5" : "px-5 pt-8"}>
         <View className="items-center">
-          <BrandMark size={72} />
-          <Text className="mt-5 text-center text-2xl font-bold text-ink">{t("partner.hello")}</Text>
+          {step === "phone" ? (
+            <>
+              <Text className="text-center text-[26px] font-bold leading-8 text-ink">{t("auth.welcome")}</Text>
+              <View className="-mt-0.5">
+                <BrandWord size={38} />
+              </View>
+              <View className="mt-6">
+                <BrandSheet size={88} />
+              </View>
+            </>
+          ) : step === "telegram" ? (
+            <BrandMark size={88} />
+          ) : (
+            <Text className="mt-5 text-center text-2xl font-bold text-ink">{t("partner.hello")}</Text>
+          )}
           {step === "phone" ? null : (
             <Text className="mt-2 text-center text-sm text-muted">
-              {step === "telegram"
-                ? t("auth.telegram_wait")
-                : step === "code"
-                  ? t("auth.code_hint")
-                  : step === "server"
-                    ? t("auth.server_hint")
-                    : step === "role"
-                      ? t("partner.ask")
-                      : t("partner.name_hint")}
+              {step === "telegram" ? t("auth.telegram_wait") : step === "role" ? t("partner.ask") : t("partner.name_hint")}
             </Text>
           )}
         </View>
 
         {step === "phone" ? (
-          <View className="mt-8 rounded-[28px] bg-white px-5 py-6">
-            <Text className="mb-2 text-sm font-medium text-ink">{t("auth.phone")}</Text>
-            <TextInput
-              value={phone}
-              onChangeText={(value) => setPhone((prev) => editUzPhone(value, prev))}
-              keyboardType="phone-pad"
-              placeholder="+998"
-              placeholderTextColor="#98A2B3"
-              className="rounded-2xl border border-line bg-canvas px-4 py-3.5 text-base text-ink"
-            />
-            {error ? <Text selectable className="mt-3 text-sm text-red-600">{error}</Text> : null}
-            <Pressable
-              onPress={() => void continuePhone()}
-              disabled={busy}
-              accessibilityRole="button"
-              className={`mt-4 items-center rounded-2xl py-4 ${busy ? "bg-slate-200" : "bg-[#121212] active:opacity-90"}`}
-            >
-              <Text className={`text-base font-semibold ${busy ? "text-slate-500" : "text-white"}`}>{busy ? t("auth.wait") : t("partner.next")}</Text>
-            </Pressable>
+          <View className="mt-8 rounded-2xl bg-card px-5 py-6">
+            <View className="mb-3 flex-row rounded-xl bg-canvas p-0.5">
+              {(["phone", "telegram"] as const).map((item) => {
+                const on = channel === item;
+                return (
+                  <Pressable
+                    key={item}
+                    onPress={() => {
+                      setChannel(item);
+                      setError(null);
+                      if (item === "telegram") setSms(null);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    className="flex-1 items-center rounded-[10px] py-1.5"
+                    style={on ? { backgroundColor: item === "phone" ? "#FF6A00" : "#2AABEE" } : undefined}
+                  >
+                    <Text className={`text-sm ${on ? "font-semibold text-white" : "text-muted"}`}>
+                      {item === "phone" ? t("auth.phone") : "Telegram"}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View className="justify-center rounded-2xl border border-line bg-soft px-4 py-3.5">
+              <TextInput
+                value={phone}
+                onChangeText={(value) => {
+                  setPhone((prev) => editCardPhone(value, prev));
+                  setSms(null);
+                  setSmsProof("");
+                  setCode("");
+                }}
+                keyboardType="phone-pad"
+                className="bg-transparent text-base text-ink"
+                style={{ fontVariant: ["tabular-nums"], padding: 0 }}
+              />
+            </View>
+            {smsWaiting ? (
+              <View className="mt-3">
+                <TextInput
+                  value={code}
+                  onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, codeNeed))}
+                  keyboardType="number-pad"
+                  placeholder={codeNeed === 4 ? "0000" : "00000"}
+                  placeholderTextColor="#98A2B3"
+                  className="rounded-2xl border border-line bg-soft px-4 py-2.5 text-base text-ink"
+                  style={{ fontVariant: ["tabular-nums"] }}
+                />
+                {sms?.testCode ? <Text className="mt-2 text-xs text-[#98A2B3]">{t("otp.test_hint", { code: sms.testCode })}</Text> : null}
+                <Pressable onPress={() => void sendSms()} disabled={busy} accessibilityRole="button" className="mt-2 items-center py-1">
+                  <Text className="text-sm font-semibold text-ink">{t("auth.resend")}</Text>
+                </Pressable>
+              </View>
+            ) : null}
+            <View className="mt-3 flex-row items-start">
+              <Pressable
+                onPress={() => setAgreed((value) => !value)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: agreed }}
+                className={`mt-0.5 h-5 w-5 items-center justify-center rounded-md border ${agreed ? "border-[#FF6A00] bg-[#FF6A00]" : "border-line bg-soft"}`}
+              >
+                {agreed ? <Ionicons name="checkmark" size={14} color="#FFFFFF" /> : null}
+              </Pressable>
+              <Text className="ml-2 flex-1 text-xs leading-5 text-[#98A2B3]">
+                {t("auth.consent_before")}
+                <Text className="font-semibold text-ink underline" onPress={() => setDoc("terms")}>
+                  {t("auth.terms")}
+                </Text>
+                {t("auth.consent_mid")}
+                <Text className="font-semibold text-ink underline" onPress={() => setDoc("privacy")}>
+                  {t("auth.privacy")}
+                </Text>
+                {t("auth.consent_after")}
+              </Text>
+            </View>
           </View>
         ) : null}
 
         {step === "telegram" ? (
-          <View className="mt-6 rounded-[28px] bg-white px-5 py-6">
-            {error ? <Text selectable className="mb-3 text-sm text-red-600">{error}</Text> : null}
+          <View className="mt-6 rounded-2xl bg-card px-5 py-6">
+            {error ? <Text selectable className="mb-3 text-sm text-[#DC4545]">{error}</Text> : null}
             <Pressable
               onPress={() => void openBot()}
               accessibilityRole="button"
-              className="items-center rounded-2xl bg-[#121212] py-4 active:opacity-90"
+              className="items-center rounded-2xl bg-brand py-4 active:opacity-90"
             >
               <Text className="text-base font-semibold text-white">{t("auth.telegram_open")}</Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        {step === "code" ? (
-          <View className="mt-6 rounded-[28px] bg-white px-5 py-6">
-            <Text className="mb-2 text-sm font-medium text-ink">{t("auth.code")}</Text>
-            <TextInput
-              value={code}
-              onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 6))}
-              keyboardType="number-pad"
-              placeholder="000000"
-              placeholderTextColor="#98A2B3"
-              className="rounded-2xl border border-line bg-canvas px-4 py-3.5 text-center text-2xl tracking-[8px] text-ink"
-            />
-            {error ? <Text selectable className="mt-3 text-sm text-red-600">{error}</Text> : null}
-            <Pressable
-              onPress={() => void confirmCode()}
-              disabled={busy}
-              accessibilityRole="button"
-              className={`mt-4 items-center rounded-2xl py-4 ${busy ? "bg-slate-200" : "bg-[#121212] active:opacity-90"}`}
-            >
-              <Text className={`text-base font-semibold ${busy ? "text-slate-500" : "text-white"}`}>{busy ? t("auth.wait") : t("partner.next")}</Text>
-            </Pressable>
-            <Pressable onPress={() => void continuePhone()} disabled={busy} accessibilityRole="button" className="mt-3 items-center py-2">
-              <Text className="text-sm font-semibold text-ink">{t("auth.resend")}</Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        {step === "server" ? (
-          <View className="mt-6 rounded-[28px] bg-white px-5 py-6">
-            <Text className="mb-2 text-sm font-medium text-ink">{t("auth.code")}</Text>
-            <TextInput
-              value={code}
-              onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 4))}
-              keyboardType="number-pad"
-              placeholder="0000"
-              placeholderTextColor="#98A2B3"
-              className="rounded-2xl border border-line bg-canvas px-4 py-3.5 text-center text-2xl tracking-[8px] text-ink"
-            />
-            {error ? <Text selectable className="mt-3 text-sm text-red-600">{error}</Text> : null}
-            <Pressable
-              onPress={() => void confirmServer()}
-              disabled={busy}
-              accessibilityRole="button"
-              className={`mt-4 items-center rounded-2xl py-4 ${busy ? "bg-slate-200" : "bg-[#121212] active:opacity-90"}`}
-            >
-              <Text className={`text-base font-semibold ${busy ? "text-slate-500" : "text-white"}`}>{busy ? t("auth.wait") : t("partner.next")}</Text>
             </Pressable>
           </View>
         ) : null}
@@ -345,7 +400,7 @@ export function PartnerGate() {
                 key={item}
                 onPress={() => pick(item)}
                 accessibilityRole="button"
-                className="rounded-2xl bg-white px-4 py-4 active:opacity-90"
+                className="rounded-2xl bg-card px-4 py-4 active:opacity-90"
               >
                 <Text className="text-center text-base font-bold text-ink">{t(`partner.${item}`)}</Text>
               </Pressable>
@@ -354,21 +409,21 @@ export function PartnerGate() {
         ) : null}
 
         {step === "name" ? (
-          <View className="mt-6 rounded-[28px] bg-white px-5 py-6">
+          <View className="mt-6 rounded-2xl bg-card px-5 py-6">
             <Text className="mb-2 text-sm font-medium text-ink">{t("partner.name_title")}</Text>
             <TextInput
               value={name}
               onChangeText={setName}
               placeholder={t("auth.name_ph")}
               placeholderTextColor="#98A2B3"
-              className="rounded-2xl border border-line bg-canvas px-4 py-3.5 text-base text-ink"
+              className="rounded-2xl border border-line bg-soft px-4 py-3.5 text-base text-ink"
             />
-            {error ? <Text selectable className="mt-3 text-sm text-red-600">{error}</Text> : null}
+            {error ? <Text selectable className="mt-3 text-sm text-[#DC4545]">{error}</Text> : null}
             <Pressable
               onPress={() => void finish()}
               disabled={busy}
               accessibilityRole="button"
-              className={`mt-4 items-center rounded-2xl py-4 ${busy ? "bg-slate-200" : "bg-[#121212] active:opacity-90"}`}
+              className={`mt-4 items-center rounded-2xl py-4 ${busy ? "bg-slate-200" : "bg-brand active:opacity-90"}`}
             >
               <Text className={`text-base font-semibold ${busy ? "text-slate-500" : "text-white"}`}>{busy ? t("auth.wait") : t("partner.next")}</Text>
             </Pressable>

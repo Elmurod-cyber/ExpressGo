@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Express Go Driver",
+    "name": "ExpressGo Partner",
     "slug": "ProExpress",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSLocalNetworkUsageDescription": "Express Go bir tarmoqdagi telefonlar bilan buyurtmalarni ulashadi.",
+        "NSLocalNetworkUsageDescription": "ExpressGo Partner bir tarmoqdagi telefonlar bilan buyurtmalarni ulashadi.",
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true,
           "NSAllowsLocalNetworking": true
@@ -29,9 +29,6 @@
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_BACKGROUND_LOCATION",
-        "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_LOCATION",
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
       "package": "com.expressgo.driver",
@@ -52,24 +49,27 @@
         "expo-build-properties",
         {
           "android": {
-            "usesCleartextTraffic": true
+            "usesCleartextTraffic": true,
+            "blockedPermissions": [
+              "android.permission.ACCESS_BACKGROUND_LOCATION"
+            ]
           }
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Express Go olish nuqtasi va yaqin kuryerni topish uchun joylashuvni ishlatadi.",
-          "locationAlwaysAndWhenInUsePermission": "Express Go smena ochiq paytda ilova yopiq bo'lsa ham yaqin buyurtmalarni topish uchun joylashuvni ishlatadi.",
-          "isIosBackgroundLocationEnabled": true,
-          "isAndroidBackgroundLocationEnabled": true
+          "locationWhenInUsePermission": "ExpressGo Partner olish nuqtasi va yaqin kuryerni topish uchun joylashuvni ishlatadi.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Express Go olish va yetkazish isboti uchun rasm oladi.",
-          "cameraPermission": "Express Go olish va yetkazish isboti uchun kamera ishlatadi.",
+          "photosPermission": "ExpressGo Partner olish va yetkazish isboti uchun rasm oladi.",
+          "cameraPermission": "ExpressGo Partner olish va yetkazish isboti uchun kamera ishlatadi.",
           "microphonePermission": false
         }
       ],

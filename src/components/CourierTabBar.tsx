@@ -27,10 +27,10 @@ export function CourierTabBar({
   const insets = useSafeAreaInsets();
   const t = useT();
   return (
-    <View className="flex-row border-t border-line bg-white px-2" style={{ paddingBottom: Math.max(insets.bottom, 4) }}>
+    <View className="flex-row border-t border-line bg-card px-2" style={{ paddingBottom: Math.max(insets.bottom, 4) }}>
       {items.map((item) => {
         const selected = page === item.id;
-        const color = selected ? "#1290F9" : "#98A2B3";
+        const color = selected ? "#FF6A00" : "#98A2B3";
         return (
           <Pressable
             key={item.id}
@@ -43,7 +43,7 @@ export function CourierTabBar({
             <View>
               <Ionicons name={selected ? item.icon : item.iconOff} size={16} color={color} />
               {item.id === "orders" && unread > 0 ? (
-                <View className="absolute -right-2 -top-1 min-w-[16px] items-center rounded-full bg-[#F04438] px-1">
+                <View className="absolute -right-2 -top-1 min-w-[16px] items-center rounded-full bg-[#DC4545] px-1">
                   <Text className="text-[10px] font-bold text-white">{unread > 9 ? "9+" : String(unread)}</Text>
                 </View>
               ) : null}

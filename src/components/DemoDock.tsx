@@ -11,10 +11,10 @@ export function AdminEntry() {
     <Pressable
       onPress={() => setDock("admin")}
       accessibilityRole="button"
-      className="mt-3 flex-row items-center rounded-3xl bg-white px-3 py-2.5 active:opacity-90"
+      className="mt-3 flex-row items-center rounded-2xl bg-card px-3 py-2.5 active:opacity-90"
     >
       <View className="h-9 w-9 items-center justify-center rounded-xl bg-brand-soft">
-        <Ionicons name="grid" size={18} color="#155EEF" />
+        <Ionicons name="grid" size={18} color="#FF6A00" />
       </View>
       <View className="ml-3 flex-1">
         <Text className="text-sm font-semibold text-ink">{t("profile.admin")}</Text>

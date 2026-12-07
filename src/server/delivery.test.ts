@@ -172,6 +172,37 @@ test("SMS sozlanmasa sinov kodi 1234 qabul qilinadi", async () => {
   }
 });
 
+test("Play moderator raqami doimiy kod, javobda ko'rinmaydi", async () => {
+  useTempRepo();
+  const prev = {
+    live: process.env.ESKIZ_LIVE,
+    phone: process.env.EG_REVIEW_PHONE,
+    otp: process.env.EG_REVIEW_OTP,
+  };
+  process.env.EG_OTP_DEV = "";
+  process.env.ESKIZ_LIVE = "1";
+  process.env.EG_REVIEW_PHONE = "998901110000";
+  process.env.EG_REVIEW_OTP = "77889";
+  try {
+    const challenge = await requestLogin({ role: "courier", phone: "998901110000" });
+    assert.equal(challenge.testCode, undefined);
+    await registerAccount({ role: "sender", name: "Review", phone: "998901110000" });
+    const login = await requestLogin({ role: "sender", phone: "998901110000" });
+    assert.equal(login.testCode, undefined);
+    await assert.rejects(() => verifyLogin({ role: "sender", phone: "998901110000", code: "1234" }), /noto'g'ri/);
+    const session = await verifyLogin({ role: "sender", phone: "998901110000", code: "77889" });
+    assert.equal(session.account.phone, "998901110000");
+  } finally {
+    process.env.EG_OTP_DEV = "1";
+    if (prev.live === undefined) delete process.env.ESKIZ_LIVE;
+    else process.env.ESKIZ_LIVE = prev.live;
+    if (prev.phone === undefined) delete process.env.EG_REVIEW_PHONE;
+    else process.env.EG_REVIEW_PHONE = prev.phone;
+    if (prev.otp === undefined) delete process.env.EG_REVIEW_OTP;
+    else process.env.EG_REVIEW_OTP = prev.otp;
+  }
+});
+
 test("admin hujjat bo'limi kutilayotgan rasmlarni ko'rsatadi", async () => {
   const repo = useTempRepo();
   const courier = await signIn("courier", "998900000031", "Karim", "car");

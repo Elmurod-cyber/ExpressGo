@@ -1,13 +1,22 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useSession } from "../context/Session";
 import { api } from "../services/api";
 import { withRole, type PartnerRole } from "../services/partner";
+import { palette, useInk } from "../services/theme";
 
 const order: PartnerRole[] = ["driver", "courier", "master"];
 
+const roleIcon: Record<PartnerRole, "car-outline" | "bicycle-outline" | "construct-outline"> = {
+  driver: "car-outline",
+  courier: "bicycle-outline",
+  master: "construct-outline",
+};
+
 export function RoleSwitcher() {
-  const { partner, setPartner, t } = useSession();
+  const { partner, account, setPartner, signIn, t } = useSession();
+  const ink = useInk();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (!partner) return null;
@@ -27,6 +36,15 @@ export function RoleSwitcher() {
       if (role === "master" && !current.roles.includes("master")) {
         await api.registerMaster(current.name, current.phone);
       }
+      if (role === "courier" && account?.role !== "courier") {
+        const proof = current.courierProof;
+        if (proof) {
+          const session = await api.openCourierWithProof({ proof, phone: current.phone, name: current.name });
+          setPartner({ ...current, driverId, courierProof: proof });
+          await signIn(session.account, session.token);
+          return;
+        }
+      }
       setPartner(withRole(current, role, { driverId }));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t("fail.generic"));
@@ -35,43 +53,39 @@ export function RoleSwitcher() {
     }
   }
 
-  return (
-    <View className="mt-3 rounded-3xl bg-white px-4 py-3">
-      <Text className="text-base font-bold text-ink">{t("partner.roles")}</Text>
-      <View className="mt-3 gap-2">
-        {current.roles.map((role) => {
-          const on = current.active === role;
-          return (
-            <Pressable
-              key={role}
-              onPress={() => void choose(role)}
-              disabled={busy}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              className={`rounded-2xl px-4 py-3 ${on ? "bg-[#121212]" : "bg-canvas"}`}
-            >
-              <Text className={`text-sm font-semibold ${on ? "text-white" : "text-ink"}`}>{t(`partner.${role}`)}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {missing.length > 0 ? (
-        <View className="mt-3 border-t border-slate-100 pt-3">
-          <Text className="text-xs text-muted">{t("partner.add_role")}</Text>
-          {missing.map((role) => (
-            <Pressable
-              key={role}
-              onPress={() => void choose(role)}
-              disabled={busy}
-              accessibilityRole="button"
-              className="mt-2 rounded-2xl bg-canvas px-4 py-3"
-            >
-              <Text className="text-sm font-semibold text-ink">{t(`partner.${role}`)}</Text>
-            </Pressable>
-          ))}
+  function row(role: PartnerRole, owned: boolean) {
+    const on = owned && current.active === role;
+    return (
+      <Pressable
+        key={role}
+        onPress={() => void choose(role)}
+        disabled={busy || on}
+        accessibilityRole="button"
+        accessibilityState={{ selected: on }}
+        className={`flex-row items-center rounded-2xl bg-canvas px-3 py-3 ${on ? "border border-brand" : ""}`}
+      >
+        <View className="h-10 w-10 items-center justify-center rounded-xl bg-card">
+          <Ionicons name={roleIcon[role]} size={18} color={on ? palette.orange : ink} />
         </View>
-      ) : null}
-      {error ? <Text className="mt-2 text-sm text-red-600">{error}</Text> : null}
+        <View className="ml-3 min-w-0 flex-1">
+          <Text className="text-sm font-semibold text-ink" numberOfLines={1}>{t(`partner.${role}`)}</Text>
+          <Text className="mt-0.5 text-xs text-muted" numberOfLines={1}>{t(`profile.role_${role}_hint`)}</Text>
+        </View>
+        <Text className={`ml-2 text-xs font-semibold ${on ? "text-brand" : "text-muted"}`}>
+          {owned ? (on ? t("profile.role_current") : t("profile.role_on")) : t("profile.role_add")}
+        </Text>
+      </Pressable>
+    );
+  }
+
+  return (
+    <View className="mt-5">
+      <Text className="mb-2 text-sm font-bold text-ink">{t("profile.section_roles")}</Text>
+      <View className="gap-2 rounded-2xl bg-card px-3 py-3">
+        {current.roles.map((role) => row(role, true))}
+        {missing.map((role) => row(role, false))}
+      </View>
+      {error ? <Text className="mt-2 text-sm" style={{ color: palette.danger }}>{error}</Text> : null}
     </View>
   );
 }

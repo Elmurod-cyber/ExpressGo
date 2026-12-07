@@ -13,6 +13,7 @@ export type PartnerProfile = {
   avatar: string | null;
   views: number;
   calls: number;
+  courierProof?: string;
 };
 
 const ROLES: PartnerRole[] = ["driver", "courier", "master"];
@@ -44,6 +45,7 @@ export function parsePartner(value: unknown): PartnerProfile | null {
     avatar: typeof row.avatar === "string" ? row.avatar : null,
     views: typeof row.views === "number" && row.views >= 0 ? Math.round(row.views) : 0,
     calls: typeof row.calls === "number" && row.calls >= 0 ? Math.round(row.calls) : 0,
+    courierProof: typeof row.courierProof === "string" && row.courierProof.length >= 32 ? row.courierProof : undefined,
   };
 }
 

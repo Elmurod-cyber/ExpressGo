@@ -24,9 +24,9 @@ export const statusLabel: Record<OrderStatus, string> = {
 };
 
 export const statusTone: Record<OrderStatus, { wrap: string; text: string }> = {
-  posted: { wrap: "bg-brand-soft", text: "text-brand" },
-  accepted: { wrap: "bg-amber-50", text: "text-amber-700" },
-  picked_up: { wrap: "bg-amber-50", text: "text-amber-700" },
-  delivered: { wrap: "bg-emerald-50", text: "text-emerald-700" },
-  cancelled: { wrap: "bg-slate-100", text: "text-slate-500" },
+  posted: { wrap: "bg-[#FF6A00]/15", text: "text-[#FF6A00]" },
+  accepted: { wrap: "bg-[#FF6A00]/15", text: "text-[#FF6A00]" },
+  picked_up: { wrap: "bg-[#FF6A00]/15", text: "text-[#FF6A00]" },
+  delivered: { wrap: "bg-[#16A36A]/15", text: "text-[#16A36A]" },
+  cancelled: { wrap: "bg-line", text: "text-muted" },
 };

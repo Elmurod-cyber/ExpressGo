@@ -31,8 +31,8 @@ const riderStart = {
 };
 
 function pinColor(pin: MapPin): string {
-  if (pin.tone === "busy") return "#155EEF";
-  if (pin.tone === "free") return "#12B76A";
+  if (pin.tone === "busy") return "#FF6A00";
+  if (pin.tone === "free") return "#16A36A";
   return "#F5A524";
 }
 
@@ -195,7 +195,7 @@ const RiderCursor = memo(function RiderCursor({
             borderBottomWidth: 12,
             borderLeftColor: "transparent",
             borderRightColor: "transparent",
-            borderBottomColor: "#155EEF",
+            borderBottomColor: "#FF6A00",
           }}
         />
         <View
@@ -203,7 +203,7 @@ const RiderCursor = memo(function RiderCursor({
             width: 18,
             height: 18,
             borderRadius: 9,
-            backgroundColor: "#155EEF",
+            backgroundColor: "#FF6A00",
             borderWidth: 3,
             borderColor: "#ffffff",
           }}
@@ -372,7 +372,7 @@ function NativeMapBoard({ pins, height = 240, fill = false, followUser = false, 
             justifyContent: "center",
           }}
         >
-          <Ionicons name="locate" size={22} color="#155EEF" />
+          <Ionicons name="locate" size={22} color="#FF6A00" />
         </Pressable>
       ) : null}
     </View>
