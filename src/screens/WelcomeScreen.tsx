@@ -460,6 +460,7 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
                   width={tile * 2 + 8}
                   height={tileH}
                   wide
+                  light={!night}
                   onPress={() => pickFeed("jobs")}
                 />
               </View>
@@ -766,13 +767,13 @@ function MarketHomeTile({
         <Text className="text-[11px] font-extrabold tracking-wide text-[#171717]">{soon}</Text>
       </View>
       <View className={`absolute inset-x-0 bottom-0 px-3 pb-2 ${light ? "bg-white/55" : "bg-black/45"}`}>
-        <Text numberOfLines={1} className={`text-[15px] font-bold ${light ? "text-[#171717]" : "text-white"}`}>
+        <Text numberOfLines={1} className="text-[15px] font-bold" style={{ color: light ? "#171717" : "#FFFFFF" }}>
           {title}
         </Text>
-        <Text numberOfLines={1} className={`mt-0.5 text-xs ${light ? "text-[#344054]" : "text-white/80"}`}>
+        <Text numberOfLines={1} className="mt-0.5 text-xs" style={{ color: light ? "#344054" : "rgba(255,255,255,0.8)" }}>
           {body}
         </Text>
-        <Text numberOfLines={1} className="mt-0.5 text-xs font-semibold text-[#FF8A00]">
+        <Text numberOfLines={1} className="mt-0.5 text-xs font-semibold" style={{ color: "#FF8A00" }}>
           {badge}
         </Text>
       </View>
@@ -813,8 +814,8 @@ function ServiceTile({
           numberOfLines={2}
           adjustsFontSizeToFit
           minimumFontScale={0.8}
-          className={`text-center font-normal ${light ? "text-[#171717]" : "text-white"}`}
-          style={{ fontWeight: "400", fontSize: 14 }}
+          className="text-center font-normal"
+          style={{ fontWeight: "400", fontSize: 14, color: light ? "#171717" : "#FFFFFF" }}
         >
           {label}
         </Text>
