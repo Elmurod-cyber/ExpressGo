@@ -51,14 +51,16 @@ Ushbu shartlar O'zbekiston Respublikasi qonunchiligiga muvofiq talqin qilinadi. 
 Shartlar yangilanishi mumkin. Yangilangan shartlar kuchga kirgach platformadan foydalanishni davom ettirish yangi shartlarni qabul qilish hisoblanadi.`;
 
 export const PRIVACY_UZ = `Maxfiylik siyosati (Express Go)
-Yangilangan sana: 2026-yil 2-dekabr
+Yangilangan sana: 2026-yil 8-dekabr
 
-Ushbu siyosat Express Go veb-sahifalari, mobil ilovalari va Telegram Mini App xizmatlarida foydalanuvchi ma'lumotlari qanday to'planishi, ishlatilishi va himoyalanishini tushuntiradi.
+Ushbu siyosat Express Go veb-sahifalari, mobil ilovalari va Telegram Mini App xizmatlarida foydalanuvchi ma'lumotlari qanday to'planishi, ishlatilishi va himoyalanishini tushuntiradi. Google Play Data safety bo'limi shu siyosatga mos yuritiladi.
 
 Qisqacha
 • Faqat xizmat ishlashi uchun zarur ma'lumotlar to'planadi.
-• Joylashuv, kamera, mikrofon va bildirishnomalar — faqat ruxsatingiz bilan.
-• Hisob va shaxsiy ma'lumotlarni o'chirish bo'yicha so'rov yuborishingiz mumkin.
+• Joylashuv, kamera va bildirishnomalar — faqat ruxsatingiz bilan; joylashuv faqat ilova ochiq paytda.
+• Ma'lumotlar reklama tarmoqlariga sotilmaydi va mustaqil uchinchi tomonlarga ulashilmaydi.
+• Render, Supabase, SMS, Expo push va Firebase ma'lumotni bizning topshiriqimiz bo'yicha qayta ishlaydi.
+• Hisob va shaxsiy ma'lumotlarni o'chirishni so'rashingiz mumkin.
 • Ma'lumotlar himoyalangan aloqa (HTTPS) orqali uzatiladi.
 
 1. Ma'lumot operatori va aloqa
@@ -67,36 +69,52 @@ Elmurod Abdurakhmonov
 Express Go, aloqa uchun +998 90 208 11 55 / @mobil_texnik_uz.
 
 2. Qanday ma'lumotlar to'planadi
-• Hisob ma'lumotlari: ism, telefon raqam, ixtiyoriy ravishda email yoki Telegram identifikatori, autentifikatsiya ma'lumotlari.
-• Buyurtma va faollik ma'lumotlari: yetkazib berish yoki xizmat manzili, buyurtma tarkibi, to'lov holati va xabar almashuv/buyurtma tarixi.
-• Joylashuv ma'lumotlari: GPS koordinatalar yoki tanlangan manzil — faqat ruxsat berganingizda va xizmat vazifasi uchun.
-• Media fayllar: rasm yoki boshqa fayllar — faqat o'zingiz yuklaganingizda.
-• Texnik ma'lumotlar: qurilma modeli, operatsion tizim/ilova versiyasi, xatolik jurnallari va xavfsizlik/diagnostika ma'lumotlari.
-• Bildirishnoma tokenlari: push-bildirishnoma tokenlari — ruxsat berganingizdan keyin xabarnomalar yuborish uchun.
+• Hisob: ism va telefon raqam (majburiy); Telegram orqali kirilsa Telegram identifikatori.
+• Buyurtma va faollik: yetkazib berish yoki xizmat manzili, buyurtma tarkibi, holat, xabarlar va e'lon matni.
+• Aniq joylashuv: GPS koordinatalar — faqat ruxsat berganingizda, ilova ochiq paytda, manzil va yaqin xizmat uchun. Fon joylashuv olinmaydi.
+• Rasmlar: o'zingiz yuklagan isbot, e'lon yoki profil rasmlari.
+• Qurilma identifikatorlari: push-bildirishnoma tokeni — ruxsat berganingizdan keyin.
+Foydalanuvchi email manzili, mikrofon yozuvi va reklama identifikatori yig'ilmaydi.
 
 3. Ma'lumotlardan foydalanish maqsadi
-• Buyurtmalarni qabul qilish, yetkazish/bajarish va foydalanuvchi hamda hamkorlar bilan bog'lanish.
-• Hisobga kirish va tasdiqlash kodlarini (SMS yoki messenjer orqali) yuborish.
-• To'lov jarayonlari va buyurtmalar hisobini yuritish.
-• Xavfsizlikni ta'minlash, firibgarlik va suiiste'molchilikning oldini olish.
-• Xizmat sifatini oshirish va statistik tahlil (imkon qadar umumlashtirilgan/anonim shaklda).
+• Ilova funksiyasi: buyurtma, yetkazish, e'lon va hisobni yuritish.
+• Hisobga kirish: SMS yoki Telegram orqali tasdiqlash kodi.
+• Foydalanuvchi bilan bog'lanish: buyurtma holati va xabarnomalar.
+• Xavfsizlik: firibgarlik va suiiste'molning oldini olish.
+Ma'lumot reklama, shaxsiylashtirilgan reklama yoki tashqi analitika uchun ishlatilmaydi.
 
-4. Saqlash muddati
+4. Uchinchi tomon xizmat ko'rsatuvchilar
+Quyidagilar ma'lumotni mustaqil maqsadda ishlatmaydi, balki xizmatni bizning topshiriqimiz bo'yicha qayta ishlaydi (Google Play Data safety dagi «service provider»):
+• Render — ilova serveri va API hosting.
+• Supabase — ma'lumotlar bazasi va yuklangan rasmlar saqlash.
+• SMS operatorlari (USMS, Eskiz) — kirish kodini telefonga yuborish; faqat telefon raqam va kod.
+• Expo push — buyurtma va holat xabarnomalarini yuborish.
+• Firebase Cloud Messaging — Android qurilmaga xabarnoma yetkazish (Expo orqali).
+• Telegram — faqat Telegram orqali kirilganda raqamni tasdiqlash.
+Buyurtmani bajarish uchun ism, telefon va manzil kuryer yoki hamkorga ko'rinishi mumkin — bu xizmatning kutilgan qismi.
+
+5. Google Play Data safety
+• Yig'iladi: ism, telefon, foydalanuvchi ID, aniq joylashuv (ixtiyoriy), rasmlar (ixtiyoriy), buyurtma/e'lon matni, qurilma ID (push token).
+• Ulashilmaydi: yuqoridagi xizmat ko'rsatuvchilar Play formida «sharing» hisoblanmaydi; ma'lumot sotilmaydi.
+• Shifrlangan uzatish: ha (HTTPS).
+• O'chirish: ha, ilova profilidagi hisobni o'chirish yoki qo'llab-quvvatlash orqali.
+
+6. Saqlash muddati
 Ma'lumotlar hisob faol bo'lgan davrda va xizmat ko'rsatish maqsadlarida saqlanadi. Hisobni o'chirish so'rovi berilganda, qonunchilik yoki buxgalteriya/nizolar bo'yicha majburiy saqlanishi lozim bo'lgan yozuvlardan tashqari ma'lumotlar o'chiriladi yoki anonimlashtiriladi.
 
-5. Sizning huquqlaringiz va hisobni o'chirish
+7. Sizning huquqlaringiz va hisobni o'chirish
 • Profil/sozlamalar orqali ma'lumotlaringizni ko'rish va yangilash.
-• Qurilma yoki ilova sozlamalaridan joylashuv, kamera, mikrofon va bildirishnoma ruxsatlarini boshqarish.
-• Ilova/sayt ichidagi hisobni o'chirish funksiyasi yoki qo'llab-quvvatlash aloqasi orqali hisob va shaxsiy ma'lumotlarni o'chirishni so'rash.
+• Qurilma yoki ilova sozlamalaridan joylashuv, kamera va bildirishnoma ruxsatlarini boshqarish.
+• Ilova ichidagi hisobni o'chirish funksiyasi yoki qo'llab-quvvatlash aloqasi orqali hisob va shaxsiy ma'lumotlarni o'chirishni so'rash.
 
-6. Xavfsizlik
+8. Xavfsizlik
 Ma'lumotlar uzatilishida shifrlangan ulanish (HTTPS) qo'llaniladi. Ma'lumotlar bazasi va serverlarga kirish ruxsatlari cheklanadi, xavfsizlik va zaxira choralari ko'riladi.
 
-7. Bolalar maxfiyligi
+9. Bolalar maxfiyligi
 Xizmat 13 yoshdan kichik bolalar uchun mo'ljallanmagan. Agar bunday ma'lumot tasodifan to'planganligi aniqlansa, o'chiriladi.
 
-8. Siyosatga o'zgartirishlar
-Ushbu siyosatga o'zgartirishlar kiritilishi mumkin. Muhim yangilanishlar ilova yoki saytda e'lon qilinadi va Google Play Data safety bo'limidagi ma'lumotlar ushbu siyosatga muvofiq yuritiladi.`;
+10. Siyosatga o'zgartirishlar
+Ushbu siyosatga o'zgartirishlar kiritilishi mumkin. Muhim yangilanishlar ilova yoki saytda e'lon qilinadi va Google Play Data safety bo'limidagi ma'lumotlar ushbu siyosatga muvofiq yangilanadi.`;
 
 export const TERMS_RU = `Условия использования (Express Go)
 Дата обновления: 2 декабря 2026 года
@@ -151,14 +169,16 @@ Express Go — цифровая платформа, которая объеди�
 Условия могут обновляться. Продолжение использования платформы после вступления новых условий в силу означает их принятие.`;
 
 export const PRIVACY_RU = `Политика конфиденциальности (Express Go)
-Дата обновления: 2 декабря 2026 года
+Дата обновления: 8 декабря 2026 года
 
-Эта политика объясняет, как на веб-страницах, в мобильных приложениях и в Telegram Mini App Express Go собираются, используются и защищаются данные пользователя.
+Эта политика объясняет, как на веб-страницах, в мобильных приложениях и в Telegram Mini App Express Go собираются, используются и защищаются данные пользователя. Раздел Google Play Data safety ведётся в соответствии с этой политикой.
 
 Кратко
 • Собираются только данные, нужные для работы сервиса.
-• Местоположение, камера, микрофон и уведомления — только с вашего разрешения.
-• Можно отправить запрос на удаление аккаунта и личных данных.
+• Местоположение, камера и уведомления — только с вашего разрешения; местоположение только при открытом приложении.
+• Данные не продаются рекламным сетям и не передаются независимым третьим лицам.
+• Render, Supabase, SMS, Expo push и Firebase обрабатывают данные по нашему поручению.
+• Можно запросить удаление аккаунта и личных данных.
 • Данные передаются по защищённому соединению (HTTPS).
 
 1. Оператор данных и связь
@@ -167,33 +187,49 @@ Elmurod Abdurakhmonov
 Express Go, для связи +998 90 208 11 55 / @mobil_texnik_uz.
 
 2. Какие данные собираются
-• Данные аккаунта: имя, номер телефона, по желанию email или идентификатор Telegram, данные для входа.
-• Данные заказа и активности: адрес доставки или услуги, состав заказа, статус оплаты, переписка и история заказов.
-• Местоположение: координаты GPS или выбранный адрес — только если вы разрешили и это нужно для услуги.
-• Медиафайлы: фото и другие файлы — только те, что вы сами загрузили.
-• Технические данные: модель устройства, версия системы и приложения, журналы ошибок, данные безопасности и диагностики.
-• Токены уведомлений: токены push-уведомлений — после вашего разрешения, чтобы присылать уведомления.
+• Аккаунт: имя и номер телефона (обязательно); идентификатор Telegram — если вход через Telegram.
+• Заказ и активность: адрес доставки или услуги, состав заказа, статус, сообщения и текст объявления.
+• Точное местоположение: координаты GPS — только с разрешения, пока приложение открыто, для адреса и ближайших услуг. Фоновая геолокация не собирается.
+• Фото: только те, что вы сами загрузили как подтверждение, объявление или фото профиля.
+• Идентификаторы устройства: токен push-уведомлений — после вашего разрешения.
+Адрес электронной почты пользователя, запись с микрофона и рекламный идентификатор не собираются.
 
 3. Зачем используются данные
-• Принимать заказы, доставлять и выполнять их, связываться с пользователем и партнёрами.
-• Входить в аккаунт и отправлять коды подтверждения (SMS или мессенджер).
-• Проводить оплату и вести учёт заказов.
-• Обеспечивать безопасность и предотвращать мошенничество и злоупотребления.
-• Улучшать качество сервиса и делать статистический анализ, по возможности в обобщённом или анонимном виде.
+• Функции приложения: заказы, доставка, объявления и ведение аккаунта.
+• Вход: код подтверждения по SMS или Telegram.
+• Связь с пользователем: статус заказа и уведомления.
+• Безопасность: предотвращение мошенничества и злоупотреблений.
+Данные не используются для рекламы, персонализированной рекламы или внешней аналитики.
 
-4. Срок хранения
+4. Сторонние обработчики
+Перечисленные ниже не используют данные для своих целей, а обрабатывают их по нашему поручению (в Google Play Data safety это «service provider»):
+• Render — хостинг сервера и API приложения.
+• Supabase — база данных и хранение загруженных фото.
+• SMS-операторы (USMS, Eskiz) — отправка кода входа на телефон; только номер и код.
+• Expo push — отправка уведомлений о заказе и статусе.
+• Firebase Cloud Messaging — доставка уведомлений на Android (через Expo).
+• Telegram — подтверждение номера только при входе через Telegram.
+Для выполнения заказа имя, телефон и адрес могут быть видны курьеру или партнёру — это ожидаемая часть услуги.
+
+5. Google Play Data safety
+• Собирается: имя, телефон, ID пользователя, точное местоположение (по желанию), фото (по желанию), текст заказа/объявления, ID устройства (push-токен).
+• Не передаётся: указанные обработчики в форме Play не считаются «sharing»; данные не продаются.
+• Шифрование при передаче: да (HTTPS).
+• Удаление: да, через удаление аккаунта в профиле или через поддержку.
+
+6. Срок хранения
 Данные хранятся, пока аккаунт активен и это нужно для оказания услуги. После запроса на удаление аккаунта данные удаляются или обезличиваются, кроме записей, которые закон, бухгалтерия или споры обязывают хранить.
 
-5. Ваши права и удаление аккаунта
+7. Ваши права и удаление аккаунта
 • Смотреть и обновлять данные в профиле и настройках.
-• Управлять разрешениями местоположения, камеры, микрофона и уведомлений в настройках устройства или приложения.
-• Просить удалить аккаунт и личные данные через функцию удаления в приложении или сайте либо через поддержку.
+• Управлять разрешениями местоположения, камеры и уведомлений в настройках устройства или приложения.
+• Просить удалить аккаунт и личные данные через функцию удаления в приложении или через поддержку.
 
-6. Безопасность
+8. Безопасность
 При передаче используется шифрованное соединение (HTTPS). Доступ к базе данных и серверам ограничен, применяются меры безопасности и резервного копирования.
 
-7. Конфиденциальность детей
+9. Конфиденциальность детей
 Сервис не предназначен для детей младше 13 лет. Если такие данные собраны случайно, они удаляются.
 
-8. Изменения политики
-В эту политику могут вноситься изменения. Важные обновления объявляются в приложении или на сайте. Сведения в разделе Google Play Data safety ведутся в соответствии с этой политикой.`;
+10. Изменения политики
+В эту политику могут вноситься изменения. Важные обновления объявляются в приложении или на сайте. Сведения в разделе Google Play Data safety обновляются в соответствии с этой политикой.`;

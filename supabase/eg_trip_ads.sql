@@ -1,5 +1,6 @@
 -- Shaharlararo yo'lovchi e'lonlari.
--- Supabase SQL Editor da bir marta ishga tushiring.
+-- Server DATABASE_URL bilan ochilganda o'zi yaratadi.
+-- Kerak bo'lsa Supabase SQL Editor da ham ishga tushirish mumkin.
 -- Bu jadval eg_users / eg_orders kabi ochiq emas.
 -- Anonim va oddiy kirgan mijoz o'qiy olmaydi va yoza olmaydi.
 -- To'liq telefon faqat serverdagi DATABASE_URL ulanishida turadi.

@@ -43,6 +43,7 @@ test("shaharlararo e'lon jadvali anonim mijozga yopiq", () => {
   assert.match(sql, /force row level security/);
   assert.match(sql, /revoke all on table public\.eg_trip_ads from anon/);
   assert.match(sql, /revoke all on table public\.eg_trip_ads from authenticated/);
+  assert.match(sql, /create table if not exists public\.eg_trip_ads/);
   assert.match(sql, /create table if not exists public\.eg_driver_passes/);
   assert.match(sql, /revoke all on table public\.eg_driver_passes from anon/);
   assert.doesNotMatch(sql, /create policy/i);

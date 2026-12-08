@@ -18,6 +18,14 @@ test("privacy HTML matnni ilova siyosatidan yig'adi", () => {
   assert.match(html, /<h1>Maxfiylik siyosati \(Express Go\)<\/h1>/);
   assert.match(html, /<li>Faqat xizmat ishlashi uchun zarur ma'lumotlar to'planadi\.<\/li>/);
   assert.match(html, /<h2>1\. Ma'lumot operatori va aloqa<\/h2>/);
+  assert.match(html, /Render/);
+  assert.match(html, /Supabase/);
+  assert.match(html, /Expo push/);
+  assert.match(html, /Firebase Cloud Messaging/);
+  assert.match(html, /USMS/);
+  assert.match(html, /service provider/);
+  assert.match(html, /Google Play Data safety/);
+  assert.doesNotMatch(html, /email manzili yig'iladi/i);
   assert.equal(html.includes("<script"), false);
 });
 

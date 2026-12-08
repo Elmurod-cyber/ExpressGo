@@ -1,0 +1,119 @@
+{
+  "privacyUrl": "https://expressgo.onrender.com/privacy/expressgo",
+  "privacyUrlRu": "https://expressgo.onrender.com/privacy/expressgo?lang=ru",
+  "overview": {
+    "collectsUserData": true,
+    "encryptedInTransit": true,
+    "usersCanRequestDeletion": true,
+    "committedToPlayFamiliesPolicy": false,
+    "independentSecurityReview": false
+  },
+  "sharing": {
+    "dataSold": false,
+    "sharedWithThirdParties": false,
+    "reason": "Render, Supabase, USMS/Eskiz, Expo Push, Firebase Cloud Messaging and Telegram process data as service providers on our instructions. Play Data safety does not treat that as sharing."
+  },
+  "dataTypes": [
+    {
+      "category": "Personal info",
+      "type": "Name",
+      "collected": true,
+      "shared": false,
+      "required": true,
+      "ephemeral": false,
+      "purposes": ["App functionality", "Account management"]
+    },
+    {
+      "category": "Personal info",
+      "type": "Phone number",
+      "collected": true,
+      "shared": false,
+      "required": true,
+      "ephemeral": false,
+      "purposes": ["App functionality", "Account management"]
+    },
+    {
+      "category": "Personal info",
+      "type": "User IDs",
+      "collected": true,
+      "shared": false,
+      "required": true,
+      "ephemeral": false,
+      "purposes": ["App functionality", "Account management"]
+    },
+    {
+      "category": "Personal info",
+      "type": "Email address",
+      "collected": false
+    },
+    {
+      "category": "Location",
+      "type": "Approximate location",
+      "collected": false
+    },
+    {
+      "category": "Location",
+      "type": "Precise location",
+      "collected": true,
+      "shared": false,
+      "required": false,
+      "ephemeral": false,
+      "purposes": ["App functionality"]
+    },
+    {
+      "category": "Photos and videos",
+      "type": "Photos",
+      "collected": true,
+      "shared": false,
+      "required": false,
+      "ephemeral": false,
+      "purposes": ["App functionality"]
+    },
+    {
+      "category": "Audio files",
+      "type": "Voice or sound recordings",
+      "collected": false
+    },
+    {
+      "category": "App activity",
+      "type": "Other user-generated content",
+      "collected": true,
+      "shared": false,
+      "required": true,
+      "ephemeral": false,
+      "purposes": ["App functionality"]
+    },
+    {
+      "category": "App info and performance",
+      "type": "Crash logs",
+      "collected": false
+    },
+    {
+      "category": "Device or other IDs",
+      "type": "Device or other IDs",
+      "collected": true,
+      "shared": false,
+      "required": false,
+      "ephemeral": false,
+      "purposes": ["App functionality"]
+    }
+  ],
+  "notCollected": [
+    "Email address",
+    "Approximate location",
+    "Background location",
+    "Microphone / voice recordings",
+    "Advertising ID",
+    "Crash logs",
+    "Analytics"
+  ],
+  "processors": [
+    "Render",
+    "Supabase",
+    "USMS",
+    "Eskiz",
+    "Expo push",
+    "Firebase Cloud Messaging",
+    "Telegram"
+  ]
+}

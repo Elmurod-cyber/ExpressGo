@@ -51,13 +51,31 @@ export async function connectTripDatabase(): Promise<{ ok: true } | { ok: false;
   const { Pool } = await import("pg");
   const next = new Pool(connectionConfig(url));
   try {
-    const found = await next.query("select to_regclass('public.eg_trip_ads') as name");
-    if (!found.rows[0]?.name) {
-      await next.end();
-      ready = false;
-      reason = "public.eg_trip_ads jadvali yo'q. supabase/eg_trip_ads.sql ni SQL Editor da ishga tushiring.";
-      return { ok: false, reason };
-    }
+    await next.query(`
+      create table if not exists public.eg_trip_ads (
+        id text primary key,
+        owner_phone text not null,
+        passenger_name text not null,
+        from_place text not null,
+        to_place text not null,
+        from_lat double precision,
+        from_lng double precision,
+        to_lat double precision,
+        to_lng double precision,
+        when_label text not null,
+        seats integer not null,
+        price integer not null,
+        note text not null default '',
+        created_at bigint not null,
+        offer text not null default 'rider',
+        vehicle text not null default '',
+        photo text not null default ''
+      )`);
+    await next.query("alter table public.eg_trip_ads enable row level security");
+    await next.query("alter table public.eg_trip_ads force row level security");
+    await next.query("revoke all on table public.eg_trip_ads from public");
+    await next.query("revoke all on table public.eg_trip_ads from anon");
+    await next.query("revoke all on table public.eg_trip_ads from authenticated");
     await next.query("alter table public.eg_trip_ads add column if not exists offer text not null default 'rider'");
     await next.query("alter table public.eg_trip_ads add column if not exists vehicle text not null default ''");
     await next.query("alter table public.eg_trip_ads add column if not exists photo text not null default ''");

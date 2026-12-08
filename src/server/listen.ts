@@ -88,7 +88,6 @@ void (async () => {
   } else {
     console.warn(`Shaharlararo baza tayyor emas. ${db.reason}`);
     console.warn("Server kaliti: DATABASE_URL. Buni EXPO_PUBLIC_ qilib ilovaga yozmang.");
-    console.warn("SQL: supabase/eg_trip_ads.sql");
   }
 
   const food = await connectFoodDatabase();
