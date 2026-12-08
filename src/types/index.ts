@@ -158,11 +158,30 @@ export type TripQuery = {
   to?: string | null;
 };
 
+export type SubKind = "driver" | "master" | "courier";
+
+export type SubPayment = {
+  id: string;
+  kind: SubKind;
+  phone: string;
+  name: string;
+  accountId: string | null;
+  amount: number;
+  days: number;
+  status: "pending" | "confirmed" | "rejected";
+  at: number;
+  decidedAt: number | null;
+};
+
 export type MasterPass = {
   active: boolean;
   until: number | null;
   price: number;
   days: number;
+  payPending?: boolean;
+  payRequestId?: string | null;
+  payCard?: string;
+  payPhone?: string;
 };
 
 export type TripPass = {
@@ -171,6 +190,10 @@ export type TripPass = {
   price: number;
   days: number;
   driverId: string | null;
+  payPending?: boolean;
+  payRequestId?: string | null;
+  payCard?: string;
+  payPhone?: string;
 };
 
 export type TripReveal = { ok: true; phone: string; address: string } | { ok: false; price: number; days: number };
@@ -613,4 +636,5 @@ export type AdminBoard = {
   reviews: AdminDocReview[];
   sms: SmsOutbox[];
   pushes: PushOutbox[];
+  subs: SubPayment[];
 };

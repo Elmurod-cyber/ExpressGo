@@ -31,15 +31,42 @@ export const TOPUP_PAY = {
   phone: "+998 (90) 000-00-00",
   telegram: "****",
 } as const;
-/** Shaharlararo haydovchi: ro'yxatdan keyin 30 kun bepul, keyin oylik obuna. Pul yechilmaydi. */
+/** Shaharlararo haydovchi: ro'yxatdan keyin 30 kun bepul. Keyingi muddat faqat admin to'lovni tasdiqlagach. */
 export const TRIP_PASS_DAYS = 30;
 export const TRIP_PASS_PRICE = 99_000;
 /** Fastfud egasi: ro'yxatdan keyin 30 kun bepul, keyin shu narx. Pul yechilmaydi. */
 export const FOOD_SUB_DAYS = 30;
 export const FOOD_SUB_PRICE = 99_000;
-/** Quruvchi usta: ro'yxatdan keyin 30 kun bepul, keyin oylik obuna. Pul yechilmaydi. */
+/** Quruvchi usta: ro'yxatdan keyin 30 kun bepul. Keyingi muddat faqat admin to'lovni tasdiqlagach. */
 export const MASTER_SUB_DAYS = 30;
 export const MASTER_SUB_PRICE = 99_000;
+
+export type SubKind = "driver" | "master" | "courier";
+
+function envInt(name: string, fallback: number): number {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : fallback;
+}
+
+/** To'lov rekviziti. Render’da EG_PAY_CARD / EG_PAY_PHONE. Ilovaga yozilmaydi. */
+export function payRequisites(): { card: string; phone: string } {
+  return {
+    card: process.env.EG_PAY_CARD?.trim() || TOPUP_PAY.card,
+    phone: process.env.EG_PAY_PHONE?.trim() || TOPUP_PAY.phone,
+  };
+}
+
+export function subPlan(kind: SubKind): { price: number; days: number } {
+  if (kind === "master") {
+    return { price: envInt("EG_MASTER_SUB_PRICE", MASTER_SUB_PRICE), days: envInt("EG_MASTER_SUB_DAYS", MASTER_SUB_DAYS) };
+  }
+  if (kind === "courier") {
+    return { price: envInt("EG_COURIER_SUB_PRICE", TRIP_PASS_PRICE), days: envInt("EG_COURIER_SUB_DAYS", TRIP_PASS_DAYS) };
+  }
+  return { price: envInt("EG_TRIP_PASS_PRICE", TRIP_PASS_PRICE), days: envInt("EG_TRIP_PASS_DAYS", TRIP_PASS_DAYS) };
+}
 /** Shaharlararo: jo'nash nuqtasi haydovchidan shu masofada bo'lsa "atrofimda"ga tushadi. */
 export const TRIP_NEAR_KM = 15;
 export const LEDGER_LABEL: Record<LedgerKind, string> = {

@@ -32,6 +32,7 @@ import type {
   SavedAddresses,
   SavedSlot,
   SenderOrder,
+  SubPayment,
   LiveJob,
   TripCard,
   MasterPass,
@@ -504,6 +505,12 @@ export const api = {
   },
   startTripPass(phone: string): Promise<TripPass> {
     return invoke("startTripPass", [phone], () => server.startTripPass(phone));
+  },
+  confirmSubPayment(id: string): Promise<SubPayment> {
+    return invoke("confirmSubPayment", [id], () => server.confirmSubPayment(true, id));
+  },
+  rejectSubPayment(id: string): Promise<SubPayment> {
+    return invoke("rejectSubPayment", [id], () => server.rejectSubPayment(true, id));
   },
   revealTripPhone(tripId: string, driverPhone: string): Promise<TripReveal> {
     return invoke("revealTripPhone", [tripId, driverPhone], () => server.revealTripPhone(tripId, driverPhone));

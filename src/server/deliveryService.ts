@@ -8,6 +8,7 @@ import {
   type LoginChallenge,
 } from "./deliveryRepo";
 import { t } from "../i18n";
+import { listSubPayments } from "./subPay";
 import { assertSmsBudget, makeOtpCode, noteSmsSent, planOtp, sendLoginCode } from "./sms";
 import { kmBetween } from "../services/distance";
 import { addressScore, latinKey } from "../services/uzbekAddress";
@@ -1621,6 +1622,7 @@ export async function adminBoard(actor: Actor): Promise<AdminBoard> {
     reviews: docReviews(users),
     sms: [],
     pushes: [],
+    subs: listSubPayments("pending"),
   };
 }
 

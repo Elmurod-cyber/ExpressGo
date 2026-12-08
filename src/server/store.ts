@@ -3,6 +3,16 @@ import { addressScore, latinKey } from "../services/uzbekAddress";
 import { assertSmsBudget, isReviewPhone, makeOtpCode, noteSmsSent, planOtp, rememberDevOtp, smsTestMode } from "./otpCode";
 import { sameHash, sha256 } from "./sha256";
 import { listingArea } from "./places";
+import {
+  confirmSubPaymentRow,
+  exportSubPayments,
+  importSubPayments,
+  listSubPayments,
+  payInfo,
+  requestSubPayment,
+  rejectSubPaymentRow,
+  type SubPayment,
+} from "./subPay";
 import { roadRoute, roadTrip, routeTargetKey } from "../services/route";
 import { formatMoney } from "../services/money";
 import { t, tx } from "../i18n";
@@ -3790,6 +3800,7 @@ export function getAdminBoard(): AdminBoard {
     reviews: listDocReviews(),
     sms: smsOutbox.slice(0, 40).map((item) => (item.kind === "otp" ? { ...item, body: tx(OTP_SENT) } : item)),
     pushes: pushOutbox.slice(0, 40),
+    subs: listSubPayments("pending"),
   };
 }
 
@@ -4258,12 +4269,22 @@ async function masterContactOpen(phone?: string | null): Promise<boolean> {
   return (await masterUntil(phone ?? "")) != null;
 }
 
-function masterPass(until: number | null): MasterPass {
-  return { active: until != null, until, price: MASTER_SUB_PRICE, days: MASTER_SUB_DAYS };
+function masterPass(until: number | null, phone = ""): MasterPass {
+  const pay = payInfo("master", phone);
+  return {
+    active: until != null,
+    until,
+    price: pay.price,
+    days: pay.days,
+    payPending: pay.payPending,
+    payRequestId: pay.payRequestId,
+    payCard: pay.payCard,
+    payPhone: pay.payPhone,
+  };
 }
 
 export async function masterSubStatus(phone: string): Promise<MasterPass> {
-  return masterPass(await masterUntil(phone));
+  return masterPass(await masterUntil(phone), phone);
 }
 
 export async function registerMaster(name: string, phone: string): Promise<MasterPass> {
@@ -4292,8 +4313,7 @@ export async function startMasterSub(phone: string): Promise<MasterPass> {
   if (key.length < 9) fail("Telefon raqamini to'liq yozing.");
   const found = masterSubs.find((item) => samePhone(item.phone, key));
   if (!found) fail("Avval usta sifatida ro'yxatdan o'ting.");
-  found.until = Date.now() + MASTER_SUB_DAYS * 24 * 60 * 60 * 1000;
-  await constructionRepo?.renewSubscription?.(key, found.until);
+  requestSubPayment({ kind: "master", phone: key, name: "Usta", accountId: null });
   return masterSubStatus(key);
 }
 
@@ -4468,12 +4488,17 @@ export function tripPassStatus(driverKey: string): TripPass {
   const account = tripAccounts.find((item) => item.id === driverKey && item.role === "driver")
     ?? tripAccounts.find((item) => item.role === "driver" && samePhone(item.phone, driverKey));
   const pass = account ? activeTripPass(account.id) ?? activeTripPass(account.phone) : activeTripPass(driverKey);
+  const pay = payInfo("driver", account?.phone ?? driverKey);
   return {
     active: Boolean(pass),
     until: pass?.until ?? null,
-    price: TRIP_PASS_PRICE,
-    days: TRIP_PASS_DAYS,
+    price: pay.price,
+    days: pay.days,
     driverId: account?.id ?? pass?.driverId ?? null,
+    payPending: pay.payPending,
+    payRequestId: pay.payRequestId,
+    payCard: pay.payCard,
+    payPhone: pay.payPhone,
   };
 }
 
@@ -4487,22 +4512,50 @@ export function rememberTripPassUntil(driverId: string, until: number): void {
 
 export function startTripPass(driverKey: string): TripPass {
   const account = driverByKey(driverKey);
-  const until = Date.now() + TRIP_PASS_DAYS * 24 * 60 * 60 * 1000;
-  const found = tripPasses.find((item) => item.driverId === account.id || samePhone(item.phone, account.phone));
-  if (found) {
-    found.until = until;
-    found.driverId = account.id;
-    found.phone = account.phone;
-    const ready = storedPass(found);
-    if (ready) void tripRepo?.renewPass?.(ready);
-  } else {
-    const row = { phone: account.phone, driverId: account.id, until };
-    tripPasses.push(row);
-    const ready = storedPass(row);
-    if (ready) void tripRepo?.renewPass?.(ready);
-  }
+  requestSubPayment({ kind: "driver", phone: account.phone, name: account.name, accountId: account.id });
   return tripPassStatus(account.id);
 }
+
+function grantPaidDriver(row: SubPayment): void {
+  const now = Date.now();
+  const found = tripPasses.find((item) => item.driverId === row.accountId || samePhone(item.phone, row.phone));
+  const base = found && found.until > now ? found.until : now;
+  const until = base + row.days * 86_400_000;
+  if (found) {
+    found.until = until;
+    if (row.accountId) found.driverId = row.accountId;
+    found.phone = row.phone;
+  } else {
+    tripPasses.push({ phone: row.phone, driverId: row.accountId ?? "", until });
+  }
+  const ready = storedPass(found ?? { phone: row.phone, driverId: row.accountId ?? "", until });
+  if (ready) void tripRepo?.renewPass?.(ready);
+}
+
+function grantPaidMaster(row: SubPayment): void {
+  const now = Date.now();
+  const found = masterSubs.find((item) => samePhone(item.phone, row.phone));
+  const base = found && found.until > now ? found.until : now;
+  const until = base + row.days * 86_400_000;
+  if (found) found.until = until;
+  else masterSubs.push({ phone: row.phone, until });
+  void constructionRepo?.renewSubscription?.(row.phone, until);
+}
+
+export function confirmSubPayment(admin: boolean, id: string): SubPayment {
+  const pending = listSubPayments().some((item) => item.id === id && item.status === "pending");
+  const row = confirmSubPaymentRow(admin, id);
+  if (!pending) return row;
+  if (row.kind === "driver") grantPaidDriver(row);
+  else if (row.kind === "master") grantPaidMaster(row);
+  return row;
+}
+
+export function rejectSubPayment(admin: boolean, id: string): SubPayment {
+  return rejectSubPaymentRow(admin, id);
+}
+
+export { listSubPayments };
 
 export async function revealTripPhone(tripId: string, driverKey: string): Promise<TripReveal> {
   await pullTrips();
@@ -4546,6 +4599,7 @@ export type StoreSnapshot = {
   builders?: BuilderRecord[];
   builderSeq?: number;
   masterSubs?: MasterSubRecord[];
+  subPayments?: SubPayment[];
   foodTickets?: FoodTicketRecord[];
   kitchenLinks?: { phone: string; chatId: number }[];
   foodSeq?: number;
@@ -4589,6 +4643,7 @@ export function exportSnapshot(): StoreSnapshot {
     builders: builders.slice(),
     builderSeq,
     masterSubs: masterSubs.slice(),
+    subPayments: exportSubPayments(),
     foodTickets: foodTickets.slice(),
     kitchenLinks: kitchenLinks.slice(),
     foodSeq,
@@ -4648,6 +4703,7 @@ export function importSnapshot(raw: unknown): boolean {
   if (Array.isArray(snap.builders)) refill(builders, snap.builders);
   if (typeof snap.builderSeq === "number") builderSeq = snap.builderSeq;
   if (Array.isArray(snap.masterSubs)) refill(masterSubs, snap.masterSubs);
+  importSubPayments(snap.subPayments);
   if (Array.isArray(snap.foodTickets)) refill(foodTickets, snap.foodTickets);
   if (Array.isArray(snap.kitchenLinks)) refill(kitchenLinks, snap.kitchenLinks);
   if (typeof snap.foodSeq === "number") foodSeq = snap.foodSeq;

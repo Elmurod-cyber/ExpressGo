@@ -1,4 +1,5 @@
 import type { StoredDriverPass, StoredTrip, TripRepository } from "./store";
+import type { SubPayment } from "./subPay";
 
 type PgPool = {
   query: (text: string, values?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>;
@@ -91,6 +92,25 @@ export async function connectTripDatabase(): Promise<{ ok: true } | { ok: false;
     await next.query("revoke all on table public.eg_driver_passes from public");
     await next.query("revoke all on table public.eg_driver_passes from anon");
     await next.query("revoke all on table public.eg_driver_passes from authenticated");
+    await next.query(
+      `create table if not exists public.eg_sub_payments (
+         id text primary key,
+         kind text not null,
+         phone text not null,
+         name text not null,
+         account_id text,
+         amount integer not null,
+         days integer not null,
+         status text not null,
+         at bigint not null,
+         decided_at bigint
+       )`,
+    );
+    await next.query("alter table public.eg_sub_payments enable row level security");
+    await next.query("alter table public.eg_sub_payments force row level security");
+    await next.query("revoke all on table public.eg_sub_payments from public");
+    await next.query("revoke all on table public.eg_sub_payments from anon");
+    await next.query("revoke all on table public.eg_sub_payments from authenticated");
     pool = next;
     ready = true;
     reason = "";
@@ -113,6 +133,7 @@ export async function forgetTripPhone(phone: string): Promise<void> {
     [phone],
   );
   await pool.query("delete from public.eg_driver_passes where phone = $1", [phone]).catch(() => undefined);
+  await pool.query("delete from public.eg_sub_payments where phone = $1", [phone]).catch(() => undefined);
 }
 
 export function tripRepository(): TripRepository {
@@ -210,4 +231,49 @@ function asPass(row: Record<string, unknown>): StoredDriverPass {
     driverId: String(row.driver_id ?? ""),
     until: Number(row.expires_at),
   };
+}
+
+function asSubPay(row: Record<string, unknown>): SubPayment {
+  const kind = row.kind === "master" || row.kind === "courier" ? row.kind : "driver";
+  const status = row.status === "confirmed" || row.status === "rejected" ? row.status : "pending";
+  return {
+    id: String(row.id),
+    kind,
+    phone: String(row.phone),
+    name: String(row.name ?? "Hamkor"),
+    accountId: typeof row.account_id === "string" && row.account_id ? row.account_id : null,
+    amount: Number(row.amount),
+    days: Number(row.days),
+    status,
+    at: Number(row.at),
+    decidedAt: row.decided_at == null ? null : Number(row.decided_at),
+  };
+}
+
+export async function listSubPaymentRows(): Promise<SubPayment[]> {
+  if (!pool) return [];
+  const result = await pool.query(
+    "select id, kind, phone, name, account_id, amount, days, status, at, decided_at from public.eg_sub_payments order by at desc",
+  );
+  return result.rows.map(asSubPay);
+}
+
+export async function upsertSubPaymentRow(row: SubPayment): Promise<void> {
+  if (!pool) return;
+  await pool.query(
+    `insert into public.eg_sub_payments (
+       id, kind, phone, name, account_id, amount, days, status, at, decided_at
+     ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+     on conflict (id) do update set
+       kind = excluded.kind,
+       phone = excluded.phone,
+       name = excluded.name,
+       account_id = excluded.account_id,
+       amount = excluded.amount,
+       days = excluded.days,
+       status = excluded.status,
+       at = excluded.at,
+       decided_at = excluded.decided_at`,
+    [row.id, row.kind, row.phone, row.name, row.accountId, row.amount, row.days, row.status, row.at, row.decidedAt],
+  );
 }

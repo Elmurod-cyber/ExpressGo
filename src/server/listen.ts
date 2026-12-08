@@ -4,7 +4,8 @@ import { networkInterfaces } from "node:os";
 import { sendLoginCode } from "./sms";
 import { adoptFoodOrders, exportSnapshot, importSnapshot, setLoginCodeSender, useConstructionRepository, useTripRepository } from "./store";
 import { connectDeliveryDatabase } from "./deliveryPg";
-import { connectTripDatabase, tripRepository } from "./tripDb";
+import { connectTripDatabase, listSubPaymentRows, tripRepository, upsertSubPaymentRow } from "./tripDb";
+import { exportSubPayments, importSubPayments, setSubPayPersist } from "./subPay";
 import { connectConstructionDatabase, constructionRepository } from "./constructionDb";
 import { connectFoodDatabase, listFoodOrdersForBoot, saveFoodCartRows, saveFoodOrderRow, saveFoodUserRow } from "./foodDb";
 import { setFoodNotify, setFoodPersist } from "./foodPersist";
@@ -85,6 +86,14 @@ void (async () => {
   if (db.ok) {
     const used = await useTripRepository(tripRepository());
     console.log(`Shaharlararo jadval ulangan. E'lonlar: ${used.count}${used.seeded ? " (eski nusxa jadvalga ko'chirildi)" : ""}.`);
+    const remotePays = await listSubPaymentRows();
+    if (remotePays.length > 0) importSubPayments(remotePays);
+    else {
+      for (const row of exportSubPayments()) await upsertSubPaymentRow(row);
+    }
+    setSubPayPersist((row) => {
+      void upsertSubPaymentRow(row);
+    });
   } else {
     console.warn(`Shaharlararo baza tayyor emas. ${db.reason}`);
     console.warn("Server kaliti: DATABASE_URL. Buni EXPO_PUBLIC_ qilib ilovaga yozmang.");

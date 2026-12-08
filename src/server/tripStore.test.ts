@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import test from "node:test";
-import { postTrip, listTrips, updateTrip, deleteTrip, listMyTrips, registerTripAccount, requestGuestCode, revealTripPhone, rememberTripPassUntil, startTripPass, tripPassStatus, verifyGuestCode, useTripRepository, type StoredDriverPass, type StoredTrip, type TripRepository } from "./store";
+import { postTrip, listTrips, updateTrip, deleteTrip, listMyTrips, registerTripAccount, requestGuestCode, revealTripPhone, rememberTripPassUntil, startTripPass, confirmSubPayment, tripPassStatus, verifyGuestCode, useTripRepository, type StoredDriverPass, type StoredTrip, type TripRepository } from "./store";
 import { readDevOtp, resetSmsBudget } from "./sms";
 import { createRpcServer } from "./rpcHttp";
 import { tripDatabaseStatus } from "./tripDb";
@@ -211,10 +211,19 @@ test("ikki yo'lovchi aralashmaydi, haydovchi ID bir xil qoladi", async () => {
     assert.equal(closed.price, 99000);
     assert.equal(closed.days, 30);
   }
-  const pass = startTripPass(driver.id);
-  assert.equal(pass.active, true);
-  assert.equal(pass.driverId, driver.id);
+  const asked = startTripPass(driver.id);
+  assert.equal(asked.active, false);
+  assert.equal(asked.payPending, true);
+  assert.ok(asked.payRequestId);
+  assert.equal(asked.driverId, driver.id);
+  const pass = confirmSubPayment(true, asked.payRequestId ?? "");
+  assert.equal(pass.status, "confirmed");
+  assert.equal(tripPassStatus(driver.id).active, true);
+  const until = tripPassStatus(driver.id).until;
+  confirmSubPayment(true, asked.payRequestId ?? "");
+  assert.equal(tripPassStatus(driver.id).until, until);
   assert.throws(() => startTripPass("998900000044"));
+  assert.throws(() => confirmSubPayment(false, asked.payRequestId ?? ""));
 });
 
 test("haydovchi e'lon qoldiradi, narxsiz yo'lovchi kelishiladi", async () => {
