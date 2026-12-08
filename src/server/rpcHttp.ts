@@ -7,6 +7,7 @@ import { PUBLIC_RPC, RPC, type RpcName } from "./rpc";
 import { setGuestActor } from "./store";
 import { tripDatabaseStatus } from "./tripDb";
 import { appAllowsRole, type AppClient } from "./appClient";
+import { handlePrivacy } from "./privacyHttp";
 import { handleV1 } from "./v1Http";
 
 setGuestActor(() => actorStore.getStore() ?? null);
@@ -32,6 +33,7 @@ function readBody(req: IncomingMessage): Promise<string> {
 
 export function createRpcServer(onHandled?: () => void) {
   return createServer((req, res) => {
+    if (handlePrivacy(req, res)) return;
     void handleV1(req, res, onHandled).then((v1Handled) => {
       if (v1Handled) return;
     void handleLoginBot(req, res).then((loginHandled) => {
