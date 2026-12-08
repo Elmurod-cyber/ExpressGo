@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Actor } from "./actorContext";
 import {
   createFileDeliveryRepository,
@@ -7,7 +7,7 @@ import {
   type DeliveryUser,
 } from "./deliveryRepo";
 import { t } from "../i18n";
-import { isReviewPhone, planOtp, sendLoginCode, SMS_TEST_CODE } from "./sms";
+import { isReviewPhone, makeOtpCode, planOtp, sendLoginCode } from "./sms";
 import { kmBetween } from "../services/distance";
 import { sendPushNotification } from "./expoPush";
 import { setAccountNotify } from "./notifyBus";
@@ -410,11 +410,11 @@ async function issueOtp(role: Role, phone: string): Promise<OtpChallenge> {
     const user = await store.readUserByPhone(phone, role);
     if (!user) fail("Bu telefon bilan hisob topilmadi. Avval ro'yxatdan o'ting.");
   }
-  const plan = planOtp(phone, () => String(randomInt(1000, 10000)));
+  const plan = planOtp(phone, makeOtpCode);
   const until = Date.now() + OTP_MS;
   if (plan.sendSms) await sendLoginCode(phone, plan.code);
   await store.writeOtp({ phone, role, codeHash: sha256(plan.code), expiresAt: until, tries: 0 });
-  return plan.exposeTestCode ? { phone, until, testCode: SMS_TEST_CODE } : { phone, until };
+  return { phone, until };
 }
 
 export async function requestLogin(input: { role: Role | string; phone: string }): Promise<OtpChallenge> {

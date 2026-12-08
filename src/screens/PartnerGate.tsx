@@ -19,6 +19,8 @@ type Step = "phone" | "telegram" | "role" | "name";
 type Channel = "phone" | "telegram";
 
 const choices: PartnerRole[] = ["driver", "courier", "master"];
+const CODE_LEN = 5;
+const RESEND_MS = 60_000;
 
 export function PartnerGate() {
   const { setPartner, signIn, t } = useSession();
@@ -39,6 +41,8 @@ export function PartnerGate() {
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [doc, setDoc] = useState<LegalDoc | null>(null);
+  const [resendUntil, setResendUntil] = useState(0);
+  const [now, setNow] = useState(Date.now());
 
   function fail(caught: unknown) {
     setError(caught instanceof Error ? caught.message : t("auth.sms_fail"));
@@ -60,6 +64,9 @@ export function PartnerGate() {
       setSms(challenge);
       setSmsProof("");
       setCode("");
+      const stamp = Date.now();
+      setNow(stamp);
+      setResendUntil(stamp + RESEND_MS);
     } catch (caught) {
       fail(caught);
     } finally {
@@ -68,8 +75,7 @@ export function PartnerGate() {
   }
 
   async function confirmSms() {
-    const need = sms?.testCode?.length || 5;
-    if (!sms || code.length < need) return;
+    if (!sms || code.length < CODE_LEN) return;
     setBusy(true);
     setError(null);
     try {
@@ -140,6 +146,12 @@ export function PartnerGate() {
       sub.remove();
     };
   }, [step, challengeId, t]);
+
+  useEffect(() => {
+    if (resendUntil <= Date.now()) return;
+    const tick = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(tick);
+  }, [resendUntil]);
 
   function pick(next: PartnerRole) {
     setRole(next);
@@ -243,9 +255,9 @@ export function PartnerGate() {
 
   if (doc) return <LegalDocScreen doc={doc} onClose={() => setDoc(null)} />;
 
-  const codeNeed = sms?.testCode?.length || 5;
   const smsWaiting = channel === "phone" && sms != null;
-  const canContinue = smsWaiting ? agreed && !busy && code.length >= codeNeed : agreed && !busy && cardDigits(phone).length >= 9;
+  const resendWait = Math.max(0, Math.ceil((resendUntil - now) / 1000));
+  const canContinue = smsWaiting ? agreed && !busy && code.length >= CODE_LEN : agreed && !busy && cardDigits(phone).length >= 9;
 
   return (
     <Screen
@@ -310,7 +322,10 @@ export function PartnerGate() {
                     onPress={() => {
                       setChannel(item);
                       setError(null);
-                      if (item === "telegram") setSms(null);
+                      if (item === "telegram") {
+                        setSms(null);
+                        setResendUntil(0);
+                      }
                     }}
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
@@ -332,6 +347,7 @@ export function PartnerGate() {
                   setSms(null);
                   setSmsProof("");
                   setCode("");
+                  setResendUntil(0);
                 }}
                 keyboardType="phone-pad"
                 className="bg-transparent text-base text-ink"
@@ -342,16 +358,22 @@ export function PartnerGate() {
               <View className="mt-3">
                 <TextInput
                   value={code}
-                  onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, codeNeed))}
+                  onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, CODE_LEN))}
                   keyboardType="number-pad"
-                  placeholder={codeNeed === 4 ? "0000" : "00000"}
+                  placeholder="00000"
                   placeholderTextColor="#98A2B3"
                   className="rounded-2xl border border-line bg-soft px-4 py-2.5 text-base text-ink"
                   style={{ fontVariant: ["tabular-nums"] }}
                 />
-                {sms?.testCode ? <Text className="mt-2 text-xs text-[#98A2B3]">{t("otp.test_hint", { code: sms.testCode })}</Text> : null}
-                <Pressable onPress={() => void sendSms()} disabled={busy} accessibilityRole="button" className="mt-2 items-center py-1">
-                  <Text className="text-sm font-semibold text-ink">{t("auth.resend")}</Text>
+                <Pressable
+                  onPress={() => void sendSms()}
+                  disabled={busy || resendWait > 0}
+                  accessibilityRole="button"
+                  className="mt-2 items-center py-1"
+                >
+                  <Text className={`text-sm font-semibold ${busy || resendWait > 0 ? "text-muted" : "text-ink"}`}>
+                    {resendWait > 0 ? t("auth.resend_wait", { s: resendWait }) : t("auth.resend")}
+                  </Text>
                 </Pressable>
               </View>
             ) : null}

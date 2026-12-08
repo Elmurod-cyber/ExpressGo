@@ -1,5 +1,5 @@
 import { kmBetween, type MapPoint } from "../services/distance";
-import { isReviewPhone, planOtp, sendLoginCode, smsTestMode, SMS_TEST_CODE } from "./sms";
+import { isReviewPhone, makeOtpCode, planOtp, sendLoginCode } from "./sms";
 import { sameHash, sha256 } from "./sha256";
 import { listingArea } from "./places";
 import { roadRoute, roadTrip, routeTargetKey } from "../services/route";
@@ -1716,12 +1716,12 @@ const OTP_SENT = "Kirish kodi yuborildi.";
 
 /** Eski qurilma xotirasi. Haqiqiy SMS emas. Umumiy server deliveryService orqali yuboradi. */
 function sendOtp(phone: string, _code: string, sendSms: boolean) {
-  if (!sendSms || process.env.EG_OTP_DEV === "1" || isReviewPhone(phone) || smsTestMode()) return;
+  if (!sendSms || process.env.EG_OTP_DEV === "1" || isReviewPhone(phone)) return;
   fail("SMS sozlanmagan. Kirish kodi yuborilmadi.");
 }
 
 function issueOtp(role: Role, phone: string): OtpChallenge {
-  const plan = planOtp(phone, () => String(1000 + Math.floor(Math.random() * 9000)));
+  const plan = planOtp(phone, makeOtpCode);
   const until = Date.now() + OTP_MS;
   const existing = otps.find((item) => item.role === role && item.phone === phone);
   if (existing) {
@@ -1732,7 +1732,7 @@ function issueOtp(role: Role, phone: string): OtpChallenge {
     otps.push({ phone, role, code: plan.code, until, tries: 0 });
   }
   sendOtp(phone, plan.code, plan.sendSms);
-  return plan.exposeTestCode ? { phone, until, testCode: SMS_TEST_CODE } : { phone, until };
+  return { phone, until };
 }
 
 export function requestOtp(input: { role: Role; phone: string }): OtpChallenge {
@@ -3618,7 +3618,7 @@ export async function requestGuestCode(kind: string, phone: string): Promise<Otp
   const role = guestKind(kind);
   const key = phoneKey(phone);
   if (key.length < 9) fail("Telefon raqamini to'liq yozing.");
-  const plan = planOtp(key, () => String(1000 + (Number.parseInt(randomHex(2), 16) % 9000)));
+  const plan = planOtp(key, makeOtpCode);
   const until = Date.now() + GUEST_OTP_MS;
   if (plan.sendSms) await sendLoginCode(key, plan.code);
   const hash = sha256(plan.code);
@@ -3628,7 +3628,7 @@ export async function requestGuestCode(kind: string, phone: string): Promise<Otp
     found.until = until;
     found.tries = 0;
   } else guestOtps.push({ kind: role, phone: key, codeHash: hash, until, tries: 0 });
-  return plan.exposeTestCode ? { phone: key, until, testCode: SMS_TEST_CODE } : { phone: key, until };
+  return { phone: key, until };
 }
 
 export async function verifyGuestCode(kind: string, phone: string, code: string, name: string): Promise<GuestPass> {

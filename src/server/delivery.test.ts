@@ -151,7 +151,7 @@ test("yangi kuryerga 50 000 hadya, yuborilgan depozit yozilmaydi", async () => {
   assert.equal(courier.balance, 50_000);
 });
 
-test("SMS sozlanmasa sinov kodi 1234 qabul qilinadi", async () => {
+test("SMS sozlanmasa kod yuborilmaydi", async () => {
   useTempRepo();
   await registerAccount({ role: "sender", name: "Ali", phone: "998900000004" });
   process.env.EG_OTP_DEV = "";
@@ -160,13 +160,7 @@ test("SMS sozlanmasa sinov kodi 1234 qabul qilinadi", async () => {
   delete process.env.ESKIZ_SECRET;
   delete process.env.ESKIZ_LIVE;
   try {
-    const challenge = await requestLogin({ role: "sender", phone: "998900000004" });
-    assert.equal(challenge.testCode, "1234");
-    await assert.rejects(() => verifyLogin({ role: "sender", phone: "998900000004", code: "0000" }), /noto'g'ri/);
-    const session = await verifyLogin({ role: "sender", phone: "998900000004", code: "1234" });
-    assert.equal(session.account.phone, "998900000004");
-    assert.ok(session.token);
-    assert.equal(readDevOtp("998900000004"), null);
+    await assert.rejects(() => requestLogin({ role: "sender", phone: "998900000004" }), /SMS sozlanmagan/);
   } finally {
     process.env.EG_OTP_DEV = "1";
   }

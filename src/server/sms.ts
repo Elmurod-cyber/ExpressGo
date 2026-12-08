@@ -1,5 +1,3 @@
-export const SMS_TEST_CODE = "1234";
-
 const inbox = new Map<string, string>();
 
 /** Play Console App Access. Render’da EG_REVIEW_PHONE / EG_REVIEW_OTP bilan almashtirish mumkin. */
@@ -48,8 +46,19 @@ export type OtpPlan = {
 export function planOtp(phone: string, liveCode: () => string): OtpPlan {
   const review = reviewLoginCode(phone);
   if (review) return { code: review, sendSms: false, exposeTestCode: false };
-  if (smsTestMode()) return { code: SMS_TEST_CODE, sendSms: false, exposeTestCode: true };
   return { code: liveCode(), sendSms: true, exposeTestCode: false };
+}
+
+/** Haqiqiy SMS uchun 5 xona. */
+export function makeOtpCode(): string {
+  const max = 100_000;
+  const cryptoObj = globalThis.crypto;
+  if (cryptoObj?.getRandomValues) {
+    const buf = new Uint32Array(1);
+    cryptoObj.getRandomValues(buf);
+    return String(buf[0] % max).padStart(5, "0");
+  }
+  return String(Math.floor(Math.random() * max)).padStart(5, "0");
 }
 
 export function otpConfigured(): "dev" | "eskiz" | "webhook" | "off" {
@@ -59,7 +68,7 @@ export function otpConfigured(): "dev" | "eskiz" | "webhook" | "off" {
   return "off";
 }
 
-/** Eskiz shartnomasi yo'q. ESKIZ_LIVE=1 bo'lmaguncha SMS ketmaydi, kod 1234. */
+/** Eskiz shartnomasi yo'q. ESKIZ_LIVE=1 bo'lmaguncha SMS ketmaydi. */
 export function smsTestMode(): boolean {
   if (process.env.EG_OTP_DEV === "1") return false;
   return process.env.ESKIZ_LIVE !== "1";
