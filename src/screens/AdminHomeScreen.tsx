@@ -19,7 +19,7 @@ import {
   formatReadyAt,
   isJobOpen,
 } from "../server/rules";
-import type { AdCard, AdPlan, AdSlot, AdminBoard, AdminDocReview, AdminJob, AdminPerson, OrderStatus } from "../types";
+import type { AdCard, AdPlan, AdSlot, AdminBoard, AdminDocReview, AdminJob, AdminPerson, OrderStatus, SubPayment } from "../types";
 import { HeaderActions } from "../components/HeaderActions";
 import { BrandSheet } from "../components/BrandSheet";
 import { InboxPanel } from "../components/InboxPanel";
@@ -27,7 +27,7 @@ import { ProfilePanel } from "../components/ProfilePanel";
 import { useInbox } from "../hooks/useInbox";
 import { useSession } from "../context/Session";
 
-type AdminTab = "jobs" | "users" | "docs" | "checks" | "ads" | "sms" | "push";
+type AdminTab = "jobs" | "users" | "docs" | "checks" | "ads" | "sms" | "push" | "subs";
 type JobView = "active" | "map";
 
 const liveStatuses: OrderStatus[] = ["posted", "accepted", "picked_up"];
@@ -49,6 +49,7 @@ const emptyBoard: AdminBoard = {
   reviews: [],
   sms: [],
   pushes: [],
+  subs: [],
 };
 
 function adminStatusLabel(status: OrderStatus, t: (key: string) => string): string {
@@ -134,6 +135,21 @@ export function AdminHomeScreen() {
       setError(null);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Hujjat ko'rib chiqilmadi.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function decideSub(item: SubPayment, ok: boolean) {
+    setBusy(true);
+    try {
+      if (ok) await api.confirmSubPayment(item.id);
+      else await api.rejectSubPayment(item.id);
+      setBoard(await api.getAdminBoard());
+      setNotice(ok ? t("admin.subs_ok", { name: item.name }) : t("admin.subs_no", { name: item.name }));
+      setError(null);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t("saved_fail"));
     } finally {
       setBusy(false);
     }
@@ -336,6 +352,7 @@ export function AdminHomeScreen() {
           <TextTab label={t("admin.tab.jobs")} selected={tab === "jobs"} onPress={() => setTab("jobs")} />
           <TextTab label={t("admin.tab.people")} selected={tab === "users"} onPress={() => setTab("users")} />
           <TextTab label={t("admin.tab.docs")} selected={tab === "docs"} onPress={() => setTab("docs")} />
+          <TextTab label={t("admin.tab.subs")} selected={tab === "subs"} onPress={() => setTab("subs")} />
           <TextTab label={t("admin.tab.checks")} selected={tab === "checks"} onPress={() => setTab("checks")} />
           <TextTab label={t("admin.tab.ads")} selected={tab === "ads"} onPress={() => setTab("ads")} />
           <TextTab label={t("admin.tab.sms")} selected={tab === "sms"} onPress={() => setTab("sms")} />
@@ -397,6 +414,45 @@ export function AdminHomeScreen() {
             ) : (
               people.map((person) => (
                 <PersonRow key={person.id} person={person} busy={busy} onCredit={(amount) => void credit(person.id, amount)} />
+              ))
+            )}
+          </View>
+        ) : null}
+
+        {tab === "subs" ? (
+          <View className="mt-4">
+            {board.subs.length === 0 ? (
+              <View className="rounded-2xl bg-card px-5 py-8">
+                <Text className="text-base font-semibold text-ink">{t("admin.subs_empty")}</Text>
+                <Text className="mt-2 text-sm text-muted">{t("admin.subs_empty_hint")}</Text>
+              </View>
+            ) : (
+              board.subs.map((item) => (
+                <View key={item.id} className="mb-3 rounded-2xl bg-card px-4 py-4">
+                  <Text className="text-base font-bold text-ink">{item.name}</Text>
+                  <Text className="mt-1 text-sm text-muted">
+                    {t(`admin.subs_kind_${item.kind}`)} · {formatMoney(item.amount)} · {item.days} {t("profile.sub_days_label")}
+                  </Text>
+                  <Text className="mt-1 text-xs text-muted">{item.phone}</Text>
+                  <View className="mt-3 flex-row gap-2">
+                    <Pressable
+                      onPress={() => void decideSub(item, true)}
+                      disabled={busy}
+                      accessibilityRole="button"
+                      className="flex-1 items-center rounded-xl bg-[#16A36A] py-3"
+                    >
+                      <Text className="text-sm font-semibold text-white">{t("admin.subs_confirm")}</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => void decideSub(item, false)}
+                      disabled={busy}
+                      accessibilityRole="button"
+                      className="flex-1 items-center rounded-xl bg-[#DC4545] py-3"
+                    >
+                      <Text className="text-sm font-semibold text-white">{t("admin.subs_reject")}</Text>
+                    </Pressable>
+                  </View>
+                </View>
               ))
             )}
           </View>

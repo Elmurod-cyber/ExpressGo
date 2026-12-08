@@ -247,10 +247,15 @@ export function MasterDesk() {
             {t("master.plan")}
             {pass ? ` (${formatMoney(pass.price)})` : ""}
           </Text>
-          <Text className="mt-2 text-xs text-muted">{TOPUP_PAY.card}</Text>
-          <Text className="text-xs text-muted">{TOPUP_PAY.phone}</Text>
-          <Pressable onPress={() => void renew()} disabled={busy} accessibilityRole="button" className="mt-3 items-center rounded-2xl bg-brand py-3.5">
-            <Text className="text-center text-sm font-bold text-white">{busy ? t("auth.wait") : t("profile.sub_renew")}</Text>
+          <Text className="mt-2 text-xs text-muted">
+            {pass?.payPending ? t("profile.sub_pay_wait") : t("profile.sub_pay_hint", { money: formatMoney(pass?.price ?? 0) })}
+          </Text>
+          <Text className="mt-1 text-xs text-muted">{pass?.payCard ?? TOPUP_PAY.card}</Text>
+          <Text className="text-xs text-muted">{pass?.payPhone ?? TOPUP_PAY.phone}</Text>
+          <Pressable onPress={() => void renew()} disabled={busy || Boolean(pass?.payPending)} accessibilityRole="button" className="mt-3 items-center rounded-2xl bg-brand py-3.5">
+            <Text className="text-center text-sm font-bold text-white">
+              {busy ? t("auth.wait") : pass?.payPending ? t("profile.sub_pending") : t("profile.sub_renew")}
+            </Text>
           </Pressable>
         </View>
         <RoleSwitcher />

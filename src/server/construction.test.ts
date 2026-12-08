@@ -10,6 +10,7 @@ import {
   rememberMasterSubscription,
   requestGuestCode,
   startMasterSub,
+  confirmSubPayment,
   verifyGuestCode,
 } from "./store";
 import { readDevOtp } from "./sms";
@@ -139,9 +140,15 @@ test("usta bir oy bepul, keyin obunasiz manzil va telefon yopiq", async () => {
   assert.equal(locked.phone.includes("998900000077"), false);
   assert.match(locked.phone, /\*\*/);
 
-  const renewed = await startMasterSub(phone);
-  assert.equal(renewed.active, true);
-  assert.equal(renewed.price, MASTER_SUB_PRICE);
+  const asked = await startMasterSub(phone);
+  assert.equal(asked.active, false);
+  assert.equal(asked.payPending, true);
+  assert.equal(asked.price, MASTER_SUB_PRICE);
+  const stillLocked = await listBuilders("job", phone);
+  assert.equal(stillLocked.find((item) => item.id === card.id)?.contactOpen, false);
+  assert.ok(asked.payRequestId);
+  const renewed = confirmSubPayment(true, asked.payRequestId ?? "");
+  assert.equal(renewed.status, "confirmed");
   const after = await listBuilders("job", phone);
   const unlocked = after.find((item) => item.id === card.id);
   assert.equal(unlocked?.contactOpen, true);

@@ -77,6 +77,8 @@ export const RPC = {
     store.markErrandDelivered(me(), errandId, photo, signature),
   releaseErrand: (_courierId: string, errandId: string) => store.releaseErrand(me(), errandId),
   getAdminBoard: () => delivery.adminBoard(requireActor()),
+  confirmSubPayment: (id: string) => store.confirmSubPayment(requireActor().isAdmin, id),
+  rejectSubPayment: (id: string) => store.rejectSubPayment(requireActor().isAdmin, id),
   getAd: (slot: Parameters<typeof store.getAd>[0]) => store.getAd(slot),
   clickAd: (id: string) => store.clickAd(id),
   buyAd: (input: Parameters<typeof store.buyAd>[0]) => store.buyAd(input),

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Image, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandSheet } from "../components/BrandSheet";
 import { DriverProfile } from "../components/DriverProfile";
 import { Screen } from "../components/Screen";
@@ -18,6 +19,7 @@ const defaultTo = PLACES.find((place) => place.id === "toshkent") ?? PLACES[1];
 export function DriverDesk() {
   const { partner, setPartner, t } = useSession();
   const ink = useInk();
+  const insets = useSafeAreaInsets();
   const [trips, setTrips] = useState<TripCard[]>([]);
   const [mine, setMine] = useState<TripCard[]>([]);
   const [open, setOpen] = useState(false);
@@ -154,12 +156,9 @@ export function DriverDesk() {
     if (!partner?.driverId) return;
     setError(null);
     try {
-      let shown = await api.revealTripPhone(tripId, partner.driverId);
-      if (!shown.ok) {
-        await api.startTripPass(partner.driverId);
-        shown = await api.revealTripPhone(tripId, partner.driverId);
-      }
+      const shown = await api.revealTripPhone(tripId, partner.driverId);
       if (shown.ok) setPhones((prev) => ({ ...prev, [tripId]: shown.phone }));
+      else setError(t("profile.sub_pay_wait"));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t("fail.generic"));
     }
@@ -328,76 +327,89 @@ export function DriverDesk() {
         visible={picking != null}
         transparent
         animationType="fade"
+        statusBarTranslucent
         onRequestClose={() => {
           setPicking(null);
           setOpenRegion(null);
         }}
       >
-        <Pressable
-          onPress={() => {
-            setPicking(null);
-            setOpenRegion(null);
-          }}
-          accessibilityRole="button"
-          className="flex-1 justify-end bg-black/50"
-        >
-          <Pressable onPress={() => undefined} className="max-h-[80%] rounded-t-2xl bg-card px-4 pb-8 pt-4">
-            <Text className="mb-3 text-lg font-bold text-ink">{picking === "from" ? t("driver.from") : t("driver.to")}</Text>
-            <ScrollView>
-              {placeGroups().map((group) => {
-                const open = openRegion === group.region;
-                return (
-                  <View key={group.region} className="mb-2">
-                    <Pressable
-                      onPress={() => setOpenRegion(open ? null : group.region)}
-                      accessibilityRole="button"
-                      accessibilityState={{ expanded: open }}
-                      className="flex-row items-center rounded-2xl bg-canvas px-3 py-3"
-                    >
-                      <Text className="flex-1 text-base font-bold text-ink">{group.region}</Text>
-                      <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color="#667085" />
-                    </Pressable>
-                    {open
-                      ? group.places.map((place) => {
-                          const selected = (picking === "from" ? fromPlace.id : toPlace.id) === place.id;
-                          return (
-                            <Pressable
-                              key={place.id}
-                              onPress={() => choosePlace(place)}
-                              accessibilityRole="button"
-                              className={`mt-1 rounded-2xl px-3 py-3 ${selected ? "bg-brand" : "bg-card"}`}
-                            >
-                              <Text className={`text-sm font-semibold ${selected ? "text-white" : "text-ink"}`}>{place.name}</Text>
-                            </Pressable>
-                          );
-                        })
-                      : null}
-                  </View>
-                );
-              })}
-            </ScrollView>
-          </Pressable>
-        </Pressable>
-      </Modal>
-      <Modal visible={photoOpen} transparent animationType="fade" onRequestClose={() => setPhotoOpen(false)}>
-        <Pressable onPress={() => setPhotoOpen(false)} accessibilityRole="button" className="flex-1 items-center justify-center bg-black/70 px-6">
-          <Pressable onPress={() => undefined} className="w-full items-center rounded-2xl bg-card px-5 py-5">
-            {partner?.avatar ? (
-              <Image source={{ uri: partner.avatar }} style={{ width: 280, height: 280, borderRadius: 24 }} />
-            ) : (
-              <View className="h-52 w-52 items-center justify-center rounded-full bg-canvas">
-                <Ionicons name="person" size={72} color="#667085" />
-              </View>
-            )}
+        <View className={Platform.OS === "web" ? "flex-1 items-center" : "flex-1"}>
+          <View className={Platform.OS === "web" ? "h-full w-full max-w-md flex-1" : "flex-1"}>
             <Pressable
-              onPress={() => void choosePhoto()}
+              onPress={() => {
+                setPicking(null);
+                setOpenRegion(null);
+              }}
               accessibilityRole="button"
-              className="mt-5 w-full items-center rounded-2xl bg-brand py-4"
+              className="flex-1 justify-end bg-black/50"
             >
-              <Text className="text-base font-bold text-white">{partner?.avatar ? t("profile.photo_change") : t("profile.photo_add")}</Text>
+              <Pressable
+                onPress={() => undefined}
+                className="w-full max-h-[80%] rounded-t-2xl bg-card pt-4"
+                style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+              >
+                <Text className="mb-3 px-4 text-lg font-bold text-ink">{picking === "from" ? t("driver.from") : t("driver.to")}</Text>
+                <ScrollView>
+                  {placeGroups().map((group) => {
+                    const open = openRegion === group.region;
+                    return (
+                      <View key={group.region}>
+                        <Pressable
+                          onPress={() => setOpenRegion(open ? null : group.region)}
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: open }}
+                          className="flex-row items-center border-t border-line bg-canvas px-4 py-3"
+                        >
+                          <Text className="flex-1 text-base font-bold text-ink">{group.region}</Text>
+                          <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color="#667085" />
+                        </Pressable>
+                        {open
+                          ? group.places.map((place) => {
+                              const selected = (picking === "from" ? fromPlace.id : toPlace.id) === place.id;
+                              return (
+                                <Pressable
+                                  key={place.id}
+                                  onPress={() => choosePlace(place)}
+                                  accessibilityRole="button"
+                                  className={`border-t border-line px-4 py-3 ${selected ? "bg-brand" : "bg-card"}`}
+                                >
+                                  <Text className={`text-sm font-semibold ${selected ? "text-white" : "text-ink"}`}>{place.name}</Text>
+                                </Pressable>
+                              );
+                            })
+                          : null}
+                      </View>
+                    );
+                  })}
+                </ScrollView>
+              </Pressable>
             </Pressable>
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
+      </Modal>
+      <Modal visible={photoOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setPhotoOpen(false)}>
+        <View className={Platform.OS === "web" ? "flex-1 items-center" : "flex-1"}>
+          <View className={Platform.OS === "web" ? "h-full w-full max-w-md flex-1" : "flex-1"}>
+            <Pressable onPress={() => setPhotoOpen(false)} accessibilityRole="button" className="flex-1 justify-center bg-black/70">
+              <Pressable onPress={() => undefined} className="w-full items-center border-y border-line bg-card px-5 py-5">
+                {partner?.avatar ? (
+                  <Image source={{ uri: partner.avatar }} style={{ width: 280, height: 280, borderRadius: 24 }} />
+                ) : (
+                  <View className="h-52 w-52 items-center justify-center rounded-full bg-canvas">
+                    <Ionicons name="person" size={72} color="#667085" />
+                  </View>
+                )}
+                <Pressable
+                  onPress={() => void choosePhoto()}
+                  accessibilityRole="button"
+                  className="mt-5 w-full items-center rounded-2xl bg-brand py-4"
+                >
+                  <Text className="text-base font-bold text-white">{partner?.avatar ? t("profile.photo_change") : t("profile.photo_add")}</Text>
+                </Pressable>
+              </Pressable>
+            </Pressable>
+          </View>
+        </View>
       </Modal>
     </Screen>
   );

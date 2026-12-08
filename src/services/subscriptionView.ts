@@ -8,6 +8,10 @@ export type PassSnapshot = {
   until: number | null;
   price: number;
   days: number;
+  payPending?: boolean;
+  payRequestId?: string | null;
+  payCard?: string;
+  payPhone?: string;
 };
 
 export type SubscriptionSnapshot = {

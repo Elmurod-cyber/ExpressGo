@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Image, Modal, Pressable, Text, TextInput, View } from "react-native";
+import { Image, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSession, useT } from "../context/Session";
 import { LANGUAGE_SWITCH_ENABLED } from "../i18n";
@@ -175,28 +175,32 @@ export function ProfilePanel({ onClose }: { onClose?: () => void }) {
         </Text>
       </Pressable>
 
-      <Modal visible={photoOpen} transparent animationType="fade" onRequestClose={() => setPhotoOpen(false)}>
-        <Pressable onPress={() => setPhotoOpen(false)} accessibilityRole="button" className="flex-1 items-center justify-center bg-black/70 px-6">
-          <Pressable onPress={() => undefined} className="w-full items-center rounded-2xl bg-card px-5 py-5">
-            {account.avatar ? (
-              <Image source={{ uri: account.avatar }} style={{ width: 280, height: 280, borderRadius: 24 }} />
-            ) : (
-              <View className="h-52 w-52 items-center justify-center rounded-full bg-canvas">
-                <Ionicons name="person" size={72} color="#667085" />
-              </View>
-            )}
-            <Pressable
-              onPress={() => void changePhoto()}
-              disabled={busy}
-              accessibilityRole="button"
-              className={`mt-5 w-full items-center rounded-2xl py-4 ${busy ? "bg-slate-200" : "bg-brand"}`}
-            >
-              <Text className={`text-base font-bold ${busy ? "text-slate-500" : "text-white"}`}>
-                {account.avatar ? t("profile.photo_change") : t("profile.photo_add")}
-              </Text>
+      <Modal visible={photoOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setPhotoOpen(false)}>
+        <View className={Platform.OS === "web" ? "flex-1 items-center" : "flex-1"}>
+          <View className={Platform.OS === "web" ? "h-full w-full max-w-md flex-1" : "flex-1"}>
+            <Pressable onPress={() => setPhotoOpen(false)} accessibilityRole="button" className="flex-1 justify-center bg-black/70">
+              <Pressable onPress={() => undefined} className="w-full items-center border-y border-line bg-card px-5 py-5">
+                {account.avatar ? (
+                  <Image source={{ uri: account.avatar }} style={{ width: 280, height: 280, borderRadius: 24 }} />
+                ) : (
+                  <View className="h-52 w-52 items-center justify-center rounded-full bg-canvas">
+                    <Ionicons name="person" size={72} color="#667085" />
+                  </View>
+                )}
+                <Pressable
+                  onPress={() => void changePhoto()}
+                  disabled={busy}
+                  accessibilityRole="button"
+                  className={`mt-5 w-full items-center rounded-2xl py-4 ${busy ? "bg-slate-200" : "bg-brand"}`}
+                >
+                  <Text className={`text-base font-bold ${busy ? "text-slate-500" : "text-white"}`}>
+                    {account.avatar ? t("profile.photo_change") : t("profile.photo_add")}
+                  </Text>
+                </Pressable>
+              </Pressable>
             </Pressable>
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
 
     </View>

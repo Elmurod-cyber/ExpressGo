@@ -36,10 +36,11 @@ export function DriverProfile({
   const { t } = useSession();
   const ink = useInk();
   const muted = useMuted();
-  const view = subscriptionView(pass, Date.now(), pending);
+  const waiting = Boolean(pass?.payPending) || pending;
+  const view = subscriptionView(pass, Date.now(), waiting);
   const statusKey = !passReady
     ? "profile.sub_loading"
-    : pending && !view.confirmed
+      : waiting && !view.confirmed
       ? "profile.sub_pending"
       : !pass
         ? "profile.sub_unknown"
@@ -97,15 +98,18 @@ export function DriverProfile({
         {view.confirmed && view.until ? <Text className="mt-1 text-xs text-muted">{t("profile.sub_until", { date: formatDay(view.until) })}</Text> : null}
         <Pressable
           onPress={onRenew}
-          disabled={busy}
+          disabled={busy || waiting}
           accessibilityRole="button"
           className="mt-4 items-center rounded-2xl bg-brand py-3.5 active:opacity-90"
-          style={busy ? { opacity: 0.7 } : undefined}
+          style={busy || waiting ? { opacity: 0.7 } : undefined}
         >
-          <Text className="text-center text-base font-bold text-white">{busy ? t("auth.wait") : t("profile.sub_renew")}</Text>
+          <Text className="text-center text-base font-bold text-white">
+            {busy ? t("auth.wait") : waiting ? t("profile.sub_pending") : t("profile.sub_renew")}
+          </Text>
         </Pressable>
-        <Text className="mt-3 text-xs text-muted">{TOPUP_PAY.card}</Text>
-        <Text className="text-xs text-muted">{TOPUP_PAY.phone}</Text>
+        {waiting ? <Text className="mt-3 text-xs text-muted">{t("profile.sub_pay_wait")}</Text> : <Text className="mt-3 text-xs text-muted">{t("profile.sub_pay_hint", { money: formatMoney(pass?.price ?? 0) })}</Text>}
+        <Text className="mt-1 text-xs text-muted">{pass?.payCard ?? TOPUP_PAY.card}</Text>
+        <Text className="text-xs text-muted">{pass?.payPhone ?? TOPUP_PAY.phone}</Text>
       </View>
 
       <Text className="mb-2 mt-5 text-sm font-bold text-ink">{t("profile.section_ads")}</Text>

@@ -7,6 +7,7 @@ import {
   type DeliveryUser,
 } from "./deliveryRepo";
 import { t } from "../i18n";
+import { listSubPayments } from "./subPay";
 import { isReviewPhone, makeOtpCode, planOtp, sendLoginCode } from "./sms";
 import { kmBetween } from "../services/distance";
 import { sendPushNotification } from "./expoPush";
@@ -1296,6 +1297,7 @@ export async function adminBoard(actor: Actor): Promise<AdminBoard> {
     reviews: docReviews(users),
     sms: [],
     pushes: [],
+    subs: listSubPayments("pending"),
   };
 }
 
