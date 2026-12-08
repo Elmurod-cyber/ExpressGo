@@ -9,7 +9,8 @@ test("SMS javobida demo kod chiqmaydi", () => {
   delete process.env.EG_OTP_DEV;
   try {
     const plan = planOtp("998900000111", () => "11111");
-    assert.equal(plan.code, "1234");
+    assert.equal(plan.code, "11111");
+    assert.equal(plan.sendSms, true);
     assert.equal(plan.exposeTestCode, false);
   } finally {
     if (prev.live === undefined) delete process.env.USMS_LIVE;

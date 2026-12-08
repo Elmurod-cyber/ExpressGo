@@ -1,3 +1,4 @@
+/** Telegram sinov yo‘li. SMS OTP endi bu kodga tushmaydi. */
 export const SMS_TEST_CODE = "1234";
 
 /** Play Console App Access. Render’da EG_REVIEW_PHONE / EG_REVIEW_OTP bilan almashtirish mumkin. */
@@ -48,7 +49,6 @@ export type OtpPlan = {
 export function planOtp(phone: string, liveCode: () => string): OtpPlan {
   const review = reviewLoginCode(phone);
   if (review) return { code: review, sendSms: false, exposeTestCode: false };
-  if (smsTestMode()) return { code: SMS_TEST_CODE, sendSms: false, exposeTestCode: false };
   return { code: liveCode(), sendSms: true, exposeTestCode: false };
 }
 
@@ -88,14 +88,14 @@ export function noteSmsSent(phone: string, now = Date.now()): void {
   smsBudget.set(key, { last: now, day, count: row && row.day === day ? row.count + 1 : 1 });
 }
 
-/** USMS_LIVE=1 yoki ESKIZ_LIVE=1 bo'lmaguncha SMS ketmaydi, kod 1234. */
+/** USMS_LIVE=1 yoki ESKIZ_LIVE=1 bo'lmaguncha SMS ketmaydi. */
 export function smsTestMode(): boolean {
   if (process.env.EG_OTP_DEV === "1") return false;
   if (process.env.USMS_LIVE === "1") return false;
   return process.env.ESKIZ_LIVE !== "1";
 }
 
-/** Haqiqiy SMS uchun 5 xona. Sinov kodi alohida, 1234. Node kutubxonasiga tegmaydi. */
+/** Haqiqiy SMS uchun 5 xona. Node kutubxonasiga tegmaydi. */
 export function makeOtpCode(): string {
   const max = 100_000;
   const cryptoObj = globalThis.crypto;

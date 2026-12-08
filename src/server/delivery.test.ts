@@ -166,33 +166,25 @@ test("yangi kuryerga 50 000 hadya, yuborilgan depozit yozilmaydi", async () => {
 
 test("partner SMS kodi hisob ochmaydi, keyin kuryer shu kod bilan kiradi", async () => {
   const repo = useTempRepo();
-  process.env.EG_OTP_DEV = "";
-  delete process.env.SMS_WEBHOOK_URL;
-  delete process.env.ESKIZ_EMAIL;
-  delete process.env.ESKIZ_SECRET;
-  delete process.env.ESKIZ_LIVE;
-  delete process.env.USMS_LIVE;
-  try {
-    const challenge = await requestLogin({ role: "courier", phone: "998900000099" });
-    assert.equal(challenge.testCode, undefined);
-    const checked = await checkPartnerCode({ phone: "+998900000099", code: "1234" });
-    assert.equal(checked.ok, true);
-    assert.equal(await repo.readUserByPhone("998900000099", "courier"), null);
-    await assert.rejects(() => verifyLogin({ role: "courier", phone: "998900000099", code: "1234" }), /Avval kod/);
-    await assertPartnerProof({ proof: checked.proof, phone: "998900000099" });
-    const session = await openCourierWithProof({ proof: checked.proof, phone: "998900000099", name: "Ali" });
-    assert.equal(session.account.role, "courier");
-    assert.equal(session.account.balance, 50_000);
-    const again = await openCourierWithProof({ proof: checked.proof, phone: "998900000099", name: "Ali" });
-    assert.equal(again.account.id, session.account.id);
-    assert.equal(again.account.balance, 50_000);
-    await assert.rejects(() => openCourierWithProof({ proof: "boshqa", phone: "998900000099", name: "Ali" }), /Kod muddati/);
-  } finally {
-    process.env.EG_OTP_DEV = "1";
-  }
+  const challenge = await requestLogin({ role: "courier", phone: "998900000099" });
+  assert.equal(challenge.testCode, undefined);
+  const code = readDevOtp("998900000099");
+  assert.ok(code);
+  const checked = await checkPartnerCode({ phone: "+998900000099", code });
+  assert.equal(checked.ok, true);
+  assert.equal(await repo.readUserByPhone("998900000099", "courier"), null);
+  await assert.rejects(() => verifyLogin({ role: "courier", phone: "998900000099", code }), /Avval kod/);
+  await assertPartnerProof({ proof: checked.proof, phone: "998900000099" });
+  const session = await openCourierWithProof({ proof: checked.proof, phone: "998900000099", name: "Ali" });
+  assert.equal(session.account.role, "courier");
+  assert.equal(session.account.balance, 50_000);
+  const again = await openCourierWithProof({ proof: checked.proof, phone: "998900000099", name: "Ali" });
+  assert.equal(again.account.id, session.account.id);
+  assert.equal(again.account.balance, 50_000);
+  await assert.rejects(() => openCourierWithProof({ proof: "boshqa", phone: "998900000099", name: "Ali" }), /Kod muddati/);
 });
 
-test("SMS sozlanmasa sinov kodi 1234 qabul qilinadi", async () => {
+test("SMS sozlanmasa kod yuborilmaydi", async () => {
   useTempRepo();
   await registerAccount({ role: "sender", name: "Ali", phone: "998900000004" });
   process.env.EG_OTP_DEV = "";
@@ -200,13 +192,9 @@ test("SMS sozlanmasa sinov kodi 1234 qabul qilinadi", async () => {
   delete process.env.ESKIZ_EMAIL;
   delete process.env.ESKIZ_SECRET;
   delete process.env.ESKIZ_LIVE;
+  delete process.env.USMS_LIVE;
   try {
-    const challenge = await requestLogin({ role: "sender", phone: "998900000004" });
-    assert.equal(challenge.testCode, undefined);
-    await assert.rejects(() => verifyLogin({ role: "sender", phone: "998900000004", code: "0000" }), /noto'g'ri/);
-    const session = await verifyLogin({ role: "sender", phone: "998900000004", code: "1234" });
-    assert.equal(session.account.phone, "998900000004");
-    assert.ok(session.token);
+    await assert.rejects(() => requestLogin({ role: "sender", phone: "998900000004" }), /SMS sozlanmagan/);
     assert.equal(readDevOtp("998900000004"), null);
   } finally {
     process.env.EG_OTP_DEV = "1";
