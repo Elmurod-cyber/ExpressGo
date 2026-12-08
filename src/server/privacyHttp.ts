@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { PRIVACY_RU, PRIVACY_UZ } from "../content/legal";
+import { PRIVACY_RU as PB_PRIVACY_RU, PRIVACY_UZ as PB_PRIVACY_UZ } from "../content/legalProbazar";
 
 const APPS = {
   expressgo: { uz: "Express Go", ru: "Express Go" },
@@ -62,10 +63,15 @@ function formatBody(raw: string): string {
     .join("");
 }
 
+function privacySource(app: PrivacyApp, lang: "uz" | "ru"): string {
+  if (app === "probazar") return lang === "ru" ? PB_PRIVACY_RU : PB_PRIVACY_UZ;
+  const name = APPS[app][lang];
+  return branded(lang === "ru" ? PRIVACY_RU : PRIVACY_UZ, name);
+}
+
 export function privacyPage(app: PrivacyApp, lang: "uz" | "ru"): string {
   const name = APPS[app][lang];
-  const source = lang === "ru" ? PRIVACY_RU : PRIVACY_UZ;
-  const body = formatBody(branded(source, name));
+  const body = formatBody(privacySource(app, lang));
   const title = lang === "ru" ? `Политика конфиденциальности (${name})` : `Maxfiylik siyosati (${name})`;
   return `<!doctype html>
 <html lang="${lang}">

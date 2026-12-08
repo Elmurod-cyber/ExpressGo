@@ -29,6 +29,23 @@ test("privacy HTML matnni ilova siyosatidan yig'adi", () => {
   assert.equal(html.includes("<script"), false);
 });
 
+test("ProBazar privacy sahifasida Expo push va Firebase yo'q", () => {
+  const uz = privacyPage("probazar", "uz");
+  assert.match(uz, /<h1>Maxfiylik siyosati \(ProBazar\)<\/h1>/);
+  assert.match(uz, /Render/);
+  assert.match(uz, /Supabase/);
+  assert.match(uz, /USMS/);
+  assert.match(uz, /Eskiz/);
+  assert.match(uz, /Telegram/);
+  assert.match(uz, /mahalliy/);
+  assert.doesNotMatch(uz, /Expo push/);
+  assert.doesNotMatch(uz, /Firebase/);
+  const ru = privacyPage("probazar", "ru");
+  assert.match(ru, /Политика конфиденциальности \(ProBazar\)/);
+  assert.doesNotMatch(ru, /Expo push/);
+  assert.doesNotMatch(ru, /Firebase/);
+});
+
 test("privacy route'lari HTML qaytaradi", async () => {
   const server = createRpcServer();
   const port = await listen(server);
