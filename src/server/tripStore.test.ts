@@ -3,9 +3,11 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import test from "node:test";
 import { postTrip, listTrips, updateTrip, deleteTrip, listMyTrips, registerTripAccount, requestGuestCode, revealTripPhone, rememberTripPassUntil, startTripPass, tripPassStatus, verifyGuestCode, useTripRepository, type StoredDriverPass, type StoredTrip, type TripRepository } from "./store";
-import { readDevOtp } from "./sms";
+import { readDevOtp, resetSmsBudget } from "./sms";
 import { createRpcServer } from "./rpcHttp";
 import { tripDatabaseStatus } from "./tripDb";
+
+test.beforeEach(() => resetSmsBudget());
 
 const secret = "998901112233";
 

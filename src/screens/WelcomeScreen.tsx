@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useDebounced } from "../hooks/useDebounced";
 import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
@@ -109,7 +110,7 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
   ]
     .sort((a, b) => b.at - a.at)
     .slice(0, 12);
-  const needle = query.trim();
+  const needle = useDebounced(query.trim(), 160);
   const shown = needle
     ? city.filter((card) => {
         const text =

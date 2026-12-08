@@ -9,8 +9,10 @@ import {
   startFoodSub,
   verifyGuestCode,
 } from "./store";
-import { readDevOtp } from "./sms";
+import { readDevOtp, resetSmsBudget } from "./sms";
 import { FOOD_SUB_PRICE } from "./rules";
+
+test.beforeEach(() => resetSmsBudget());
 
 process.env.EG_OTP_DEV = "1";
 

@@ -3,7 +3,7 @@ import { FOOD_PLACES } from "../data/foodPlaces";
 import { MARKET_PRODUCTS } from "../data/marketCatalog";
 import { tIn, type Locale } from "../i18n";
 import type { BuilderCard, LiveJob, TripCard } from "../types";
-import { addressScore, latinKey } from "./uzbekAddress";
+import { foldSearch, latinKey, rankMatches } from "./uzbekAddress";
 
 export type HomeSearchGo = "food" | "barber" | "builder" | "trips" | "jobs" | "place" | "care" | "job" | "trip" | "market" | "market-item";
 
@@ -19,14 +19,7 @@ export type HomeSearchHit = {
 type Row = HomeSearchHit & { fields: string[] };
 
 function rank(query: string, fields: string[]): number {
-  const key = latinKey(query);
-  if (key.length < 2) return 0;
-  let best = 0;
-  for (const field of fields) {
-    const score = addressScore(key, latinKey(field));
-    if (score > best) best = score;
-  }
-  return best;
+  return rankMatches(query, fields);
 }
 
 export function homeSuggestions(input: {
@@ -165,7 +158,7 @@ export function homeSuggestions(input: {
 }
 
 export function matchesSearch(query: string, text: string): boolean {
-  const key = latinKey(query);
+  const key = foldSearch(query);
   if (key.length < 2) return true;
-  return latinKey(text).includes(key);
+  return foldSearch(text).includes(key) || rankMatches(query, text) > 0;
 }

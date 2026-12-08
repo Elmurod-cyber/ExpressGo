@@ -8,7 +8,7 @@ import {
   type LoginChallenge,
 } from "./deliveryRepo";
 import { t } from "../i18n";
-import { makeOtpCode, planOtp, sendLoginCode, SMS_TEST_CODE } from "./sms";
+import { assertSmsBudget, makeOtpCode, noteSmsSent, planOtp, sendLoginCode } from "./sms";
 import { kmBetween } from "../services/distance";
 import { addressScore, latinKey } from "../services/uzbekAddress";
 import { sendPushNotification } from "./expoPush";
@@ -440,11 +440,13 @@ export async function registerAccount(input: {
 
 async function issueOtp(role: Role, phone: string): Promise<OtpChallenge> {
   const store = repo();
+  assertSmsBudget(phone);
   const plan = planOtp(phone, makeOtpCode);
   const until = Date.now() + OTP_MS;
   if (plan.sendSms) await sendLoginCode(phone, plan.code);
   await store.writeOtp({ phone, role, codeHash: sha256(plan.code), expiresAt: until, tries: 0 });
-  return plan.exposeTestCode ? { phone, until, testCode: SMS_TEST_CODE } : { phone, until };
+  noteSmsSent(phone);
+  return { phone, until };
 }
 
 export async function requestLogin(input: { role: Role | string; phone: string }): Promise<OtpChallenge> {
@@ -730,11 +732,13 @@ export async function requestPhoneChange(actor: Actor, phone: string): Promise<O
   if (next === digits(user.phone)) fail("Bu hozirgi raqamingiz.");
   const taken = (await repo().listUsers()).find((item) => item.id !== user.id && item.role === user.role && digits(item.phone) === next);
   if (taken) fail("Bu telefon bilan boshqa hisob bor.");
+  assertSmsBudget(next);
   const plan = planOtp(next, makeOtpCode);
   const until = Date.now() + OTP_MS;
   if (plan.sendSms) await sendLoginCode(next, plan.code);
   await repo().writeOtp({ phone: next, role: user.role, codeHash: sha256(plan.code), expiresAt: until, tries: 0 });
-  return plan.exposeTestCode ? { phone: next, until, testCode: SMS_TEST_CODE } : { phone: next, until };
+  noteSmsSent(next);
+  return { phone: next, until };
 }
 
 export async function confirmPhoneChange(actor: Actor, input: { phone: string; code: string; name?: string }): Promise<Account> {

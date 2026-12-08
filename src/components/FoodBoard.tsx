@@ -16,6 +16,8 @@ import { describePoint } from "../services/geo";
 import { useSession, useT } from "../context/Session";
 import { useActivePoll } from "../hooks/useActivePoll";
 import { RegisterScreen } from "../screens/RegisterScreen";
+import { useDebounced } from "../hooks/useDebounced";
+import { foldSearch, rankMatches } from "../services/uzbekAddress";
 import type { FoodTicket, KitchenDesk } from "../types";
 import type { RefObject } from "react";
 
@@ -275,10 +277,19 @@ function PlaceMenu({
   const lines = place.dishes
     .map((dish) => ({ dish, qty: cart[dish.id] ?? 0 }))
     .filter((line) => line.qty > 0);
-  const needle = find.trim().toLowerCase();
-  const dishes = needle
-    ? place.dishes.filter((dish) => `${t(dish.nameKey)} ${t(dish.detailKey)}`.toLowerCase().includes(needle))
-    : place.dishes;
+  const delayedFind = useDebounced(find, 160);
+  const needle = foldSearch(delayedFind);
+  const dishes = needle.length < 2
+    ? place.dishes
+    : place.dishes
+        .map((dish) => {
+          const fields = [t(dish.nameKey), t(dish.detailKey)];
+          const hay = foldSearch(fields.join(" "));
+          return { dish, score: rankMatches(delayedFind, fields) + (hay.includes(needle) ? 50 : 0) };
+        })
+        .filter((row) => row.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .map((row) => row.dish);
   const count = lines.reduce((sum, line) => sum + line.qty, 0);
   const total = lines.reduce((sum, line) => sum + line.qty * line.dish.price, 0);
 

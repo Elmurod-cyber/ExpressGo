@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { useT } from "../context/Session";
 import { api } from "../services/api";
@@ -23,9 +23,9 @@ export function PhoneCodeBox({
   const [phone, setPhone] = useState(formatUzPhone(""));
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
-  const [testCode, setTestCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [wait, setWait] = useState(0);
   const button = tone === "orange" ? "bg-[#C2410C]" : "bg-brand";
 
   async function send() {
@@ -36,16 +36,22 @@ export function PhoneCodeBox({
     setBusy(true);
     setError(null);
     try {
-      const challenge = await api.requestGuestCode(kind, phone);
-      setTestCode(challenge.testCode ?? null);
+      await api.requestGuestCode(kind, phone);
       setSent(true);
       setCode("");
+      setWait(60);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t("fail.generic"));
     } finally {
       setBusy(false);
     }
   }
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const id = setTimeout(() => setWait((n) => n - 1), 1000);
+    return () => clearTimeout(id);
+  }, [wait]);
 
   async function confirm() {
     setBusy(true);
@@ -84,13 +90,11 @@ export function PhoneCodeBox({
       />
       {sent ? (
         <>
-          <Text className="mt-3 text-sm text-muted">
-            {testCode ? t("otp.test_hint", { code: testCode }) : t("otp.body", { phone })}
-          </Text>
+          <Text className="mt-3 text-sm text-muted">{t("otp.body", { phone })}</Text>
           <TextInput
             value={code}
-            onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, testCode?.length || 5))}
-            placeholder={t("otp.code")}
+            onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 5))}
+            placeholder="00000"
             placeholderTextColor="#98A2B3"
             keyboardType="number-pad"
             className="mt-2 rounded-2xl bg-card px-4 py-3 text-base text-ink"
@@ -107,8 +111,10 @@ export function PhoneCodeBox({
         <Text className={`text-base font-bold ${busy ? "text-slate-500" : "text-white"}`}>{sent ? t("otp.ok") : t("otp.title")}</Text>
       </Pressable>
       {sent ? (
-        <Pressable onPress={() => void send()} disabled={busy} accessibilityRole="button" className="mt-2 items-center py-2">
-          <Text className="text-sm font-semibold text-brand">{t("otp.resend")}</Text>
+        <Pressable onPress={() => void send()} disabled={busy || wait > 0} accessibilityRole="button" className="mt-2 items-center py-2">
+          <Text className={`text-sm font-semibold ${wait > 0 ? "text-muted" : "text-brand"}`}>
+            {wait > 0 ? t("otp.resend_in", { n: wait }) : t("otp.resend")}
+          </Text>
         </Pressable>
       ) : null}
     </View>

@@ -13,8 +13,10 @@ import {
   verifyGuestCode,
   adoptFoodOrders,
 } from "./store";
-import { readDevOtp } from "./sms";
+import { readDevOtp, resetSmsBudget } from "./sms";
 import { sha256 } from "./sha256";
+
+test.beforeEach(() => resetSmsBudget());
 
 process.env.EG_OTP_DEV = "1";
 setGuestActor(() => actorStore.getStore() ?? null);

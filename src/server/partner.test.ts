@@ -3,7 +3,8 @@ import { createHmac } from "node:crypto";
 import test from "node:test";
 import { verifyInitData } from "./partner";
 import { kitchenReport, kitchenStep, linkKitchenChat, listKitchenForPhone, placeFoodOrder, requestGuestCode, setKitchenOpen, verifyGuestCode } from "./store";
-import { readDevOtp } from "./sms";
+import { readDevOtp, resetSmsBudget } from "./sms";
+test.beforeEach(() => resetSmsBudget());
 
 test("telegram imzosi restoran chatini ajratadi", () => {
   const token = "test-token";

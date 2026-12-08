@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Image, Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
+import { compressImage } from "../services/compressImage";
 import { useSession, useT } from "../context/Session";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { AdminEntry } from "./DemoDock";
@@ -42,11 +43,18 @@ export function ProfilePanel({
     }
     const picked =
       from === "camera"
-        ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.35, base64: true, allowsEditing: true, aspect: [1, 1] })
-        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.35, base64: true, allowsEditing: true, aspect: [1, 1] });
-    const shot = picked.canceled ? "" : picked.assets[0]?.base64 ?? "";
-    if (!shot) return;
-    const uri = `data:image/jpeg;base64,${shot}`;
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 1, allowsEditing: true, aspect: [1, 1] })
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1, allowsEditing: true, aspect: [1, 1] });
+    const local = picked.canceled ? "" : picked.assets[0]?.uri ?? "";
+    if (!local) return;
+    let uri = "";
+    try {
+      const image = await compressImage(local, 720);
+      uri = `data:${image.mime};base64,${image.base64}`;
+    } catch {
+      setError(t("build.photo_big"));
+      return;
+    }
     if (uri.length > 400_000) {
       setError(t("build.photo_big"));
       return;
@@ -282,6 +290,7 @@ function EditProfile({
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [wait, setWait] = useState(0);
   const phoneChanged = draftPhone.replace(/\D/g, "") !== phone.replace(/\D/g, "");
   const overlap = useKeyboardOverlap();
   const scrollRef = useRef<ScrollView>(null);
@@ -303,6 +312,11 @@ function EditProfile({
       show.remove();
     };
   }, []);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const id = setTimeout(() => setWait((n) => n - 1), 1000);
+    return () => clearTimeout(id);
+  }, [wait]);
 
   async function save() {
     if (!account || busy) return;
@@ -316,6 +330,7 @@ function EditProfile({
       }
       setChallenge(await api.requestPhoneChange(draftPhone));
       setCode("");
+      setWait(60);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t("saved_fail"));
     } finally {
@@ -381,13 +396,11 @@ function EditProfile({
       {challenge ? (
         <View className="mt-4">
           <Text className="text-sm font-semibold text-ink">{t("otp.title")}</Text>
-          <Text className="mt-1 text-xs text-muted">
-            {challenge.testCode ? t("otp.test_hint", { code: challenge.testCode }) : t("otp.body", { phone: formatUzPhone(challenge.phone) })}
-          </Text>
+          <Text className="mt-1 text-xs text-muted">{t("otp.body", { phone: formatUzPhone(challenge.phone) })}</Text>
           <TextInput
             value={code}
-            onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, challenge.testCode?.length || 5))}
-            placeholder={(challenge.testCode?.length || 5) === 4 ? "0000" : "00000"}
+            onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 5))}
+            placeholder="00000"
             placeholderTextColor="#98A2B3"
             keyboardType="number-pad"
             className="mt-2 h-12 rounded-xl border border-line bg-card px-3 text-base text-ink"
@@ -398,17 +411,19 @@ function EditProfile({
       <View className={overlap > 0 ? "mt-6" : "mt-auto pt-6"}>
         <Pressable
           onPress={() => void (challenge ? confirm() : save())}
-          disabled={busy || (challenge ? code.length < (challenge.testCode?.length || 5) : false)}
+          disabled={busy || (challenge ? code.length < 5 : false)}
           accessibilityRole="button"
-          className={`h-12 items-center justify-center rounded-xl ${busy || (challenge && code.length < (challenge.testCode?.length || 5)) ? "bg-slate-200" : "bg-[#FF8A00] active:opacity-90"}`}
+          className={`h-12 items-center justify-center rounded-xl ${busy || (challenge && code.length < 5) ? "bg-slate-200" : "bg-[#FF8A00] active:opacity-90"}`}
         >
-          <Text className={`text-base font-bold ${busy || (challenge && code.length < (challenge.testCode?.length || 5)) ? "text-slate-500" : "text-[#171717]"}`}>
+          <Text className={`text-base font-bold ${busy || (challenge && code.length < 5) ? "text-slate-500" : "text-[#171717]"}`}>
             {busy ? t("saving") : challenge ? t("otp.ok") : phoneChanged ? t("otp.title") : t("save")}
           </Text>
         </Pressable>
         {challenge ? (
-          <Pressable onPress={() => void save()} disabled={busy} accessibilityRole="button" className="mt-2 items-center py-2">
-            <Text className="text-sm font-semibold text-ink">{t("otp.resend")}</Text>
+          <Pressable onPress={() => void save()} disabled={busy || wait > 0} accessibilityRole="button" className="mt-2 items-center py-2">
+            <Text className={`text-sm font-semibold ${wait > 0 ? "text-muted" : "text-ink"}`}>
+              {wait > 0 ? t("otp.resend_in", { n: wait }) : t("otp.resend")}
+            </Text>
           </Pressable>
         ) : null}
         <Pressable

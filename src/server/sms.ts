@@ -5,10 +5,13 @@ function digits(phone: string): string {
 }
 
 export {
+  assertSmsBudget,
   isReviewPhone,
   makeOtpCode,
+  noteSmsSent,
   planOtp,
   readDevOtp,
+  resetSmsBudget,
   reviewLoginCode,
   SMS_TEST_CODE,
   smsTestMode,

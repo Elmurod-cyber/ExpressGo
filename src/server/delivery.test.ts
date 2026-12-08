@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { resetSmsBudget } from "./sms";
 import type { Actor } from "./actorContext";
 import { createRpcServer } from "./rpcHttp";
 import { createFileDeliveryRepository } from "./deliveryRepo";
@@ -55,6 +56,7 @@ process.env.EG_ADMIN_PHONES = "";
 delete process.env.SMS_WEBHOOK_URL;
 delete process.env.ESKIZ_EMAIL;
 delete process.env.ESKIZ_SECRET;
+test.beforeEach(() => resetSmsBudget());
 
 function actorOf(account: Account): Actor {
   return {
@@ -172,7 +174,7 @@ test("partner SMS kodi hisob ochmaydi, keyin kuryer shu kod bilan kiradi", async
   delete process.env.USMS_LIVE;
   try {
     const challenge = await requestLogin({ role: "courier", phone: "998900000099" });
-    assert.equal(challenge.testCode, "1234");
+    assert.equal(challenge.testCode, undefined);
     const checked = await checkPartnerCode({ phone: "+998900000099", code: "1234" });
     assert.equal(checked.ok, true);
     assert.equal(await repo.readUserByPhone("998900000099", "courier"), null);
@@ -200,7 +202,7 @@ test("SMS sozlanmasa sinov kodi 1234 qabul qilinadi", async () => {
   delete process.env.ESKIZ_LIVE;
   try {
     const challenge = await requestLogin({ role: "sender", phone: "998900000004" });
-    assert.equal(challenge.testCode, "1234");
+    assert.equal(challenge.testCode, undefined);
     await assert.rejects(() => verifyLogin({ role: "sender", phone: "998900000004", code: "0000" }), /noto'g'ri/);
     const session = await verifyLogin({ role: "sender", phone: "998900000004", code: "1234" });
     assert.equal(session.account.phone, "998900000004");

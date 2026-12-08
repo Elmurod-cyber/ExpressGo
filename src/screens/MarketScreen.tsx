@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useDebounced } from "../hooks/useDebounced";
+import { foldSearch, rankMatches } from "../services/uzbekAddress";
 import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../components/Screen";
@@ -239,16 +241,22 @@ function ShopPane({
 }) {
   const t = useT();
   const night = useNight();
-  const needle = find.trim().toLowerCase();
+  const delayedFind = useDebounced(find, 160);
+  const needle = foldSearch(delayedFind);
   const shown = useMemo(() => {
     if (!catalog) return [];
-    return catalog.products.filter((product) => {
-      if (cat !== "all" && product.categoryId !== cat) return false;
-      if (!needle) return true;
-      const hay = `${t(product.nameKey)} ${product.search.join(" ")}`.toLowerCase();
-      return hay.includes(needle);
-    });
-  }, [catalog, cat, needle, t]);
+    const rows = catalog.products
+      .filter((product) => cat === "all" || product.categoryId === cat)
+      .map((product) => {
+        const fields = [t(product.nameKey), ...product.search];
+        const hay = foldSearch(fields.join(" "));
+        const score = needle.length < 2 ? 1 : rankMatches(delayedFind, fields) + (hay.includes(needle) ? 50 : 0);
+        return { product, score };
+      })
+      .filter((row) => row.score > 0)
+      .sort((a, b) => b.score - a.score);
+    return rows.map((row) => row.product);
+  }, [catalog, cat, delayedFind, needle, t]);
   const selected = catalog?.categories.find((item) => item.id === cat) ?? null;
 
   return (

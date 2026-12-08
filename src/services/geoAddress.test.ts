@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addressInUzbek, addressQueries, addressScore, latinKey } from "./uzbekAddress";
+import { addressInUzbek, addressQueries, addressScore, foldSearch, latinKey, rankMatches } from "./uzbekAddress";
 
 test("kirill va lotin bitta manzil kalitiga tushadi", () => {
   assert.equal(latinKey("Шаҳрихон"), latinKey("Shahrixon"));
@@ -10,6 +10,8 @@ test("kirill va lotin bitta manzil kalitiga tushadi", () => {
   assert.equal(latinKey(queries[1] ?? ""), "shahrixon");
   assert.ok(addressScore(latinKey("shahrixn"), latinKey("Shahrixon")) > 0);
   assert.ok(addressScore(latinKey("Andijon"), latinKey("Андижан")) > 0);
+  assert.equal(foldSearch("Шаҳрихон"), foldSearch("Shahrixon"));
+  assert.ok(rankMatches("osh", ["Palov", "Osh"]) > rankMatches("osh", ["Somsa"]));
 });
 
 test("ruscha olish manzili o'zbekcha yoziladi", () => {

@@ -123,6 +123,10 @@ export function latinKey(value: string): string {
     .trim();
 }
 
+export function foldSearch(value: string): string {
+  return latinKey(value);
+}
+
 /** Nominatimga ketadigan ikki yozuv: lotin va kirill. */
 export function addressQueries(value: string): string[] {
   const text = value.trim().replace(/\s+/g, " ");
@@ -176,6 +180,18 @@ export function addressScore(queryKey: string, nameKey: string): number {
       const dist = editDistance(word, target);
       if (dist > 0 && dist <= allow) best = Math.max(best, 140 - dist * 30);
     }
+  }
+  return best;
+}
+
+export function rankMatches(query: string, fields: string | string[]): number {
+  const key = latinKey(query);
+  if (key.length < 2) return 0;
+  const list = Array.isArray(fields) ? fields : [fields];
+  let best = 0;
+  for (const field of list) {
+    const score = addressScore(key, latinKey(field));
+    if (score > best) best = score;
   }
   return best;
 }

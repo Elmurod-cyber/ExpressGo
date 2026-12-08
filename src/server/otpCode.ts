@@ -48,8 +48,44 @@ export type OtpPlan = {
 export function planOtp(phone: string, liveCode: () => string): OtpPlan {
   const review = reviewLoginCode(phone);
   if (review) return { code: review, sendSms: false, exposeTestCode: false };
-  if (smsTestMode()) return { code: SMS_TEST_CODE, sendSms: false, exposeTestCode: true };
+  if (smsTestMode()) return { code: SMS_TEST_CODE, sendSms: false, exposeTestCode: false };
   return { code: liveCode(), sendSms: true, exposeTestCode: false };
+}
+
+const SMS_COOLDOWN_MS = 60_000;
+const SMS_DAY_LIMIT = 2;
+const TASHKENT_MS = 5 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+type SmsBudget = { last: number; day: number; count: number };
+const smsBudget = new Map<string, SmsBudget>();
+
+export function resetSmsBudget(): void {
+  smsBudget.clear();
+}
+
+function tashkentDay(now: number): number {
+  return Math.floor((now + TASHKENT_MS) / DAY_MS);
+}
+
+/** 60 soniya va sutkasiga 2 ta SMS. Moderator raqami cheklanmaydi. */
+export function assertSmsBudget(phone: string, now = Date.now()): void {
+  if (isReviewPhone(phone)) return;
+  const key = digits(phone);
+  const row = smsBudget.get(key);
+  if (!row) return;
+  if (now - row.last < SMS_COOLDOWN_MS) throw new Error("Kod 1 daqiqadan keyin qayta yuboriladi.");
+  if (row.day === tashkentDay(now) && row.count >= SMS_DAY_LIMIT) {
+    throw new Error("Bugun SMS limiti tugadi. Ertaga urinib ko'ring.");
+  }
+}
+
+export function noteSmsSent(phone: string, now = Date.now()): void {
+  if (isReviewPhone(phone)) return;
+  const key = digits(phone);
+  const day = tashkentDay(now);
+  const row = smsBudget.get(key);
+  smsBudget.set(key, { last: now, day, count: row && row.day === day ? row.count + 1 : 1 });
 }
 
 /** USMS_LIVE=1 yoki ESKIZ_LIVE=1 bo'lmaguncha SMS ketmaydi, kod 1234. */

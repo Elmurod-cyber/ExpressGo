@@ -1,6 +1,6 @@
 import { kmBetween, type MapPoint } from "../services/distance";
 import { addressScore, latinKey } from "../services/uzbekAddress";
-import { isReviewPhone, makeOtpCode, planOtp, rememberDevOtp, smsTestMode, SMS_TEST_CODE } from "./otpCode";
+import { assertSmsBudget, isReviewPhone, makeOtpCode, noteSmsSent, planOtp, rememberDevOtp, smsTestMode } from "./otpCode";
 import { sameHash, sha256 } from "./sha256";
 import { listingArea } from "./places";
 import { roadRoute, roadTrip, routeTargetKey } from "../services/route";
@@ -1947,6 +1947,7 @@ function sendOtp(phone: string, _code: string, sendSms: boolean) {
 }
 
 function issueOtp(role: Role, phone: string): OtpChallenge {
+  assertSmsBudget(phone);
   const plan = planOtp(phone, makeOtpCode);
   const until = Date.now() + OTP_MS;
   const existing = otps.find((item) => item.role === role && item.phone === phone);
@@ -1958,7 +1959,8 @@ function issueOtp(role: Role, phone: string): OtpChallenge {
     otps.push({ phone, role, code: plan.code, until, tries: 0 });
   }
   sendOtp(phone, plan.code, plan.sendSms);
-  return plan.exposeTestCode ? { phone, until, testCode: SMS_TEST_CODE } : { phone, until };
+  noteSmsSent(phone);
+  return { phone, until };
 }
 
 export function requestOtp(input: { role: Role; phone: string }): OtpChallenge {
@@ -3964,6 +3966,7 @@ export async function requestGuestCode(kind: string, phone: string): Promise<Otp
   const role = guestKind(kind);
   const key = phoneKey(phone);
   if (key.length < 9) fail("Telefon raqamini to'liq yozing.");
+  assertSmsBudget(key);
   const plan = planOtp(key, makeOtpCode);
   const until = Date.now() + GUEST_OTP_MS;
   if (plan.sendSms) {
@@ -3978,7 +3981,8 @@ export async function requestGuestCode(kind: string, phone: string): Promise<Otp
     found.until = until;
     found.tries = 0;
   } else guestOtps.push({ kind: role, phone: key, codeHash: hash, until, tries: 0 });
-  return plan.exposeTestCode ? { phone: key, until, testCode: SMS_TEST_CODE } : { phone: key, until };
+  noteSmsSent(key);
+  return { phone: key, until };
 }
 
 export async function verifyGuestCode(kind: string, phone: string, code: string, name: string): Promise<GuestPass> {

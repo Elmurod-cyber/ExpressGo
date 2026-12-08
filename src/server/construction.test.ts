@@ -13,9 +13,11 @@ import {
   startMasterSub,
   verifyGuestCode,
 } from "./store";
-import { readDevOtp } from "./sms";
+import { readDevOtp, resetSmsBudget } from "./sms";
 import { constructionDatabaseStatus } from "./constructionDb";
 import { MASTER_SUB_DAYS, MASTER_SUB_PRICE } from "./rules";
+
+test.beforeEach(() => resetSmsBudget());
 
 const employer = "998900000011";
 const master = "998900000055";

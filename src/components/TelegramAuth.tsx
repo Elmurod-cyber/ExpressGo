@@ -36,9 +36,11 @@ export function TelegramAuth({ role, username, onBack }: TelegramAuthProps) {
   const [otp, setOtp] = useState<OtpChallenge | null>(null);
   const [code, setCode] = useState("");
   const finishing = useRef(false);
+  const [wait, setWait] = useState(0);
   const digits = cardDigits(phone);
   const canContinue = !busy && digits.length >= 9 && agreed;
-  const codeNeed = otp?.testCode?.length || 5;
+  const codeNeed = 5;
+  const telegramOn = username.trim().length > 0;
 
   function pickGate(next: Gate) {
     setGate(next);
@@ -51,8 +53,9 @@ export function TelegramAuth({ role, username, onBack }: TelegramAuthProps) {
     await Linking.openURL(`https://t.me/${username}?start=${id}`);
   }
 
-  async function startPhone() {
-    if (!canContinue) return;
+  async function startPhone(resend = false) {
+    if (!resend && !canContinue) return;
+    if (resend && wait > 0) return;
     setBusy(true);
     setError(null);
     try {
@@ -65,6 +68,7 @@ export function TelegramAuth({ role, username, onBack }: TelegramAuthProps) {
       }
       setOtp(await api.requestOtp({ role, phone }));
       setCode("");
+      setWait(60);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t("auth.fail_login"));
     } finally {
@@ -146,6 +150,11 @@ export function TelegramAuth({ role, username, onBack }: TelegramAuthProps) {
       hide.remove();
     };
   }, []);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const id = setTimeout(() => setWait((n) => n - 1), 1000);
+    return () => clearTimeout(id);
+  }, [wait]);
   const bottom = (keyboard ? 8 : Math.max(insets.bottom, 16)) + overlap;
   const phoneReady = gate === "phone" && otp ? code.length >= codeNeed : canContinue;
   const footerDisabled = step === "form" && !phoneReady;
@@ -180,7 +189,7 @@ export function TelegramAuth({ role, username, onBack }: TelegramAuthProps) {
                   : gate === "phone"
                     ? otp
                       ? () => void confirmPhone()
-                      : () => void startPhone()
+                      : () => void startPhone(false)
                     : () => void startTelegram()
               }
               disabled={footerDisabled}
@@ -229,6 +238,7 @@ export function TelegramAuth({ role, username, onBack }: TelegramAuthProps) {
         </View>
         {step === "form" ? (
           <View className={`${keyboard ? "mt-2 px-4 py-3" : "mt-8 px-5 py-6"} rounded-[28px] bg-card`}>
+            {telegramOn ? (
             <View className="mb-3 flex-row rounded-xl bg-canvas p-0.5">
               {(["phone", "telegram"] as const).map((item) => {
                 const on = gate === item;
@@ -251,6 +261,7 @@ export function TelegramAuth({ role, username, onBack }: TelegramAuthProps) {
                 );
               })}
             </View>
+            ) : null}
             <View className="justify-center rounded-2xl border border-line bg-canvas px-4 py-3.5">
               <TextInput
                 value={phone}
@@ -266,12 +277,21 @@ export function TelegramAuth({ role, username, onBack }: TelegramAuthProps) {
                   value={code}
                   onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, codeNeed))}
                   keyboardType="number-pad"
-                  placeholder={codeNeed === 4 ? "0000" : "00000"}
+                  placeholder="00000"
                   placeholderTextColor="#98A2B3"
                   className="rounded-2xl border border-line bg-canvas px-4 py-2.5 text-base text-ink"
                   style={{ fontVariant: ["tabular-nums"] }}
                 />
-                {otp.testCode ? <Text className="mt-2 text-xs text-muted">{t("otp.test_hint", { code: otp.testCode })}</Text> : null}
+                <Pressable
+                  onPress={() => void startPhone(true)}
+                  disabled={busy || wait > 0}
+                  accessibilityRole="button"
+                  className="mt-2 items-center py-1"
+                >
+                  <Text className={`text-sm font-semibold ${wait > 0 ? "text-muted" : "text-ink"}`}>
+                    {wait > 0 ? t("otp.resend_in", { n: String(wait) }) : t("otp.resend")}
+                  </Text>
+                </Pressable>
               </View>
             ) : null}
             <View className="mt-3 flex-row items-start">

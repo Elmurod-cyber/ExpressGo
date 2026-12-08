@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useDebounced } from "../hooks/useDebounced";
+import { foldSearch, rankMatches } from "../services/uzbekAddress";
 import { ActivityIndicator, Image, Linking, Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -149,8 +151,10 @@ function PublicAds() {
   const t = useT();
   const area = useArea();
   const [rows, setRows] = useState<BuilderCard[]>([]);
+  const [find, setFind] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const delayedFind = useDebounced(find, 160);
 
   const load = useCallback(async () => {
     try {
@@ -168,10 +172,35 @@ function PublicAds() {
   }, [load]);
   useActivePoll(() => void load(), 18000);
 
-  const shown = rows.filter((card) => matchesArea(area.place, card.region, card.area));
+  const shown = useMemo(() => {
+    const local = rows.filter((card) => matchesArea(area.place, card.region, card.area));
+    const needle = foldSearch(delayedFind);
+    if (needle.length < 2) return local;
+    return local
+      .map((card) => {
+        const fields = [card.name, card.text, card.region, card.area, card.trade, tradeLabel(t, card.trade)];
+        const hay = foldSearch(fields.join(" "));
+        return { card, score: rankMatches(delayedFind, fields) + (hay.includes(needle) ? 50 : 0) };
+      })
+      .filter((row) => row.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((row) => row.card);
+  }, [area.place, delayedFind, rows, t]);
 
   return (
     <View className="mt-5">
+      <View className="mb-3 flex-row items-center rounded-2xl border border-line bg-card px-3">
+        <Ionicons name="search" size={18} color="#98A2B3" />
+        <TextInput
+          value={find}
+          onChangeText={setFind}
+          placeholder={t("build.search")}
+          placeholderTextColor="#98A2B3"
+          returnKeyType="search"
+          accessibilityRole="search"
+          className="ml-2 h-12 flex-1 bg-transparent text-base text-ink"
+        />
+      </View>
       {!area.place ? (
         <Pressable onPress={area.openPicker} accessibilityRole="button" className="rounded-2xl bg-card px-4 py-3">
           <Text className="text-sm font-semibold text-ink">{t("area.pick")}</Text>
