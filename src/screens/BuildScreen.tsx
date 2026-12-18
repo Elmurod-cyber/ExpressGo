@@ -133,12 +133,9 @@ function BuildEntry({ onHire }: { onHire: () => void }) {
   const t = useT();
   return (
     <View>
-      <View className="overflow-hidden rounded-[28px] bg-[#121212]">
-        <Image source={require("../../assets/build/build-site.jpg")} style={{ width: "100%", height: 280 }} resizeMode="cover" accessibilityLabel={t("build.entry_title")} />
-        <View className="absolute inset-x-0 bottom-0 bg-black/55 px-5 pb-5 pt-10">
-          <Text className="text-3xl font-bold text-white">{t("build.entry_title")}</Text>
-          <Text className="mt-2 text-base leading-6 text-white">{t("build.entry_body")}</Text>
-        </View>
+      <View className="rounded-[28px] bg-black/40 px-5 py-5">
+        <Text className="text-3xl font-bold text-white">{t("build.entry_title")}</Text>
+        <Text className="mt-2 text-base leading-6 text-white">{t("build.entry_body")}</Text>
       </View>
       <Pressable onPress={onHire} accessibilityRole="button" className="mt-5 flex-row items-center justify-center rounded-full bg-[#121212] py-4 active:opacity-90">
         <Ionicons name="business" size={20} color="#FFFFFF" />

@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
-import { Image, StyleSheet, useWindowDimensions, View, type ImageSourcePropType } from "react-native";
+import { useState } from "react";
+import { Image, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import { useNight } from "../services/theme";
 import { Screen } from "./Screen";
 
@@ -8,8 +9,8 @@ export const NIGHT_SKY = "#0B1220";
 
 export const PLACE_BG = {
   care: {
-    day: require("../../assets/images/themes/andijan_babur_park_day.webp"),
-    night: require("../../assets/images/themes/andijan_babur_park_night.webp"),
+    day: require("../../assets/images/themes/andijan_babur_phone_day.webp"),
+    night: require("../../assets/images/themes/andijan_babur_phone_night.webp"),
   },
   build: {
     day: require("../../assets/images/themes/khiva_itchan_day.webp"),
@@ -39,37 +40,51 @@ export function DayPlaceWash({
   source,
   place,
   cover = true,
+  stretch = false,
   shiftY = 0,
   shiftX = 0,
 }: {
   source?: ImageSourcePropType;
   place?: PlaceId;
   cover?: boolean;
+  stretch?: boolean;
   shiftY?: number;
   shiftX?: number;
 }) {
   const night = useNight();
-  const { width, height } = useWindowDimensions();
   const img = place ? (night ? PLACE_BG[place].night : PLACE_BG[place].day) : source;
-  const offsetY = Math.round((height * shiftY) / 100);
+  const [{ width, height }, setBox] = useState({ width: 0, height: 0 });
+  const liveShiftY = shiftY || (place === "care" && !night ? 5 : 0);
+  const shifting = shiftX !== 0 || liveShiftY !== 0;
+  const offsetY = Math.round((height * liveShiftY) / 100);
   const offsetX = Math.round((width * shiftX) / 100);
+  const extraY = Math.abs(offsetY);
+  const wash = night ? NIGHT_SKY : place === "care" ? "#CDB89A" : DAY_SKY;
   if (!img) return null;
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[StyleSheet.absoluteFill, { backgroundColor: night ? NIGHT_SKY : DAY_SKY, overflow: "hidden", pointerEvents: "none" }]}
+      onLayout={(event) => {
+        const next = event.nativeEvent.layout;
+        setBox((prev) => (prev.width === next.width && prev.height === next.height ? prev : { width: next.width, height: next.height }));
+      }}
+      style={[StyleSheet.absoluteFill, { backgroundColor: wash, overflow: "hidden", pointerEvents: "none" }]}
     >
       <Image
         source={img}
-        style={{
-          position: "absolute",
-          left: -offsetX,
-          width: width + offsetX,
-          top: offsetY,
-          height,
-        }}
-        resizeMode={cover ? "cover" : "contain"}
+        style={
+          shifting && width > 0
+            ? {
+                position: "absolute",
+                left: -offsetX,
+                width: width + offsetX,
+                top: offsetY > 0 ? 0 : offsetY,
+                height: height + extraY,
+              }
+            : StyleSheet.absoluteFillObject
+        }
+        resizeMode={stretch ? "stretch" : cover ? "cover" : "contain"}
         resizeMethod="scale"
         fadeDuration={0}
       />
@@ -103,14 +118,15 @@ export function DayHeadBar({ children, className }: { children: ReactNode; class
 type DayScreenProps = ComponentProps<typeof Screen> & {
   place: PlaceId;
   cover?: boolean;
+  stretch?: boolean;
   shiftY?: number;
   children: ReactNode;
 };
 
-export function DayScreen({ place, cover = true, shiftY = 0, ...screenProps }: DayScreenProps) {
+export function DayScreen({ place, cover = true, stretch = false, shiftY = 0, ...screenProps }: DayScreenProps) {
   return (
     <View className="flex-1">
-      <DayPlaceWash place={place} cover={cover} shiftY={shiftY} />
+      <DayPlaceWash place={place} cover={cover} stretch={stretch} shiftY={shiftY} />
       <Screen {...screenProps} surface="bg-transparent" />
     </View>
   );

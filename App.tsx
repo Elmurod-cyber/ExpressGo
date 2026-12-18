@@ -1,7 +1,7 @@
 import "./global.css";
 import { useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
-import { Platform, View } from "react-native";
+import { Platform, StatusBar as RNStatusBar, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SessionProvider } from "./src/context/Session";
 import { AreaProvider } from "./src/context/Area";
@@ -37,10 +37,16 @@ export default function App() {
     void downloadUpdateInBackground();
     void registerForPushNotificationsAsync();
   }, []);
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    RNStatusBar.setTranslucent(true);
+    RNStatusBar.setBackgroundColor("#00000000");
+    RNStatusBar.setBarStyle(night ? "light-content" : "dark-content");
+  }, [night]);
 
   return (
     <SafeAreaProvider style={{ flex: 1, width: "100%" }}>
-      <StatusBar style={night ? "light" : "dark"} />
+      <StatusBar style={night ? "light" : "dark"} translucent backgroundColor="transparent" />
       <SessionProvider>
         <AreaProvider>
           <View

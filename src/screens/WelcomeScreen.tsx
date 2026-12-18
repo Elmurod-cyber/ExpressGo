@@ -367,7 +367,7 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
     <View className="flex-1">
       <HomePlaceWash night={night} />
       <Screen compact surface="bg-transparent">
-      <StatusBar style={night ? "light" : "dark"} />
+      <StatusBar style={night ? "light" : "dark"} translucent backgroundColor="transparent" />
       <View className="px-5 pb-6 pt-1">
         <View className="flex-row items-center">
           <BrandSheet />
@@ -682,11 +682,11 @@ const homeArtDay = {
   market: require("../../assets/home/market-day.jpg"),
 };
 
-const REGISTAN_DAY = require("../../assets/images/themes/samarkand_registan_square_day.webp");
+const REGISTAN_DAY = require("../../assets/images/themes/samarkand_registan_square_hd_day.jpg");
 const REGISTAN_NIGHT = require("../../assets/images/themes/samarkand_registan_square_night.webp");
 const NEST_ONE_DAY = require("../../assets/images/themes/tashkent_nest_one_hd_day.webp");
 const NEST_ONE_NIGHT = require("../../assets/images/themes/tashkent_nest_one_night.webp");
-const DAY_SKY = "#E4D4B5";
+const DAY_SKY = "#5AA0D4";
 const NIGHT_SKY = "#0B1220";
 
 function HomePlaceWash({ night }: { night: boolean }) {
@@ -700,9 +700,9 @@ function HomePlaceWash({ night }: { night: boolean }) {
     >
       <Image
         source={night ? REGISTAN_NIGHT : REGISTAN_DAY}
-        style={{ width: "136%", aspectRatio: 544 / 367, marginLeft: "-18%", marginTop: -48, zIndex: 1 }}
+        style={{ width: "148%", aspectRatio: 1024 / 768, marginLeft: "-42%", marginTop: -90, zIndex: 1 }}
         resizeMode="contain"
-        resizeMethod="resize"
+        resizeMethod="scale"
         fadeDuration={0}
       />
       <View style={{ flex: 1, marginTop: -52 }}>

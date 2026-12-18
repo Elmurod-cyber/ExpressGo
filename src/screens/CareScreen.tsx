@@ -62,7 +62,7 @@ export function CareScreen({ onBack, mineOnly = false, startOfferId = null }: { 
 
   if (mineOnly) {
     return (
-      <DayScreen place="care" cover={false} compact>
+      <DayScreen place="care" compact>
         <View className="px-5 pb-8 pt-3">
           <Header title={t("city.tile_barber")} onBack={onBack} />
           {mine.length === 0 ? (
@@ -89,7 +89,7 @@ export function CareScreen({ onBack, mineOnly = false, startOfferId = null }: { 
 
   if (!offer) {
     return (
-      <DayScreen place="care" cover={false} compact>
+      <DayScreen place="care" compact>
         <View className="px-5 pb-8 pt-3">
           <Header title={t("city.tile_barber")} onBack={onBack} />
           <Text className="mt-3 text-sm leading-5 text-muted">{t("care.note")}</Text>
@@ -125,7 +125,7 @@ export function CareScreen({ onBack, mineOnly = false, startOfferId = null }: { 
   }
 
   return (
-    <DayScreen place="care" cover={false} compact>
+    <DayScreen place="care" compact>
       <View className="px-5 pb-8 pt-3">
         <Header title={offer.name[lang]} onBack={() => setOffer(null)} />
         <Text className="mt-3 text-sm text-muted">{offer.line[lang]}</Text>
