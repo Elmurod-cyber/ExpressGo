@@ -9,8 +9,8 @@ export const NIGHT_SKY = "#0B1220";
 
 export const PLACE_BG = {
   care: {
-    day: require("../../assets/images/themes/andijan_babur_phone_day.webp"),
-    night: require("../../assets/images/themes/andijan_babur_phone_night.webp"),
+    day: require("../../assets/images/themes/tashkent_clinic_care_day.jpg"),
+    night: require("../../assets/images/themes/tashkent_clinic_care_night.jpg"),
   },
   build: {
     day: require("../../assets/images/themes/khiva_itchan_day.webp"),
@@ -21,16 +21,16 @@ export const PLACE_BG = {
     night: require("../../assets/images/themes/chimgan_road_night.webp"),
   },
   delivery: {
-    day: require("../../assets/images/themes/tashkent_temur_statue_day.webp"),
-    night: require("../../assets/images/themes/tashkent_temur_statue_night.webp"),
+    day: require("../../assets/images/themes/tashkent_courier_delivery_day.jpg"),
+    night: require("../../assets/images/themes/tashkent_courier_delivery_night.jpg"),
   },
   market: {
     day: require("../../assets/images/themes/chorsu_bazaar_day.webp"),
     night: require("../../assets/images/themes/chorsu_bazaar_night.webp"),
   },
   food: {
-    day: require("../../assets/images/themes/tashkent_tv_tower_day.webp"),
-    night: require("../../assets/images/themes/tashkent_tv_tower_night.webp"),
+    day: require("../../assets/images/themes/tashkent_food_table_day.jpg"),
+    night: require("../../assets/images/themes/tashkent_food_table_night.jpg"),
   },
 } as const;
 
@@ -54,12 +54,20 @@ export function DayPlaceWash({
   const night = useNight();
   const img = place ? (night ? PLACE_BG[place].night : PLACE_BG[place].day) : source;
   const [{ width, height }, setBox] = useState({ width: 0, height: 0 });
-  const liveShiftY = shiftY || (place === "care" && !night ? 5 : 0);
+  const liveShiftY = shiftY;
   const shifting = shiftX !== 0 || liveShiftY !== 0;
   const offsetY = Math.round((height * liveShiftY) / 100);
   const offsetX = Math.round((width * shiftX) / 100);
   const extraY = Math.abs(offsetY);
-  const wash = night ? NIGHT_SKY : place === "care" ? "#CDB89A" : DAY_SKY;
+  const wash = night
+    ? NIGHT_SKY
+    : place === "care"
+      ? "#D7E4EC"
+      : place === "food"
+        ? "#3D2918"
+        : place === "delivery"
+          ? "#8FA3B5"
+          : DAY_SKY;
   if (!img) return null;
   return (
     <View

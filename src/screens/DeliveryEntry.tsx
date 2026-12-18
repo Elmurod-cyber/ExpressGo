@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { DayHeadBar, DayScreen } from "../components/DayPlaceWash";
 import { statusLabel } from "../components/orderStatus";
@@ -25,7 +25,7 @@ export function DeliveryEntry({
   const t = useT();
   const night = useNight();
   return (
-    <DayScreen place="delivery" shiftY={22} compact>
+    <DayScreen place="delivery" compact>
       <View className="px-4 pb-6 pt-2">
         <DayHeadBar className="mb-3 self-start">
           <Pressable onPress={onBack} accessibilityRole="button" className="flex-row items-center py-1 pr-2">
@@ -33,17 +33,9 @@ export function DeliveryEntry({
             <Text className="ml-1 text-sm font-semibold text-[#C2410C]">{t("build.back")}</Text>
           </Pressable>
         </DayHeadBar>
-        <View className="overflow-hidden rounded-[28px] bg-[#121212]">
-          <Image
-            source={require("../../assets/delivery/delivery-courier.jpg")}
-            style={{ width: "100%", height: 280 }}
-            resizeMode="cover"
-            accessibilityLabel={t("city.tile_delivery")}
-          />
-          <View className="absolute inset-x-0 bottom-0 bg-black/55 px-5 pb-5 pt-10">
-            <Text className="text-3xl font-bold text-white">{t("city.tile_delivery")}</Text>
-            <Text className="mt-2 text-base leading-6 text-white">{t("deliver.entry_body")}</Text>
-          </View>
+        <View className="rounded-[28px] bg-black/40 px-5 py-5">
+          <Text className="text-3xl font-bold text-white">{t("city.tile_delivery")}</Text>
+          <Text className="mt-2 text-base leading-6 text-white">{t("deliver.entry_body")}</Text>
         </View>
         <Pressable
           onPress={onOrder}
