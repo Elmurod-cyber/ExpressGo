@@ -105,6 +105,10 @@ export function MarketScreen({
   const config = catalog?.config;
   const quote = config ? quoteMarket(items, products, config) : null;
   const count = cartCount(items);
+  const openCart = () => setPage(count > 0 ? "cart" : "shop");
+  const shopCart = page === "shop" && count > 0 && quote;
+  const dockCart = Boolean(account) && shopCart;
+  const guestCart = !account && shopCart;
 
   if (mineOnly) {
     return <MarketOrders onBack={onBack} />;
@@ -140,25 +144,16 @@ export function MarketScreen({
   return (
     <DayScreen
       place="market"
-      compact>
+      compact
       footer={
-        page === "shop" && count > 0 && quote ? (
-          <Pressable
-            onPress={() => setPage("cart")}
-            accessibilityRole="button"
-            className="mx-4 mb-3 flex-row items-center rounded-2xl bg-[#059669] px-4 py-3.5 active:opacity-90"
-          >
-            <Ionicons name="cart" size={18} color="#FFFFFF" />
-            <Text className="ml-2 flex-1 text-sm font-bold text-white">
-              {t("market.cart")} · {count}
-            </Text>
-            <Text className="text-sm font-bold text-white">{formatMoney(quote.goodsTotal)}</Text>
-          </Pressable>
+        dockCart && quote ? (
+          <CartStrip count={count} total={formatMoney(quote.goodsTotal)} onPress={() => setPage("cart")} docked />
         ) : null
       }
     >
       <View className="px-4 pb-8 pt-3">
-        <MarketHeader title={t("city.tile_market")} onBack={headerBack} cartCount={count} onCart={() => setPage(count > 0 ? "cart" : "shop")} />
+        <MarketHeader title={t("city.tile_market")} onBack={headerBack} cartCount={count} onCart={openCart} />
+        {guestCart && quote ? <CartStrip count={count} total={formatMoney(quote.goodsTotal)} onPress={() => setPage("cart")} /> : null}
         {page === "shop" ? (
           <ShopPane
             catalog={catalog}
@@ -262,12 +257,24 @@ function ShopPane({
 
   return (
     <>
-      <Pressable onPress={onAddress} accessibilityRole="button" className="mt-3 flex-row items-center self-start">
-        <Ionicons name="location" size={16} color="#FF8A00" />
-        <Text className="ml-1.5 text-sm font-semibold text-ink">{addressLabel}</Text>
+      <Pressable
+        onPress={onAddress}
+        accessibilityRole="button"
+        className={`mt-3 flex-row items-center rounded-2xl px-3 py-2.5 ${night ? "bg-[#1A2E24]" : "bg-white"}`}
+      >
+        <View className="h-9 w-9 items-center justify-center rounded-full bg-[#059669]">
+          <Ionicons name="location" size={16} color="#FFFFFF" />
+        </View>
+        <View className="ml-3 min-w-0 flex-1">
+          <Text className="text-[11px] font-medium text-muted">{t("market.deliver_to")}</Text>
+          <Text className="mt-0.5 text-sm font-semibold text-ink" numberOfLines={1}>
+            {addressLabel}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={16} color="#98A2B3" />
       </Pressable>
-      <View className="mt-3 flex-row items-center rounded-2xl border border-line bg-card px-3">
-        <Ionicons name="search" size={18} color="#98A2B3" />
+      <View className={`mt-2.5 flex-row items-center rounded-full px-3 ${night ? "border border-[#14532D] bg-[#1A2E24]" : "border border-[#D1FAE5] bg-white"}`}>
+        <Ionicons name="search" size={16} color="#059669" />
         <TextInput
           value={find}
           onChangeText={onFind}
@@ -275,7 +282,7 @@ function ShopPane({
           placeholderTextColor="#98A2B3"
           returnKeyType="search"
           accessibilityRole="search"
-          className="ml-2 h-12 flex-1 bg-transparent text-base text-ink"
+          className="ml-2 h-10 flex-1 bg-transparent text-sm text-ink"
           style={{ padding: 0 }}
         />
         {find.trim() ? (
@@ -284,22 +291,33 @@ function ShopPane({
           </Pressable>
         ) : null}
       </View>
-      {catalog ? (
-        <View className={`mt-3 rounded-2xl px-3 py-2.5 ${night ? "bg-[#1A2E24]" : "bg-[#ECFDF5]"}`}>
-          <Text className={`text-xs font-semibold ${night ? "text-[#6EE7B7]" : "text-[#047857]"}`}>
-            {t("market.free_note", { money: formatMoney(catalog.config.freeDeliveryMin) })}
-          </Text>
-          {quote && quote.goodsTotal > 0 && !quote.free ? (
-            <Text className="mt-1 text-xs text-muted">{t("market.free_left", { money: formatMoney(quote.remaining) })}</Text>
-          ) : null}
-        </View>
-      ) : null}
+      {catalog ? <FreeDeliveryNote min={catalog.config.freeDeliveryMin} quote={quote} /> : null}
 
-      <View className="mt-3 overflow-hidden rounded-[28px] bg-[#121212] px-5 py-5">
-        <View className="absolute -right-8 -top-10 h-36 w-36 rounded-full bg-[#059669]/30" />
-        <Text className="text-sm font-medium text-[#6EE7B7]">{t("city.tile_market")}</Text>
-        <Text className="mt-2 text-lg font-bold text-white">{t("market.banner_title")}</Text>
-        <Text className="mt-1 text-sm leading-5 text-white/70">{t("market.banner_body")}</Text>
+      <View className="mt-3 overflow-hidden rounded-3xl bg-[#065F46] px-4 py-4">
+        <View className="flex-row items-center">
+          <View className="min-w-0 flex-1 pr-2">
+            <Text className="text-[11px] font-semibold text-[#6EE7B7]">{t("city.tile_market")}</Text>
+            <Text className="mt-1 text-base font-bold text-white">{t("market.banner_title")}</Text>
+            <Text className="mt-1 text-xs leading-4 text-white/70">{t("market.banner_body")}</Text>
+          </View>
+          <View className="flex-row items-center">
+            {(catalog?.products ?? []).slice(0, 3).map((product, index) => (
+              <Image
+                key={product.id}
+                source={product.image}
+                style={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: 14,
+                  marginLeft: index === 0 ? 0 : -10,
+                  borderWidth: 2,
+                  borderColor: "#065F46",
+                }}
+                resizeMode="cover"
+              />
+            ))}
+          </View>
+        </View>
       </View>
 
       <View className="mt-4 flex-row flex-wrap" style={{ gap: 8 }}>
@@ -546,6 +564,55 @@ function Row({ label, value }: { label: string; value: string }) {
     <View className="mt-1 flex-row items-center justify-between">
       <Text className="text-sm text-muted">{label}</Text>
       <Text className="text-sm font-semibold text-ink">{value}</Text>
+    </View>
+  );
+}
+
+function CartStrip({
+  count,
+  total,
+  onPress,
+  docked = false,
+}: {
+  count: number;
+  total: string;
+  onPress: () => void;
+  docked?: boolean;
+}) {
+  const t = useT();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      className={`${docked ? "mx-4 mb-3" : "mt-3"} flex-row items-center rounded-2xl bg-[#047857] px-4 py-3.5 active:opacity-90`}
+    >
+      <Ionicons name="cart" size={18} color="#FFFFFF" />
+      <Text className="ml-2 flex-1 text-sm font-bold text-white">
+        {t("market.cart")} · {count}
+      </Text>
+      <Text className="text-sm font-bold text-white">{total}</Text>
+    </Pressable>
+  );
+}
+
+function FreeDeliveryNote({ min, quote }: { min: number; quote: ReturnType<typeof quoteMarket> | null }) {
+  const t = useT();
+  const night = useNight();
+  const spent = quote?.goodsTotal ?? 0;
+  const ratio = min <= 0 ? 1 : Math.min(1, spent / min);
+  const reached = spent >= min;
+  const label =
+    spent <= 0
+      ? t("market.free_note", { money: formatMoney(min) })
+      : reached
+        ? t("market.free_congrats")
+        : t("market.free_left", { money: formatMoney(quote?.remaining ?? Math.max(0, min - spent)) });
+  return (
+    <View className={`mt-2.5 rounded-2xl px-3 py-2.5 ${night ? "bg-[#1A2E24]" : "bg-[#ECFDF5]"}`}>
+      <Text className={`text-xs font-semibold ${night ? "text-[#6EE7B7]" : "text-[#047857]"}`}>{label}</Text>
+      <View className={`mt-2 h-1.5 overflow-hidden rounded-full ${night ? "bg-[#14532D]" : "bg-[#A7F3D0]"}`}>
+        <View style={{ width: `${Math.round(ratio * 100)}%`, height: "100%", backgroundColor: reached ? "#059669" : "#34D399" }} />
+      </View>
     </View>
   );
 }
