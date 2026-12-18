@@ -5,7 +5,7 @@ import { ActivityIndicator, Image, Linking, Modal, Pressable, ScrollView, Text, 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { Screen } from "../components/Screen";
+import { DayHeadBar, DayScreen } from "../components/DayPlaceWash";
 import { useSession, useT } from "../context/Session";
 import { useArea } from "../context/Area";
 import { matchesArea, placeGroups } from "../server/places";
@@ -85,12 +85,14 @@ export function BuildScreen({ onBack, onNeedAccount, mineOnly = false }: { onBac
   }
 
   return (
-    <Screen compact>
+    <DayScreen place="build" compact>
       <View className="px-4 pb-8 pt-2">
-        <Pressable onPress={leave} accessibilityRole="button" className="mb-3 flex-row items-center self-start">
-          <Ionicons name="chevron-back" size={20} color="#C2410C" />
-          <Text className="ml-1 text-sm font-semibold text-[#C2410C]">{t("build.back")}</Text>
-        </Pressable>
+        <DayHeadBar className="mb-3 self-start">
+          <Pressable onPress={leave} accessibilityRole="button" className="flex-row items-center py-1 pr-2">
+            <Ionicons name="chevron-back" size={20} color="#C2410C" />
+            <Text className="ml-1 text-sm font-semibold text-[#C2410C]">{t("build.back")}</Text>
+          </Pressable>
+        </DayHeadBar>
 
         {side === "entry" ? <BuildEntry onHire={() => enter()} /> : null}
 
@@ -123,7 +125,7 @@ export function BuildScreen({ onBack, onNeedAccount, mineOnly = false }: { onBac
           <MineAds kind={ownKind} phone={profile.phone} token={profile.token ?? ""} onEdit={(card) => openForm(card.kind, card, true)} />
         ) : null}
       </View>
-    </Screen>
+    </DayScreen>
   );
 }
 
@@ -237,7 +239,9 @@ function Board({
   const t = useT();
   return (
     <View>
-      <Text className="text-2xl font-bold text-ink">{title}</Text>
+      <DayHeadBar>
+        <Text className="px-1 py-0.5 text-2xl font-bold text-ink">{title}</Text>
+      </DayHeadBar>
       <Pressable onPress={onPost} accessibilityRole="button" className="mt-4 flex-row items-center justify-center rounded-full bg-[#C2410C] py-4 active:opacity-90">
         <Ionicons name="add" size={18} color="#FFFFFF" />
         <Text className="ml-2 text-base font-bold text-white">{actionLabel}</Text>

@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { DayHeadBar } from "./DayPlaceWash";
 import { useT } from "../context/Session";
 import { useNight } from "../services/theme";
 
@@ -17,7 +18,7 @@ export function MarketHeader({
   const t = useT();
   const night = useNight();
   return (
-    <View className="flex-row items-center">
+    <DayHeadBar className="flex-row items-center">
       <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t("market.back")} className="h-10 w-10 items-center justify-center">
         <Ionicons name="chevron-back" size={22} color="#155EEF" />
       </Pressable>
@@ -37,6 +38,6 @@ export function MarketHeader({
           </View>
         ) : null}
       </Pressable>
-    </View>
+    </DayHeadBar>
   );
 }

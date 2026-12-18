@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
-import { Screen } from "../components/Screen";
+import { DayHeadBar, DayScreen } from "../components/DayPlaceWash";
 import { useSession, useT } from "../context/Session";
 import { api } from "../services/api";
 import { getSessionToken } from "../services/sessionToken";
@@ -124,13 +124,15 @@ export function IntercityScreen({
   }
 
   return (
-    <Screen compact>
+    <DayScreen place="trip" compact>
       <View className="px-5 pt-2">
-        <Pressable onPress={leave} accessibilityRole="button" className="mb-3 flex-row items-center">
-          <Ionicons name="chevron-back" size={20} color="#155EEF" />
-          <Text className="ml-1 text-sm font-semibold text-brand">{t("trip.back")}</Text>
-        </Pressable>
-        <Text className="text-2xl font-bold text-ink">{t("welcome.trip")}</Text>
+        <DayHeadBar className="mb-3">
+          <Pressable onPress={leave} accessibilityRole="button" className="flex-row items-center py-0.5">
+            <Ionicons name="chevron-back" size={20} color="#155EEF" />
+            <Text className="ml-1 text-sm font-semibold text-brand">{t("trip.back")}</Text>
+          </Pressable>
+          <Text className="px-1 pb-1 text-2xl font-bold text-ink">{t("welcome.trip")}</Text>
+        </DayHeadBar>
 
         {side === "pick" && !signing ? (
           <View className="mt-5">
@@ -171,7 +173,7 @@ export function IntercityScreen({
           />
         ) : null}
       </View>
-    </Screen>
+    </DayScreen>
   );
 }
 
@@ -184,23 +186,17 @@ export function TripEntry({
 }) {
   const t = useT();
   return (
-    <Screen compact>
+    <DayScreen place="trip" compact>
       <View className="px-4 pt-2 pb-6">
-        <Pressable onPress={onBack} accessibilityRole="button" className="mb-3 flex-row items-center self-start">
-          <Ionicons name="chevron-back" size={20} color="#C2410C" />
-          <Text className="ml-1 text-sm font-semibold text-[#C2410C]">{t("trip.back")}</Text>
-        </Pressable>
-        <View className="overflow-hidden rounded-[28px] bg-[#121212]">
-          <Image
-            source={require("../../assets/trip/trip-road.jpg")}
-            style={{ width: "100%", height: 280 }}
-            resizeMode="cover"
-            accessibilityLabel={t("trip.entry_title")}
-          />
-          <View className="absolute inset-x-0 bottom-0 bg-black/55 px-5 pb-5 pt-10">
-            <Text className="text-3xl font-bold text-white">{t("trip.entry_title")}</Text>
-            <Text className="mt-2 text-base leading-6 text-white">{t("trip.entry_body")}</Text>
-          </View>
+        <DayHeadBar className="mb-3 self-start">
+          <Pressable onPress={onBack} accessibilityRole="button" className="flex-row items-center py-1 pr-2">
+            <Ionicons name="chevron-back" size={20} color="#C2410C" />
+            <Text className="ml-1 text-sm font-semibold text-[#C2410C]">{t("trip.back")}</Text>
+          </Pressable>
+        </DayHeadBar>
+        <View className="rounded-[28px] bg-black/40 px-5 py-5">
+          <Text className="text-3xl font-bold text-white">{t("trip.entry_title")}</Text>
+          <Text className="mt-2 text-base leading-6 text-white">{t("trip.entry_body")}</Text>
         </View>
         <Pressable
           onPress={onRider}
@@ -212,7 +208,7 @@ export function TripEntry({
         </Pressable>
         <LiveTrips />
       </View>
-    </Screen>
+    </DayScreen>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Screen } from "../components/Screen";
+import { DayHeadBar, DayScreen } from "../components/DayPlaceWash";
 import { useSession, useT } from "../context/Session";
 import { CARE_MONTH, CARE_OFFERS, CARE_TIMES, CARE_WEEK, careDayKey, careUpcoming, type CareOffer } from "../data/careOffers";
 import { bookCare, cancelCareBooking, readCareBookings, type CareBooking } from "../services/careBookings";
@@ -62,7 +62,7 @@ export function CareScreen({ onBack, mineOnly = false, startOfferId = null }: { 
 
   if (mineOnly) {
     return (
-      <Screen compact>
+      <DayScreen place="care" cover={false} compact>
         <View className="px-5 pb-8 pt-3">
           <Header title={t("city.tile_barber")} onBack={onBack} />
           {mine.length === 0 ? (
@@ -83,13 +83,13 @@ export function CareScreen({ onBack, mineOnly = false, startOfferId = null }: { 
             ))
           )}
         </View>
-      </Screen>
+      </DayScreen>
     );
   }
 
   if (!offer) {
     return (
-      <Screen compact>
+      <DayScreen place="care" cover={false} compact>
         <View className="px-5 pb-8 pt-3">
           <Header title={t("city.tile_barber")} onBack={onBack} />
           <Text className="mt-3 text-sm leading-5 text-muted">{t("care.note")}</Text>
@@ -120,12 +120,12 @@ export function CareScreen({ onBack, mineOnly = false, startOfferId = null }: { 
             </Pressable>
           ))}
         </View>
-      </Screen>
+      </DayScreen>
     );
   }
 
   return (
-    <Screen compact>
+    <DayScreen place="care" cover={false} compact>
       <View className="px-5 pb-8 pt-3">
         <Header title={offer.name[lang]} onBack={() => setOffer(null)} />
         <Text className="mt-3 text-sm text-muted">{offer.line[lang]}</Text>
@@ -187,14 +187,14 @@ export function CareScreen({ onBack, mineOnly = false, startOfferId = null }: { 
           </View>
         ) : null}
       </View>
-    </Screen>
+    </DayScreen>
   );
 }
 
 function Header({ title, onBack }: { title: string; onBack: () => void }) {
   const t = useT();
   return (
-    <View className="flex-row items-center">
+    <DayHeadBar className="flex-row items-center">
       <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t("build.back")} className="h-10 w-10 items-center justify-center">
         <Ionicons name="chevron-back" size={22} color="#155EEF" />
       </Pressable>
@@ -202,6 +202,6 @@ function Header({ title, onBack }: { title: string; onBack: () => void }) {
         {title}
       </Text>
       <View className="h-10 w-10" />
-    </View>
+    </DayHeadBar>
   );
 }

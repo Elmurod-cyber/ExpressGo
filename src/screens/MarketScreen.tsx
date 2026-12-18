@@ -3,7 +3,7 @@ import { useDebounced } from "../hooks/useDebounced";
 import { foldSearch, rankMatches } from "../services/uzbekAddress";
 import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Screen } from "../components/Screen";
+import { DayHeadBar, DayScreen } from "../components/DayPlaceWash";
 import { Field } from "../components/Field";
 import { MarketHeader } from "../components/MarketHeader";
 import { MarketProductCard } from "../components/MarketProductCard";
@@ -138,8 +138,9 @@ export function MarketScreen({
   };
 
   return (
-    <Screen
-      compact
+    <DayScreen
+      place="market"
+      compact>
       footer={
         page === "shop" && count > 0 && quote ? (
           <Pressable
@@ -208,7 +209,7 @@ export function MarketScreen({
           />
         ) : null}
       </View>
-    </Screen>
+    </DayScreen>
   );
 }
 
@@ -574,7 +575,7 @@ function PlacedCard({
 }) {
   const t = useT();
   return (
-    <Screen compact>
+    <DayScreen place="market" compact>
       <View className="px-4 pb-8 pt-3">
         <MarketHeader title={t("city.tile_market")} onBack={onBack} cartCount={0} onCart={() => undefined} />
         <View className="mt-6 items-center rounded-3xl bg-card px-5 py-8">
@@ -589,7 +590,7 @@ function PlacedCard({
           <Text className="text-base font-bold text-[#171717]">{t("market.shop")}</Text>
         </Pressable>
       </View>
-    </Screen>
+    </DayScreen>
   );
 }
 
@@ -639,9 +640,15 @@ export function MarketOrders({ onBack }: { onBack?: () => void }) {
   }
 
   return (
-    <Screen compact>
+    <DayScreen place="market" compact>
       <View className="px-4 pb-8 pt-3">
-        {onBack ? <MarketHeader title={t("market.mine")} onBack={onBack} cartCount={0} onCart={() => undefined} /> : <Text className="text-xl font-bold text-ink">{t("market.mine")}</Text>}
+        {onBack ? (
+          <MarketHeader title={t("market.mine")} onBack={onBack} cartCount={0} onCart={() => undefined} />
+        ) : (
+          <DayHeadBar>
+            <Text className="px-2 py-1 text-xl font-bold text-ink">{t("market.mine")}</Text>
+          </DayHeadBar>
+        )}
         <View className="mt-3 flex-row">
           <Pressable
             onPress={() => setSection("active")}
@@ -695,7 +702,7 @@ export function MarketOrders({ onBack }: { onBack?: () => void }) {
           ))
         )}
       </View>
-    </Screen>
+    </DayScreen>
   );
 }
 

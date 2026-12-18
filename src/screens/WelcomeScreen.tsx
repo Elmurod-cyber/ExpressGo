@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useDebounced } from "../hooks/useDebounced";
-import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 import { Screen } from "../components/Screen";
@@ -364,7 +364,9 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
 
   return dock(
     <ScreenEnter>
-    <Screen compact>
+    <View className="flex-1">
+      <HomePlaceWash night={night} />
+      <Screen compact surface="bg-transparent">
       <StatusBar style={night ? "light" : "dark"} />
       <View className="px-5 pb-6 pt-1">
         <View className="flex-row items-center">
@@ -450,11 +452,11 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
             <>
               <View className="flex-row" style={{ gap: 8 }}>
                 <ServiceTile art={tiles.food} label={t("home.food")} width={tile} height={tileH} light={!night} onPress={() => pickFeed("food")} />
-                <ServiceTile art={tiles.barber} label={t("city.tile_barber")} width={tile} height={tileH} light={!night} onPress={() => pickFeed("barber")} />
+                <ServiceTile art={tiles.car} label={t("city.tile_trip")} width={tile} height={tileH} light={!night} onPress={() => pickFeed("trips")} />
                 <ServiceTile art={tiles.build} label={t("city.tile_builder")} width={tile} height={tileH} light={!night} labelLow onPress={() => pickFeed("builder")} />
               </View>
               <View className="mt-2 flex-row" style={{ gap: 8 }}>
-                <ServiceTile art={tiles.car} label={t("city.tile_trip")} width={tile} height={tileH} light={!night} onPress={() => pickFeed("trips")} />
+                <ServiceTile art={tiles.barber} label={t("city.tile_barber")} width={tile} height={tileH} light={!night} onPress={() => pickFeed("barber")} />
                 <ServiceTile
                   art={tiles.scooter}
                   label={t("city.tile_delivery")}
@@ -589,6 +591,7 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
         {error ? <Text className="mt-2 text-sm text-[#F04438]">{error}</Text> : null}
       </View>
     </Screen>
+    </View>
     </ScreenEnter>,
   );
 }
@@ -678,6 +681,47 @@ const homeArtDay = {
   barber: require("../../assets/home/services-day.jpg"),
   market: require("../../assets/home/market-day.jpg"),
 };
+
+const REGISTAN_DAY = require("../../assets/images/themes/samarkand_registan_square_day.webp");
+const REGISTAN_NIGHT = require("../../assets/images/themes/samarkand_registan_square_night.webp");
+const NEST_ONE_DAY = require("../../assets/images/themes/tashkent_nest_one_hd_day.webp");
+const NEST_ONE_NIGHT = require("../../assets/images/themes/tashkent_nest_one_night.webp");
+const DAY_SKY = "#E4D4B5";
+const NIGHT_SKY = "#0B1220";
+
+function HomePlaceWash({ night }: { night: boolean }) {
+  const sky = night ? NIGHT_SKY : DAY_SKY;
+  const seam = night ? "12, 22, 40" : "216, 204, 180";
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[StyleSheet.absoluteFill, { backgroundColor: sky, overflow: "hidden", pointerEvents: "none", flexDirection: "column" }]}
+    >
+      <Image
+        source={night ? REGISTAN_NIGHT : REGISTAN_DAY}
+        style={{ width: "136%", aspectRatio: 544 / 367, marginLeft: "-18%", marginTop: -48, zIndex: 1 }}
+        resizeMode="contain"
+        resizeMethod="resize"
+        fadeDuration={0}
+      />
+      <View style={{ flex: 1, marginTop: -52 }}>
+        <Image
+          source={night ? NEST_ONE_NIGHT : NEST_ONE_DAY}
+          style={{ flex: 1, width: "100%" }}
+          resizeMode="cover"
+          resizeMethod="scale"
+          fadeDuration={0}
+        />
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0 }}>
+          {[0.88, 0.7, 0.52, 0.36, 0.22, 0.12, 0.06, 0.02].map((opacity, index) => (
+            <View key={index} style={{ height: 11, backgroundColor: `rgba(${seam}, ${opacity})` }} />
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
 
 function HomeAd({
   art,

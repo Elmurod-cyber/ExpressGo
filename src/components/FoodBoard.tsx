@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Dimensions, Image, Keyboard, Linking, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
+import { DayPlaceWash } from "./DayPlaceWash";
 import { Screen } from "./Screen";
 import { keyboardFrameTop, useKeyboardOverlap } from "../services/keyboardInset";
 import { FoodHeader } from "./FoodHeader";
@@ -82,6 +83,7 @@ export function FoodScreen({
   startDishId?: string | null;
 }) {
   const t = useT();
+  const night = useNight();
   const overlap = useKeyboardOverlap();
   const { account } = useSession();
   const customer: FoodProfile | null = account
@@ -161,7 +163,9 @@ export function FoodScreen({
     : FOOD_PLACES;
 
   return (
-    <Screen scroll={false}>
+    <View className="flex-1">
+      <DayPlaceWash place="food" shiftY={18} shiftX={22} />
+      <Screen scroll={false} surface="bg-transparent">
       <View className="min-h-0 flex-1">
       <View className="px-4">
         <FoodHeader
@@ -208,6 +212,7 @@ export function FoodScreen({
       </ScrollView>
       </View>
     </Screen>
+    </View>
   );
 }
 
@@ -621,7 +626,9 @@ function PlaceMenu({
   ) : null;
 
   return (
-    <Screen scroll={false}>
+    <View className="flex-1">
+      <DayPlaceWash place="food" shiftY={18} shiftX={22} />
+      <Screen scroll={false} surface="bg-transparent">
       <View className="min-h-0 flex-1">
         <View className="px-4">
           <FoodHeader title={place.name} onBack={onBack} cartCount={count} onCart={() => pageScroll.current?.scrollTo({ y: 0, animated: true })} />
@@ -727,6 +734,7 @@ function PlaceMenu({
         </ScrollView>
       </View>
     </Screen>
+    </View>
   );
 }
 

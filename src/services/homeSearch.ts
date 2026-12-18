@@ -42,11 +42,11 @@ export function homeSuggestions(input: {
       fields: [...both("home.food"), "taom", "fastfud", "fastfood", "oshxona", "restoran", "еда", "фастфуд"],
     },
     {
-      id: "sec-barber",
-      title: label("city.tile_barber"),
+      id: "sec-trips",
+      title: label("city.tile_trip"),
       hint: label("home.hit_section"),
-      go: "barber",
-      fields: [...both("city.tile_barber"), "xizmat", "xizmatlar", "klinika", "uzi", "услуги", "клиника"],
+      go: "trips",
+      fields: [...both("city.tile_trip"), "shaharlararo", "yolovchi", "taksi", "mashina", "межгород", "такси"],
     },
     {
       id: "sec-builder",
@@ -56,11 +56,11 @@ export function homeSuggestions(input: {
       fields: [...both("city.tile_builder"), "quruvchi", "santexnik", "usta", "строитель", "сантехник"],
     },
     {
-      id: "sec-trips",
-      title: label("city.tile_trip"),
+      id: "sec-barber",
+      title: label("city.tile_barber"),
       hint: label("home.hit_section"),
-      go: "trips",
-      fields: [...both("city.tile_trip"), "shaharlararo", "yolovchi", "taksi", "mashina", "межгород", "такси"],
+      go: "barber",
+      fields: [...both("city.tile_barber"), "xizmat", "xizmatlar", "klinika", "uzi", "услуги", "клиника"],
     },
     {
       id: "sec-jobs",

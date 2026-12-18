@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Screen } from "../components/Screen";
+import { DayHeadBar, DayScreen } from "../components/DayPlaceWash";
 import { statusLabel } from "../components/orderStatus";
 import { useT } from "../context/Session";
 import { formatMoney } from "../services/money";
@@ -25,12 +25,14 @@ export function DeliveryEntry({
   const t = useT();
   const night = useNight();
   return (
-    <Screen compact>
+    <DayScreen place="delivery" shiftY={22} compact>
       <View className="px-4 pb-6 pt-2">
-        <Pressable onPress={onBack} accessibilityRole="button" className="mb-3 flex-row items-center self-start">
-          <Ionicons name="chevron-back" size={20} color="#C2410C" />
-          <Text className="ml-1 text-sm font-semibold text-[#C2410C]">{t("build.back")}</Text>
-        </Pressable>
+        <DayHeadBar className="mb-3 self-start">
+          <Pressable onPress={onBack} accessibilityRole="button" className="flex-row items-center py-1 pr-2">
+            <Ionicons name="chevron-back" size={20} color="#C2410C" />
+            <Text className="ml-1 text-sm font-semibold text-[#C2410C]">{t("build.back")}</Text>
+          </Pressable>
+        </DayHeadBar>
         <View className="overflow-hidden rounded-[28px] bg-[#121212]">
           <Image
             source={require("../../assets/delivery/delivery-courier.jpg")}
@@ -77,6 +79,6 @@ export function DeliveryEntry({
         )}
         {children}
       </View>
-    </Screen>
+    </DayScreen>
   );
 }
