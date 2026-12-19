@@ -34,12 +34,12 @@ function maskPhone(phone: string): string {
   return `${value.slice(0, 3)}***${value.slice(-2)}`;
 }
 
-/** Express Go 202, ProBazar 206. USMS_PB_TEMPLATE_ID bo‘lsa ProBazar uchun o‘sha ID. */
+/** Express Go va Partner 214, ProBazar 206. Env bo‘lsa o‘sha ID. */
 export function usmsTemplateId(app?: string): number {
   const raw =
     app === "probazar"
       ? process.env.USMS_PB_TEMPLATE_ID?.trim() || "206"
-      : process.env.USMS_TEMPLATE_ID?.trim() || "";
+      : process.env.USMS_TEMPLATE_ID?.trim() || "214";
   const templateId = Number(raw);
   if (!Number.isInteger(templateId) || templateId <= 0) {
     throw new Error("SMS sozlanmagan. Kirish kodi yuborilmadi.");

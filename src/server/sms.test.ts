@@ -45,13 +45,17 @@ test("moderator raqami doimiy kod, SMS va testCode yo'q", () => {
   }
 });
 
-test("ProBazar USMS shabloni 206, Express Go esa USMS_TEMPLATE_ID", () => {
+test("ProBazar USMS shabloni 206, Express Go va Partner 214", () => {
   const prev = { pb: process.env.USMS_PB_TEMPLATE_ID, id: process.env.USMS_TEMPLATE_ID };
   delete process.env.USMS_PB_TEMPLATE_ID;
-  process.env.USMS_TEMPLATE_ID = "202";
+  delete process.env.USMS_TEMPLATE_ID;
   try {
     assert.equal(usmsTemplateId("probazar"), 206);
-    assert.equal(usmsTemplateId("expressgo_client"), 202);
+    assert.equal(usmsTemplateId("expressgo_client"), 214);
+    assert.equal(usmsTemplateId("expressgo_driver"), 214);
+    assert.equal(usmsTemplateId(), 214);
+    process.env.USMS_TEMPLATE_ID = "214";
+    assert.equal(usmsTemplateId("expressgo_client"), 214);
     process.env.USMS_PB_TEMPLATE_ID = "206";
     assert.equal(usmsTemplateId("probazar"), 206);
   } finally {
