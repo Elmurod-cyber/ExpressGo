@@ -2,12 +2,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { networkInterfaces } from "node:os";
 import { sendLoginCode } from "./sms";
-import { adoptFoodOrders, exportSnapshot, importSnapshot, setLoginCodeSender, useConstructionRepository, useTripRepository } from "./store";
-import { connectDeliveryDatabase } from "./deliveryPg";
-import { connectTripDatabase, listSubPaymentRows, tripRepository, upsertSubPaymentRow } from "./tripDb";
-import { exportSubPayments, importSubPayments, setSubPayPersist } from "./subPay";
-import { connectConstructionDatabase, constructionRepository } from "./constructionDb";
-import { connectFoodDatabase, listFoodOrdersForBoot, saveFoodCartRows, saveFoodOrderRow, saveFoodUserRow } from "./foodDb";
+import { adoptFoodOrders, exportSnapshot, importSnapshot, listPartnerPhones, setLoginCodeSender, useConstructionRepository, useTripRepository } from "./store";
+import { connectDeliveryDatabase, markOnce, peekOnce } from "./deliveryPg";
+import { connectTripDatabase, listSubPaymentRows, listTripPhones, tripRepository, upsertSubPaymentRow } from "./tripDb";
+import { exportSubPayments, importSubPayments, listSubPayments, setSubPayPersist } from "./subPay";
+import { purgeNonKeepAccounts } from "./deliveryService";
+import { connectConstructionDatabase, constructionRepository, listConstructionPhones } from "./constructionDb";
+import { connectFoodDatabase, listFoodOrdersForBoot, listFoodPhones, saveFoodCartRows, saveFoodOrderRow, saveFoodUserRow } from "./foodDb";
 import { setFoodNotify, setFoodPersist } from "./foodPersist";
 import { armLoginBot } from "./loginBot";
 import { armTelegram, notifyKitchen } from "./partner";
@@ -119,6 +120,26 @@ void (async () => {
   } else {
     console.warn(`Qurilish bazasi tayyor emas. ${construction.reason}`);
     console.warn("SQL: supabase/construction.sql");
+  }
+
+  if (delivery.ok) {
+    try {
+      const once = await peekOnce("purge_non_keep_2026_12_19");
+      if (once) {
+        const extra = [
+          ...listPartnerPhones(),
+          ...(await listTripPhones().catch(() => [])),
+          ...(await listConstructionPhones().catch(() => [])),
+          ...(await listFoodPhones().catch(() => [])),
+          ...listSubPayments().map((row) => row.phone),
+        ];
+        const report = await purgeNonKeepAccounts(extra);
+        await markOnce("purge_non_keep_2026_12_19");
+        console.log(`Ro'yxat tozalandi. Hisoblar: ${report.users}. Raqamlar: ${report.phones}.`);
+      }
+    } catch (caught) {
+      console.warn(caught instanceof Error ? caught.message : "Ro'yxat tozalanmadi.");
+    }
   }
 
   server.listen(PORT, "0.0.0.0", () => {

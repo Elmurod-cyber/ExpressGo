@@ -82,6 +82,15 @@ export async function connectConstructionDatabase(): Promise<{ ok: true } | { ok
   }
 }
 
+export async function listConstructionPhones(): Promise<string[]> {
+  if (!pool) return [];
+  const jobs = await pool.query("select distinct phone_number as phone from public.construction_jobs");
+  const subs = await pool.query("select distinct master_phone as phone from public.master_subscriptions").catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  return [...jobs.rows, ...subs.rows]
+    .map((row) => String(row.phone ?? ""))
+    .filter((phone) => phone.replace(/\D/g, "").length >= 9);
+}
+
 export async function forgetMasterPhone(phone: string): Promise<void> {
   if (!pool) return;
   const digits = phone.replace(/\D/g, "").slice(-9);

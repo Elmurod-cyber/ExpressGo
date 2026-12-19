@@ -250,6 +250,16 @@ function asSubPay(row: Record<string, unknown>): SubPayment {
   };
 }
 
+export async function listTripPhones(): Promise<string[]> {
+  if (!pool) return [];
+  const ads = await pool.query("select distinct owner_phone as phone from public.eg_trip_ads");
+  const passes = await pool.query("select distinct phone from public.eg_driver_passes").catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  const pays = await pool.query("select distinct phone from public.eg_sub_payments").catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  return [...ads.rows, ...passes.rows, ...pays.rows]
+    .map((row) => String(row.phone ?? ""))
+    .filter((phone) => phone.replace(/\D/g, "").length >= 9);
+}
+
 export async function listSubPaymentRows(): Promise<SubPayment[]> {
   if (!pool) return [];
   const result = await pool.query(

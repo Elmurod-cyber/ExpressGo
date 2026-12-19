@@ -1877,6 +1877,24 @@ export function forgetPartnerMemory(phone: string): void {
     row.text = "";
     row.address = "";
   }
+  for (let i = guestOtps.length - 1; i >= 0; i -= 1) {
+    if (samePhone(guestOtps[i].phone, key)) guestOtps.splice(i, 1);
+  }
+  for (let i = guestSessions.length - 1; i >= 0; i -= 1) {
+    if (samePhone(guestSessions[i].phone, key)) guestSessions.splice(i, 1);
+  }
+}
+
+export function listPartnerPhones(): string[] {
+  const phones = new Set<string>();
+  for (const row of tripAccounts) phones.add(row.phone);
+  for (const row of tripPasses) phones.add(row.phone);
+  for (const row of masterSubs) phones.add(row.phone);
+  for (const row of builders) phones.add(row.phone);
+  for (const row of trips) phones.add(row.phone);
+  for (const row of guestOtps) phones.add(row.phone);
+  for (const row of guestSessions) phones.add(row.phone);
+  return [...phones];
 }
 
 export function deleteAccount(userId: string): void {

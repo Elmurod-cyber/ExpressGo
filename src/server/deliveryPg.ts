@@ -46,6 +46,24 @@ function asChallenge(row: Record<string, unknown>): LoginChallenge {
   };
 }
 
+let activePool: PgPool | null = null;
+
+export async function peekOnce(key: string): Promise<boolean> {
+  if (!activePool) return false;
+  await activePool.query("create table if not exists public.eg_meta (k text primary key, v text)");
+  const found = await activePool.query("select v from public.eg_meta where k = $1", [key]);
+  return !found.rows[0];
+}
+
+export async function markOnce(key: string): Promise<void> {
+  if (!activePool) return;
+  await activePool.query("create table if not exists public.eg_meta (k text primary key, v text)");
+  await activePool.query(
+    "insert into public.eg_meta (k, v) values ($1, $2) on conflict (k) do nothing",
+    [key, String(Date.now())],
+  );
+}
+
 class PgDeliveryRepository implements DeliveryRepository {
   private tx: Queryable | null = null;
 
@@ -355,10 +373,12 @@ export async function connectDeliveryDatabase(): Promise<{ ok: true } | { ok: fa
     for (const statement of statements) {
       await pool.query(statement);
     }
+    activePool = pool;
     useDeliveryRepository(new PgDeliveryRepository(pool), true);
     markDeliveryDatabaseReady();
     return { ok: true };
   } catch (caught) {
+    activePool = null;
     await pool.end().catch(() => undefined);
     useDeliveryRepository(null, false);
     const detail = caught instanceof Error ? caught.message : "ulanmadi";

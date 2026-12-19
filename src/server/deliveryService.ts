@@ -816,6 +816,68 @@ export async function deletePartnerAccount(phone: string): Promise<void> {
   await forgetMasterPhone(key).catch(() => undefined);
 }
 
+function keepRegisteredPhone(phone: string, isAdmin = false): boolean {
+  if (isAdmin) return true;
+  const key = digits(phone);
+  if (key.startsWith("deleted")) return true;
+  const last9 = key.slice(-9);
+  if (last9 === "900000000" || last9 === "902081155") return true;
+  return adminPhones().some((item) => key === item || key.endsWith(item.slice(-9)) || last9 === item.slice(-9));
+}
+
+async function scrubRegisteredUser(user: DeliveryUser): Promise<void> {
+  if (user.deleted) return;
+  const phone = user.phone;
+  const role = user.role;
+  user.deleted = true;
+  user.name = "O'chirilgan";
+  user.phone = `deleted${user.id}`;
+  user.photo = null;
+  user.pushToken = null;
+  user.passwordHash = null;
+  user.phoneVerified = false;
+  user.lat = null;
+  user.lng = null;
+  user.locationAt = null;
+  user.passportUri = null;
+  user.licenseUri = null;
+  user.vehicleDocUri = null;
+  user.shiftOn = false;
+  user.updatedAt = Date.now();
+  await repo().writeUser(user);
+  await repo().deleteOtp(phone, role).catch(() => undefined);
+  await repo().deleteSessionsForUser(user.id).catch(() => undefined);
+  await repo().deleteLoginChallenges(phone, role).catch(() => undefined);
+  await forgetFoodPhone(phone).catch(() => undefined);
+  await deletePartnerAccount(phone).catch(() => undefined);
+}
+
+export async function purgeNonKeepAccounts(extraPhones: string[] = []): Promise<{ users: number; phones: number }> {
+  const store = repo();
+  const users = await store.listUsers();
+  const phones = new Set<string>();
+  for (const extra of extraPhones) {
+    const key = digits(extra);
+    if (key.length >= 9) phones.add(key);
+  }
+  let usersDropped = 0;
+  for (const user of users) {
+    if (keepRegisteredPhone(user.phone, user.isAdmin)) continue;
+    phones.add(digits(user.phone));
+    await scrubRegisteredUser(user);
+    usersDropped += 1;
+  }
+  let phonesDropped = 0;
+  for (const phone of phones) {
+    if (keepRegisteredPhone(phone)) continue;
+    await deletePartnerAccount(phone).catch(() => undefined);
+    await store.deleteOtp(phone, "sender").catch(() => undefined);
+    await store.deleteOtp(phone, "courier").catch(() => undefined);
+    phonesDropped += 1;
+  }
+  return { users: usersDropped, phones: phonesDropped };
+}
+
 function timing(order: DeliveryOrder): JobTiming {
   const cancel = quoteCancel({
     status: order.status,

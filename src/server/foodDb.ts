@@ -86,6 +86,12 @@ async function userId(phone: string, name: string, address?: string): Promise<st
   return typeof id === "string" ? id : null;
 }
 
+export async function listFoodPhones(): Promise<string[]> {
+  if (!pool) return [];
+  const result = await pool.query("select phone_number as phone from public.eg_food_users");
+  return result.rows.map((row) => String(row.phone ?? "")).filter((phone) => phone.replace(/\D/g, "").length >= 9);
+}
+
 export async function forgetFoodPhone(phone: string): Promise<void> {
   if (!pool) return;
   await pool.query(
