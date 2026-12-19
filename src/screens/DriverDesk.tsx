@@ -37,7 +37,6 @@ export function DriverDesk() {
   const [phones, setPhones] = useState<Record<string, string>>({});
   const [pass, setPass] = useState<TripPass | null>(null);
   const [passReady, setPassReady] = useState(false);
-  const [renewing, setRenewing] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -134,31 +133,13 @@ export function DriverDesk() {
     }
   }
 
-  async function renewPass() {
-    if (!partner) return;
-    const driverId = partner.driverId;
-    if (!driverId) return;
-    setBusy(true);
-    setRenewing(true);
-    setError(null);
-    try {
-      setPass(await api.startTripPass(driverId));
-      setPassReady(true);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t("fail.generic"));
-    } finally {
-      setBusy(false);
-      setRenewing(false);
-    }
-  }
-
   async function reveal(tripId: string) {
     if (!partner?.driverId) return;
     setError(null);
     try {
       const shown = await api.revealTripPhone(tripId, partner.driverId);
       if (shown.ok) setPhones((prev) => ({ ...prev, [tripId]: shown.phone }));
-      else setError(t("profile.sub_pay_wait"));
+      else setError(t("profile.sub_contact_need"));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t("fail.generic"));
     }
@@ -187,12 +168,9 @@ export function DriverDesk() {
               partner={partner}
               pass={pass}
               passReady={passReady}
-              pending={renewing}
               trips={mine}
-              busy={renewing}
               onClose={() => setProfileOpen(false)}
               onOpenPhoto={() => setPhotoOpen(true)}
-              onRenew={() => void renewPass()}
             />
           </>
         ) : (

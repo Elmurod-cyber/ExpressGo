@@ -6,12 +6,11 @@ import { DeleteAccountButton } from "../components/DeleteAccountButton";
 import { LogoutButton } from "../components/LogoutButton";
 import { Screen } from "../components/Screen";
 import { RoleSwitcher } from "../components/RoleSwitcher";
+import { SupportContact } from "../components/SupportContact";
 import { useSession } from "../context/Session";
 import { api } from "../services/api";
-import { formatMoney } from "../services/money";
 import { formatUzPhone } from "../services/phoneMask";
 import { pickAvatarPhoto } from "../services/photo";
-import { TOPUP_PAY } from "../server/rules";
 import { useInk } from "../services/theme";
 import type { BuilderCard, MasterPass } from "../types";
 
@@ -106,19 +105,6 @@ export function MasterDesk() {
     setPartner({ ...partner, gallery: nextGallery, avatar: partner.avatar && nextGallery.includes(partner.avatar) ? partner.avatar : nextGallery[0] ?? null });
   }
 
-  async function renew() {
-    if (!partner) return;
-    setBusy(true);
-    setError(null);
-    try {
-      setPass(await api.startMasterSub(partner.phone));
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t("fail.generic"));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <Screen compact>
       <View className="px-4 pb-8 pt-3">
@@ -173,7 +159,6 @@ export function MasterDesk() {
             <Text className="flex-1 text-sm font-semibold text-[#16A36A]">
               {pass?.active ? t("master.days", { n: days }) : t("master.inactive")}
             </Text>
-            <Text className="text-sm font-semibold text-ink">{pass ? formatMoney(pass.price) : ""}</Text>
           </View>
         </View>
 
@@ -243,20 +228,7 @@ export function MasterDesk() {
 
         <View className="mt-3 rounded-2xl bg-card px-4 py-4">
           <Text className="text-sm font-bold text-ink">{t("master.sub")}</Text>
-          <Text className="mt-2 text-sm text-muted">
-            {t("master.plan")}
-            {pass ? ` (${formatMoney(pass.price)})` : ""}
-          </Text>
-          <Text className="mt-2 text-xs text-muted">
-            {pass?.payPending ? t("profile.sub_pay_wait") : t("profile.sub_pay_hint", { money: formatMoney(pass?.price ?? 0) })}
-          </Text>
-          <Text className="mt-1 text-xs text-muted">{pass?.payCard ?? TOPUP_PAY.card}</Text>
-          <Text className="text-xs text-muted">{pass?.payPhone ?? TOPUP_PAY.phone}</Text>
-          <Pressable onPress={() => void renew()} disabled={busy || Boolean(pass?.payPending)} accessibilityRole="button" className="mt-3 items-center rounded-2xl bg-brand py-3.5">
-            <Text className="text-center text-sm font-bold text-white">
-              {busy ? t("auth.wait") : pass?.payPending ? t("profile.sub_pending") : t("profile.sub_renew")}
-            </Text>
-          </Pressable>
+          <SupportContact />
         </View>
         <RoleSwitcher />
         <Text className="mb-2 mt-5 text-sm font-bold text-ink">{t("profile.section_account")}</Text>

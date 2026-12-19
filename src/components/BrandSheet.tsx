@@ -6,11 +6,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "../context/Session";
 import { useNight } from "../services/theme";
 import { BrandMark } from "./BrandMark";
+import { SUPPORT_TG, SUPPORT_TG_LABEL } from "../services/support";
 import { LegalDocScreen, type LegalDoc } from "./LegalDocScreen";
 import { ThemeSwitch } from "./ThemeSwitch";
-
-const SUPPORT_TG = "https://t.me/mobil_texnik_uz";
-const SUPPORT_LABEL = "@mobil_texnik_uz";
 
 export function BrandSheet({ size = 52 }: { size?: number }) {
   const { t } = useSession();
@@ -118,7 +116,7 @@ export function BrandSheet({ size = 52 }: { size?: number }) {
                   <FontAwesome5 name="telegram" brand size={18} color="#2AABEE" />
                   <View className="ml-3 min-w-0 flex-1">
                     <Text className="text-sm font-bold text-ink">{t("brand.contact")}</Text>
-                    <Text className="text-xs font-semibold text-muted">{SUPPORT_LABEL}</Text>
+                    <Text className="text-xs font-semibold text-muted">{SUPPORT_TG_LABEL}</Text>
                   </View>
                 </Pressable>
                 </View>

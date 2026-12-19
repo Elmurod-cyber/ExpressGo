@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { api } from "../services/api";
 import { formatMoney } from "../services/money";
-import { TOPUP_PAY, formatReadyAt } from "../server/rules";
+import { formatReadyAt } from "../server/rules";
 import type { CourierKassa, LedgerEntry } from "../types";
 import { useT } from "../context/Session";
+import { SupportContact } from "./SupportContact";
 
 export function CourierKassaCard({ userId }: { userId: string; onChanged: () => Promise<void> }) {
   const t = useT();
@@ -37,12 +38,7 @@ export function CourierKassaCard({ userId }: { userId: string; onChanged: () => 
         </View>
       ) : null}
 
-      <Text className="mt-3 text-xs text-muted">{t("kassa.topup")}</Text>
-      <View className="mt-2 rounded-xl bg-canvas px-3 py-2">
-        <PayLine label={t("kassa.card")} value={TOPUP_PAY.card} />
-        <PayLine label={t("kassa.phone")} value={TOPUP_PAY.phone} />
-        <PayLine label={t("kassa.telegram")} value={TOPUP_PAY.telegram} />
-      </View>
+      <SupportContact hint={t("kassa.contact")} />
 
       {error ? <Text className="mt-2 text-sm text-[#DC4545]">{error}</Text> : null}
 
@@ -54,15 +50,6 @@ export function CourierKassaCard({ userId }: { userId: string; onChanged: () => 
           ))}
         </View>
       ) : null}
-    </View>
-  );
-}
-
-function PayLine({ label, value }: { label: string; value: string }) {
-  return (
-    <View className="flex-row items-center py-1">
-      <Text className="w-20 text-xs text-muted">{label}</Text>
-      <Text className="flex-1 text-sm font-semibold text-ink">{value}</Text>
     </View>
   );
 }

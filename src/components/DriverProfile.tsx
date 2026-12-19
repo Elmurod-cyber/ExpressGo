@@ -5,42 +5,35 @@ import { formatMoney } from "../services/money";
 import { formatUzPhone } from "../services/phoneMask";
 import { formatDay, subscriptionView, type PassSnapshot } from "../services/subscriptionView";
 import { palette, useInk, useMuted } from "../services/theme";
-import { TOPUP_PAY } from "../server/rules";
 import type { PartnerProfile } from "../services/partner";
 import type { TripCard } from "../types";
 import { DeleteAccountButton } from "./DeleteAccountButton";
 import { LogoutButton } from "./LogoutButton";
 import { RoleSwitcher } from "./RoleSwitcher";
+import { SupportContact } from "./SupportContact";
 
 export function DriverProfile({
   partner,
   pass,
   passReady,
-  pending,
   trips,
-  busy,
   onClose,
   onOpenPhoto,
-  onRenew,
 }: {
   partner: PartnerProfile;
   pass: PassSnapshot | null;
   passReady: boolean;
-  pending: boolean;
   trips: TripCard[];
-  busy: boolean;
   onClose: () => void;
   onOpenPhoto: () => void;
-  onRenew: () => void;
 }) {
   const { t } = useSession();
   const ink = useInk();
   const muted = useMuted();
-  const waiting = Boolean(pass?.payPending) || pending;
-  const view = subscriptionView(pass, Date.now(), waiting);
+  const view = subscriptionView(pass, Date.now(), Boolean(pass?.payPending));
   const statusKey = !passReady
     ? "profile.sub_loading"
-      : waiting && !view.confirmed
+    : view.tone === "pending"
       ? "profile.sub_pending"
       : !pass
         ? "profile.sub_unknown"
@@ -82,7 +75,6 @@ export function DriverProfile({
       <Text className="mb-2 mt-5 text-sm font-bold text-ink">{t("profile.section_sub")}</Text>
       <View className="rounded-2xl bg-card px-4 py-4">
         <Text className="text-base font-bold text-ink">{t("driver.plan")}</Text>
-        {view.price > 0 ? <Text className="mt-1 text-sm text-muted">{formatMoney(view.price)} · {t("profile.sub_month")}</Text> : null}
         {view.confirmed ? (
           <View className="mt-4">
             <Text className="text-4xl font-bold text-ink">{view.remaining}</Text>
@@ -96,20 +88,7 @@ export function DriverProfile({
           {t(statusKey)}
         </Text>
         {view.confirmed && view.until ? <Text className="mt-1 text-xs text-muted">{t("profile.sub_until", { date: formatDay(view.until) })}</Text> : null}
-        <Pressable
-          onPress={onRenew}
-          disabled={busy || waiting}
-          accessibilityRole="button"
-          className="mt-4 items-center rounded-2xl bg-brand py-3.5 active:opacity-90"
-          style={busy || waiting ? { opacity: 0.7 } : undefined}
-        >
-          <Text className="text-center text-base font-bold text-white">
-            {busy ? t("auth.wait") : waiting ? t("profile.sub_pending") : t("profile.sub_renew")}
-          </Text>
-        </Pressable>
-        {waiting ? <Text className="mt-3 text-xs text-muted">{t("profile.sub_pay_wait")}</Text> : <Text className="mt-3 text-xs text-muted">{t("profile.sub_pay_hint", { money: formatMoney(pass?.price ?? 0) })}</Text>}
-        <Text className="mt-1 text-xs text-muted">{pass?.payCard ?? TOPUP_PAY.card}</Text>
-        <Text className="text-xs text-muted">{pass?.payPhone ?? TOPUP_PAY.phone}</Text>
+        <SupportContact />
       </View>
 
       <Text className="mb-2 mt-5 text-sm font-bold text-ink">{t("profile.section_ads")}</Text>
