@@ -8,8 +8,7 @@ import { AreaProvider } from "./src/context/Area";
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { downloadUpdateInBackground } from "./src/services/appUpdates";
 import { registerForPushNotificationsAsync } from "./src/services/push";
-import { loadTheme, themeVars } from "./src/services/theme";
-import { useColorScheme } from "nativewind";
+import { loadTheme, themeVars, useNight } from "./src/services/theme";
 
 function useScreenAwake() {
   useEffect(() => {
@@ -28,8 +27,7 @@ function useScreenAwake() {
 }
 
 export default function App() {
-  const { colorScheme } = useColorScheme();
-  const night = colorScheme !== "light";
+  const night = useNight();
   const palette = night ? themeVars.night : themeVars.day;
   useScreenAwake();
   useEffect(() => {

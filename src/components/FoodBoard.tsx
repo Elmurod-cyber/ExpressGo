@@ -164,7 +164,7 @@ export function FoodScreen({
 
   return (
     <View className="flex-1">
-      <DayPlaceWash place="food" />
+      <DayPlaceWash place="food" cover={false} />
       <Screen scroll={false} surface="bg-transparent">
       <View className="min-h-0 flex-1">
       <View className="px-4">
@@ -627,7 +627,7 @@ function PlaceMenu({
 
   return (
     <View className="flex-1">
-      <DayPlaceWash place="food" />
+      <DayPlaceWash place="food" cover={false} />
       <Screen scroll={false} surface="bg-transparent">
       <View className="min-h-0 flex-1">
         <View className="px-4">

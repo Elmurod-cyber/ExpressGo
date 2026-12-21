@@ -1,9 +1,23 @@
+import { useSyncExternalStore } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { colorScheme, useColorScheme, vars } from "nativewind";
+import { colorScheme, vars } from "nativewind";
 
 export type ThemeMode = "day" | "night";
 
 const KEY = "expressgo.client.v1.theme";
+let currentMode: ThemeMode = "night";
+const listeners = new Set<() => void>();
+
+function emit() {
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
 
 const dayColors = {
   "--eg-card": "255 255 255",
@@ -29,7 +43,9 @@ export const themeVars = {
 colorScheme.set("dark");
 
 export function applyTheme(mode: ThemeMode) {
+  currentMode = mode;
   colorScheme.set(mode === "day" ? "light" : "dark");
+  emit();
 }
 
 export async function loadTheme(): Promise<ThemeMode> {
@@ -50,6 +66,6 @@ export async function saveTheme(mode: ThemeMode): Promise<void> {
 }
 
 export function useNight(): boolean {
-  const { colorScheme: current } = useColorScheme();
-  return current !== "light";
+  const mode = useSyncExternalStore(subscribe, () => currentMode, () => currentMode);
+  return mode !== "day";
 }

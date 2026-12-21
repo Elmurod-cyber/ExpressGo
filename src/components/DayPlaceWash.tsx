@@ -21,7 +21,7 @@ export const PLACE_BG = {
     night: require("../../assets/images/themes/chimgan_road_night.webp"),
   },
   delivery: {
-    day: require("../../assets/images/themes/tashkent_courier_delivery_day.jpg"),
+    day: require("../../assets/images/themes/delivery_courier_cart_day.jpg"),
     night: require("../../assets/images/themes/tashkent_courier_delivery_night.jpg"),
   },
   market: {
@@ -29,7 +29,7 @@ export const PLACE_BG = {
     night: require("../../assets/images/themes/chorsu_bazaar_night.webp"),
   },
   food: {
-    day: require("../../assets/images/themes/tashkent_food_table_day.jpg"),
+    day: require("../../assets/images/themes/food_plov_table_day.webp"),
     night: require("../../assets/images/themes/tashkent_food_table_night.jpg"),
   },
 } as const;
@@ -55,7 +55,6 @@ export function DayPlaceWash({
   const img = place ? (night ? PLACE_BG[place].night : PLACE_BG[place].day) : source;
   const [{ width, height }, setBox] = useState({ width: 0, height: 0 });
   const liveShiftY = shiftY;
-  const shifting = shiftX !== 0 || liveShiftY !== 0;
   const offsetY = Math.round((height * liveShiftY) / 100);
   const offsetX = Math.round((width * shiftX) / 100);
   const extraY = Math.abs(offsetY);
@@ -64,9 +63,9 @@ export function DayPlaceWash({
     : place === "care"
       ? "#D7E4EC"
       : place === "food"
-        ? "#3D2918"
+        ? "#C4A574"
         : place === "delivery"
-          ? "#8FA3B5"
+          ? "#FFFFFF"
           : DAY_SKY;
   if (!img) return null;
   return (
@@ -82,7 +81,7 @@ export function DayPlaceWash({
       <Image
         source={img}
         style={
-          shifting && width > 0
+          width > 0
             ? {
                 position: "absolute",
                 left: -offsetX,
@@ -90,7 +89,7 @@ export function DayPlaceWash({
                 top: offsetY > 0 ? 0 : offsetY,
                 height: height + extraY,
               }
-            : StyleSheet.absoluteFillObject
+            : StyleSheet.absoluteFill
         }
         resizeMode={stretch ? "stretch" : cover ? "cover" : "contain"}
         resizeMethod="scale"
