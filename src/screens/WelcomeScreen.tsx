@@ -689,28 +689,35 @@ const DAY_SKY = "#6BB3DC";
 const NIGHT_SKY = "#0B1220";
 
 function HomePlaceWash({ night }: { night: boolean }) {
+  const [{ width }, setBox] = useState({ width: 0, height: 0 });
   const sky = night ? NIGHT_SKY : DAY_SKY;
   const seam = night ? "12, 22, 40" : "216, 204, 180";
+  const dayRegistanH = width > 0 ? Math.round(width * 1.92 * (768 / 1024)) : undefined;
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
+      onLayout={(event) => {
+        const next = event.nativeEvent.layout;
+        setBox((prev) => (prev.width === next.width && prev.height === next.height ? prev : { width: next.width, height: next.height }));
+      }}
       style={[StyleSheet.absoluteFill, { backgroundColor: sky, overflow: "hidden", pointerEvents: "none", flexDirection: "column" }]}
     >
-      <Image
-        source={night ? REGISTAN_NIGHT : REGISTAN_DAY}
-        style={{
-          width: night ? "148%" : "192%",
-          aspectRatio: 1024 / 768,
-          marginLeft: night ? "-42%" : "-88%",
-          marginTop: -90,
-          zIndex: 1,
-        }}
-        resizeMode="contain"
-        resizeMethod="scale"
-        fadeDuration={0}
-      />
-      <View style={{ flex: 1, marginTop: -52 }}>
+      <View style={{ overflow: "hidden", zIndex: 1, marginTop: -90, height: night ? undefined : dayRegistanH }}>
+        <Image
+          source={night ? REGISTAN_NIGHT : REGISTAN_DAY}
+          style={{
+            width: night ? "148%" : "192%",
+            aspectRatio: 1024 / 768,
+            marginLeft: night ? "-42%" : "-88%",
+            marginTop: night ? 0 : -88,
+          }}
+          resizeMode="contain"
+          resizeMethod="scale"
+          fadeDuration={0}
+        />
+      </View>
+      <View style={{ flex: 1, marginTop: night ? -52 : 58 }}>
         <Image
           source={night ? NEST_ONE_NIGHT : NEST_ONE_DAY}
           style={{ flex: 1, width: "100%" }}
@@ -718,13 +725,14 @@ function HomePlaceWash({ night }: { night: boolean }) {
           resizeMethod="scale"
           fadeDuration={0}
         />
-        <View style={{ position: "absolute", top: 0, left: 0, right: 0 }}>
-          {[0.88, 0.7, 0.52, 0.36, 0.22, 0.12, 0.06, 0.02].map((opacity, index) => (
-            <View key={index} style={{ height: 11, backgroundColor: `rgba(${seam}, ${opacity})` }} />
-          ))}
-        </View>
+        {night ? (
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0 }}>
+            {[0.88, 0.7, 0.52, 0.36, 0.22, 0.12, 0.06, 0.02].map((opacity, index) => (
+              <View key={index} style={{ height: 11, backgroundColor: `rgba(${seam}, ${opacity})` }} />
+            ))}
+          </View>
+        ) : null}
       </View>
-      {night ? null : <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(244, 246, 251, 0.48)" }]} />}
     </View>
   );
 }
