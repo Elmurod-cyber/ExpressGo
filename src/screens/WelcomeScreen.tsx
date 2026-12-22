@@ -685,7 +685,7 @@ const REGISTAN_DAY = require("../../assets/images/themes/samarkand_registan_squa
 const REGISTAN_NIGHT = require("../../assets/images/themes/samarkand_registan_square_night.webp");
 const NEST_ONE_DAY = require("../../assets/images/themes/tashkent_nest_one_hd_day.webp");
 const NEST_ONE_NIGHT = require("../../assets/images/themes/tashkent_nest_one_night.webp");
-const DAY_SKY = "#5AA0D4";
+const DAY_SKY = "#6BB3DC";
 const NIGHT_SKY = "#0B1220";
 
 function HomePlaceWash({ night }: { night: boolean }) {
@@ -699,7 +699,13 @@ function HomePlaceWash({ night }: { night: boolean }) {
     >
       <Image
         source={night ? REGISTAN_NIGHT : REGISTAN_DAY}
-        style={{ width: "148%", aspectRatio: 1024 / 768, marginLeft: "-42%", marginTop: -90, zIndex: 1 }}
+        style={{
+          width: night ? "148%" : "192%",
+          aspectRatio: 1024 / 768,
+          marginLeft: night ? "-42%" : "-88%",
+          marginTop: -90,
+          zIndex: 1,
+        }}
         resizeMode="contain"
         resizeMethod="scale"
         fadeDuration={0}
@@ -718,6 +724,7 @@ function HomePlaceWash({ night }: { night: boolean }) {
           ))}
         </View>
       </View>
+      {night ? null : <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(244, 246, 251, 0.48)" }]} />}
     </View>
   );
 }
@@ -812,7 +819,7 @@ function MarketHomeTile({
         <Text numberOfLines={1} className="mt-0.5 text-xs" style={{ color: light ? "#344054" : "rgba(255,255,255,0.8)" }}>
           {body}
         </Text>
-        <Text numberOfLines={1} className="mt-0.5 text-xs font-semibold" style={{ color: "#FF8A00" }}>
+        <Text numberOfLines={1} className="mt-0.5 text-xs font-semibold" style={{ color: light ? "#171717" : "#FFFFFF" }}>
           {badge}
         </Text>
       </View>
@@ -847,14 +854,14 @@ function ServiceTile({
       style={{ width, height, backgroundColor: light ? "#D6DEEB" : wide ? "#FC7E1A" : "#000000" }}
       className="overflow-hidden rounded-[18px] active:opacity-90"
     >
-      <Image source={art} style={{ width, height, transform: [{ translateY: -10 }] }} resizeMode="cover" />
+      <Image source={art} style={{ width, height: height + 10, transform: [{ translateY: -10 }] }} resizeMode="cover" />
       <View className={`absolute inset-x-0 bottom-0 px-2 ${labelLow ? "pb-0" : "pb-1"}`}>
         <Text
           numberOfLines={2}
           adjustsFontSizeToFit
           minimumFontScale={0.8}
           className="text-center font-normal"
-          style={{ fontWeight: "400", fontSize: 14, color: light ? "#171717" : "#FFFFFF" }}
+          style={{ fontWeight: "400", fontSize: 14, color: wide || !light ? "#FFFFFF" : "#171717" }}
         >
           {label}
         </Text>
