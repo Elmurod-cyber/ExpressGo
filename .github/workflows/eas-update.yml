@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   update:
-    name: Publish preview OTA
+    name: Publish OTA
     runs-on: ubuntu-latest
     steps:
       - name: Check for EXPO_TOKEN
@@ -41,7 +41,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Publish update
+      - name: Publish preview OTA
         run: eas update --channel preview --environment preview --non-interactive --message "$COMMIT_MESSAGE"
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message || github.event.inputs.message || 'main OTA' }}
+
+      - name: Publish production OTA
+        run: eas update --channel production --environment preview --non-interactive --message "$COMMIT_MESSAGE"
         env:
           COMMIT_MESSAGE: ${{ github.event.head_commit.message || github.event.inputs.message || 'main OTA' }}
