@@ -473,7 +473,6 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
                   title={t("city.tile_market")}
                   body={t("home.market_d")}
                   badge={t("home.market_free")}
-                  soon={t("home.market_soon")}
                   width={boardWidth}
                   height={Math.max(tileH, 118)}
                   light={!night}
@@ -783,7 +782,6 @@ function MarketHomeTile({
   title,
   body,
   badge,
-  soon,
   width,
   height,
   light = false,
@@ -793,7 +791,6 @@ function MarketHomeTile({
   title: string;
   body: string;
   badge: string;
-  soon: string;
   width: number;
   height: number;
   light?: boolean;
@@ -803,14 +800,11 @@ function MarketHomeTile({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${title}. ${soon}. ${body}. ${badge}`}
+      accessibilityLabel={`${title}. ${body}. ${badge}`}
       style={{ width, height, backgroundColor: light ? "#D6DEEB" : "#000000" }}
       className="overflow-hidden rounded-[18px] active:opacity-90"
     >
       <Image source={art} style={{ width, height }} resizeMode="cover" />
-      <View className="absolute right-2 top-2 rounded-full bg-[#FF8A00] px-2.5 py-1">
-        <Text className="text-[11px] font-extrabold tracking-wide text-[#171717]">{soon}</Text>
-      </View>
       <View className={`absolute inset-x-0 bottom-0 px-3 pb-2 ${light ? "bg-white/55" : "bg-black/45"}`}>
         <Text numberOfLines={1} className="text-[15px] font-bold" style={{ color: light ? "#171717" : "#FFFFFF" }}>
           {title}
