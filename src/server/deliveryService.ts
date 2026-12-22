@@ -153,8 +153,8 @@ function adminPhones(): string[] {
 function applyServerAdmin(user: DeliveryUser): boolean {
   const phone = digits(user.phone);
   const match = adminPhones().some((item) => phone === item || phone.endsWith(item.slice(-9)));
-  if (!match || user.isAdmin) return false;
-  user.isAdmin = true;
+  if (user.isAdmin === match) return false;
+  user.isAdmin = match;
   return true;
 }
 
@@ -764,6 +764,7 @@ export async function confirmPhoneChange(actor: Actor, input: { phone: string; c
   user.phone = next;
   user.phoneVerified = true;
   user.updatedAt = Date.now();
+  applyServerAdmin(user);
   await repo().writeUser(user);
   await repo().deleteOtp(next, user.role);
   attachSignedInUser({ id: user.id, role: user.role, name: user.name, phone: user.phone });
@@ -814,6 +815,15 @@ export async function deletePartnerAccount(phone: string): Promise<void> {
   forgetPartnerMemory(key);
   await forgetTripPhone(key).catch(() => undefined);
   await forgetMasterPhone(key).catch(() => undefined);
+}
+
+export async function deletePartnerAccountFor(actor: Actor, phone: string): Promise<void> {
+  const key = digits(phone);
+  if (key.length < 9) fail("Telefon raqamini to'liq yozing.");
+  const mine = digits(actor.phone);
+  const own = mine === key || mine.endsWith(key.slice(-9)) || key.endsWith(mine.slice(-9));
+  if (!actor.isAdmin && !own) fail("Bu amal faqat administrator uchun.");
+  await deletePartnerAccount(key);
 }
 
 function keepRegisteredPhone(phone: string, isAdmin = false): boolean {

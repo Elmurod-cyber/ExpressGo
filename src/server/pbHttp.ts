@@ -296,15 +296,16 @@ export async function handlePbAuth(req: IncomingMessage, res: ServerResponse, pa
       return;
     }
     const review = reviewPhones().has(phone);
-    const test = review || smsTestMode();
+    const allowDevOtp = process.env.NODE_ENV !== "production";
+    const test = review || (smsTestMode() && allowDevOtp);
     const registerCode = test ? (review ? DEMO_CODE : SMS_TEST_CODE) : makeOtpCode();
     await pbPut("otps", phone, {
       phone,
       codeHash: pbHash(registerCode),
-      altHash: review ? pbHash(SMS_TEST_CODE) : "",
+      altHash: review && allowDevOtp ? pbHash(SMS_TEST_CODE) : "",
       expiresAt: Date.now() + OTP_MS,
     });
-    writeJson(res, 200, { needsRegister: true, phone, registerCode });
+    writeJson(res, 200, { needsRegister: true, phone });
     return;
   }
   writeJson(res, 404, { error: "Topilmadi." });
