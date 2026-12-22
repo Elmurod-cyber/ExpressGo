@@ -1,5 +1,5 @@
 import { ReactNode, Ref } from "react";
-import { ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { cssInterop } from "nativewind";
 
@@ -13,9 +13,21 @@ type ScreenProps = {
   compact?: boolean;
   surface?: string;
   keyboardInsets?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
 };
 
-export function Screen({ children, scroll = true, footer, scrollRef, compact = false, surface = "bg-canvas", keyboardInsets = false }: ScreenProps) {
+export function Screen({
+  children,
+  scroll = true,
+  footer,
+  scrollRef,
+  compact = false,
+  surface = "bg-canvas",
+  keyboardInsets = false,
+  refreshing = false,
+  onRefresh,
+}: ScreenProps) {
   return (
     <SafeAreaView className={`flex-1 ${surface}`} edges={["top"]}>
       {scroll ? (
@@ -26,6 +38,7 @@ export function Screen({ children, scroll = true, footer, scrollRef, compact = f
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets={keyboardInsets}
           showsVerticalScrollIndicator={false}
+          refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined}
         >
           <View className={compact ? "" : "flex-1"}>{children}</View>
         </ScrollView>

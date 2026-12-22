@@ -119,8 +119,8 @@ function adminPhones(): string[] {
 function applyServerAdmin(user: DeliveryUser): boolean {
   const phone = digits(user.phone);
   const match = adminPhones().some((item) => phone === item || phone.endsWith(item.slice(-9)));
-  if (!match || user.isAdmin) return false;
-  user.isAdmin = true;
+  if (user.isAdmin === match) return false;
+  user.isAdmin = match;
   return true;
 }
 

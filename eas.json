@@ -9,7 +9,8 @@
       "channel": "driver"
     },
     "production": {
-      "channel": "driver"
+      "channel": "driver",
+      "autoIncrement": true
     }
   }
 }

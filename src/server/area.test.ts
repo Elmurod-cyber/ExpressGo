@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { listingArea, matchesArea, placeByName, placeFromPoint } from "./places";
+import { listingArea, matchesArea, namesMatch, placeByName, placeFromPoint } from "./places";
 
 test("GPS yaqin shaharni oladi, uzoq nuqtani olmaydi", () => {
   const shahrixon = placeFromPoint(40.713, 72.057);
@@ -20,4 +20,11 @@ test("lenta tanlangan tuman bo'yicha, boshqa tuman tushmaydi", () => {
   assert.equal(matchesArea(place, "Andijon", ""), true);
   assert.equal(matchesArea(place, "Andijon", "Asaka"), false);
   assert.equal(matchesArea(null, "Andijon", "Shahrixon"), false);
+});
+
+test("yo'nalish nomi qisqa va apostrofli yozuvni ham moslaydi", () => {
+  assert.equal(namesMatch("Farg'ona", "Fargona"), true);
+  assert.equal(namesMatch("Toshkent", "toshkent"), true);
+  assert.equal(namesMatch("Andijon", "Farg'ona"), false);
+  assert.equal(namesMatch("", "Toshkent"), false);
 });

@@ -89,6 +89,14 @@ function foldPlace(value: string): string {
     .replace(/[''`\u02BB\u02BC\u2018\u2019]/g, "");
 }
 
+/** Yo'nalish filtri: bo'sh nom mos kelmaydi, qisqa nom ichida ham topiladi. */
+export function namesMatch(a: string, b: string): boolean {
+  const left = foldPlace(a);
+  const right = foldPlace(b);
+  if (!left || !right) return false;
+  return left === right || left.includes(right) || right.includes(left);
+}
+
 export function placeFromPoint(lat: number | null | undefined, lng: number | null | undefined): Place | null {
   if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   const near = nearestPlace({ lat, lng });

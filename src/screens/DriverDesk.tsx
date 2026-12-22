@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Image, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,9 +9,11 @@ import { useSession } from "../context/Session";
 import { api } from "../services/api";
 import { formatMoney } from "../services/money";
 import { pickAvatarPhoto } from "../services/photo";
-import { PLACES, placeGroups, type Place } from "../server/places";
+import { PLACES, namesMatch, placeGroups, type Place } from "../server/places";
 import { useInk } from "../services/theme";
 import type { TripCard, TripPass } from "../types";
+
+type PlacePick = "from" | "to" | "filterFrom" | "filterTo";
 
 const defaultFrom = PLACES.find((place) => place.id === "shahrixon") ?? PLACES[0];
 const defaultTo = PLACES.find((place) => place.id === "toshkent") ?? PLACES[1];
@@ -26,7 +28,9 @@ export function DriverDesk() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [fromPlace, setFromPlace] = useState<Place>(defaultFrom);
   const [toPlace, setToPlace] = useState<Place>(defaultTo);
-  const [picking, setPicking] = useState<"from" | "to" | null>(null);
+  const [filterFrom, setFilterFrom] = useState<Place | null>(null);
+  const [filterTo, setFilterTo] = useState<Place | null>(null);
+  const [picking, setPicking] = useState<PlacePick | null>(null);
   const [openRegion, setOpenRegion] = useState<string | null>(null);
   const [whenLabel, setWhenLabel] = useState("Bugun");
   const [seats, setSeats] = useState<number | null>(null);
@@ -48,7 +52,7 @@ export function DriverDesk() {
       setPartner({ ...partner, driverId });
     }
     const rows = await api.listTrips({ mode: "route" });
-    setTrips(rows.filter((trip) => trip.offer !== "driver" && corridor(trip)));
+    setTrips(rows.filter((trip) => trip.offer !== "driver"));
     try {
       setMine(await api.listMyTrips(driverId));
     } catch {
@@ -74,13 +78,21 @@ export function DriverDesk() {
     return () => clearInterval(timer);
   }, [load, t]);
 
-  function choosePlace(place: Place) {
+  const shown = useMemo(() => trips.filter((trip) => matchesRoute(trip, filterFrom, filterTo)), [trips, filterFrom, filterTo]);
+  const filterOn = filterFrom != null || filterTo != null;
+  const filterPick = picking === "filterFrom" || picking === "filterTo";
+
+  function choosePlace(place: Place | null) {
     if (picking === "from") {
-      if (place.id === toPlace.id) setToPlace(fromPlace);
-      setFromPlace(place);
+      if (place && place.id === toPlace.id) setToPlace(fromPlace);
+      if (place) setFromPlace(place);
     } else if (picking === "to") {
-      if (place.id === fromPlace.id) setFromPlace(toPlace);
-      setToPlace(place);
+      if (place && place.id === fromPlace.id) setFromPlace(toPlace);
+      if (place) setToPlace(place);
+    } else if (picking === "filterFrom") {
+      setFilterFrom(place);
+    } else if (picking === "filterTo") {
+      setFilterTo(place);
     }
     setPicking(null);
     setOpenRegion(null);
@@ -259,13 +271,43 @@ export function DriverDesk() {
           </View>
         ) : null}
 
+        {!profileOpen ? (
+          <View className="mt-4 rounded-2xl bg-card px-4 py-3">
+            <View className="flex-row items-center">
+              <Text className="flex-1 text-sm font-bold text-ink">{t("driver.filter")}</Text>
+              {filterOn ? (
+                <Pressable
+                  onPress={() => {
+                    setFilterFrom(null);
+                    setFilterTo(null);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("driver.filter_clear")}
+                >
+                  <Text className="text-xs font-semibold text-brand">{t("driver.filter_clear")}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            <View className="mt-2 flex-row gap-2">
+              <Pressable onPress={() => setPicking("filterFrom")} accessibilityRole="button" className="flex-1 rounded-2xl bg-canvas px-3 py-3">
+                <Text className="text-xs text-muted">{t("driver.from")}</Text>
+                <Text className="mt-1 text-sm font-bold text-ink">{filterFrom?.name ?? t("driver.filter_all")}</Text>
+              </Pressable>
+              <Pressable onPress={() => setPicking("filterTo")} accessibilityRole="button" className="flex-1 rounded-2xl bg-canvas px-3 py-3">
+                <Text className="text-xs text-muted">{t("driver.to")}</Text>
+                <Text className="mt-1 text-sm font-bold text-ink">{filterTo?.name ?? t("driver.filter_all")}</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+
         {!profileOpen ? <Text className="mb-2 mt-5 text-sm font-bold text-ink">{t("driver.passengers")}</Text> : null}
-        {!profileOpen && trips.length === 0 ? (
+        {!profileOpen && shown.length === 0 ? (
           <View className="rounded-2xl bg-card px-4 py-6">
-            <Text className="text-sm text-muted">{t("driver.empty")}</Text>
+            <Text className="text-sm text-muted">{filterOn ? t("driver.empty_filter") : t("driver.empty")}</Text>
           </View>
         ) : !profileOpen ? (
-          trips.map((trip) => (
+          shown.map((trip) => (
             <View key={trip.id} className="mb-3 rounded-2xl bg-card px-4 py-4">
               <Text className="text-base font-bold text-ink">
                 {trip.from} → {trip.to}
@@ -326,8 +368,22 @@ export function DriverDesk() {
                 className="w-full max-h-[80%] rounded-t-2xl bg-card pt-4"
                 style={{ paddingBottom: Math.max(insets.bottom, 16) }}
               >
-                <Text className="mb-3 px-4 text-lg font-bold text-ink">{picking === "from" ? t("driver.from") : t("driver.to")}</Text>
+                <Text className="mb-3 px-4 text-lg font-bold text-ink">
+                  {picking === "from" || picking === "filterFrom" ? t("driver.from") : t("driver.to")}
+                </Text>
                 <ScrollView>
+                  {filterPick ? (
+                    <Pressable
+                      onPress={() => choosePlace(null)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: picking === "filterFrom" ? filterFrom == null : filterTo == null }}
+                      className={`border-t border-line px-4 py-3 ${(picking === "filterFrom" ? filterFrom == null : filterTo == null) ? "bg-brand" : "bg-card"}`}
+                    >
+                      <Text className={`text-sm font-semibold ${(picking === "filterFrom" ? filterFrom == null : filterTo == null) ? "text-white" : "text-ink"}`}>
+                        {t("driver.filter_all")}
+                      </Text>
+                    </Pressable>
+                  ) : null}
                   {placeGroups().map((group) => {
                     const open = openRegion === group.region;
                     return (
@@ -343,7 +399,14 @@ export function DriverDesk() {
                         </Pressable>
                         {open
                           ? group.places.map((place) => {
-                              const selected = (picking === "from" ? fromPlace.id : toPlace.id) === place.id;
+                              const selected =
+                                picking === "from"
+                                  ? fromPlace.id === place.id
+                                  : picking === "to"
+                                    ? toPlace.id === place.id
+                                    : picking === "filterFrom"
+                                      ? filterFrom?.id === place.id
+                                      : filterTo?.id === place.id;
                               return (
                                 <Pressable
                                   key={place.id}
@@ -393,11 +456,17 @@ export function DriverDesk() {
   );
 }
 
-function corridor(trip: TripCard): boolean {
-  const from = trip.from.toLowerCase();
-  const to = trip.to.toLowerCase();
-  const hit = (name: string) => from.includes(name) || to.includes(name);
-  return hit("toshkent") && hit("shahrixon");
+function matchesRoute(trip: TripCard, from: Place | null, to: Place | null): boolean {
+  if (!from && !to) return true;
+  const fromHit = from ? namesMatch(trip.from, from.name) : true;
+  const toHit = to ? namesMatch(trip.to, to.name) : true;
+  if (from && to) {
+    const reverse = namesMatch(trip.from, to.name) && namesMatch(trip.to, from.name);
+    return (fromHit && toHit) || reverse;
+  }
+  if (from) return namesMatch(trip.from, from.name) || namesMatch(trip.to, from.name);
+  if (to) return namesMatch(trip.from, to.name) || namesMatch(trip.to, to.name);
+  return true;
 }
 
 function Label({ text }: { text: string }) {
