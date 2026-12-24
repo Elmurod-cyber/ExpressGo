@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDebounced } from "../hooks/useDebounced";
 import { foldSearch, rankMatches } from "../services/uzbekAddress";
-import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { DayHeadBar, DayScreen } from "../components/DayPlaceWash";
 import { Field } from "../components/Field";
@@ -151,7 +151,7 @@ export function MarketScreen({
         ) : null
       }
     >
-      <View className="px-4 pb-8 pt-3">
+      <View className="px-4 pb-5 pt-2">
         <MarketHeader title={t("city.tile_market")} onBack={headerBack} cartCount={count} onCart={openCart} />
         {guestCart && quote ? <CartStrip count={count} total={formatMoney(quote.goodsTotal)} onPress={() => setPage("cart")} /> : null}
         {page === "shop" ? (
@@ -260,20 +260,20 @@ function ShopPane({
       <Pressable
         onPress={onAddress}
         accessibilityRole="button"
-        className={`mt-3 flex-row items-center rounded-2xl px-3 py-2.5 ${night ? "bg-[#1A2E24]" : "bg-white"}`}
+        className={`mt-2.5 flex-row items-center rounded-2xl px-2.5 py-2 ${night ? "bg-[#1A2E24]" : "bg-white"}`}
       >
-        <View className="h-9 w-9 items-center justify-center rounded-full bg-[#059669]">
-          <Ionicons name="location" size={16} color="#FFFFFF" />
+        <View className="h-8 w-8 items-center justify-center rounded-full bg-[#059669]">
+          <Ionicons name="location" size={15} color="#FFFFFF" />
         </View>
-        <View className="ml-3 min-w-0 flex-1">
-          <Text className="text-[11px] font-medium text-muted">{t("market.deliver_to")}</Text>
-          <Text className="mt-0.5 text-sm font-semibold text-ink" numberOfLines={1}>
+        <View className="ml-2.5 min-w-0 flex-1">
+          <Text className="text-[11px] font-semibold text-muted">{t("market.deliver_to")}</Text>
+          <Text className="mt-px text-[13px] font-semibold text-ink" numberOfLines={1}>
             {addressLabel}
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={16} color="#98A2B3" />
       </Pressable>
-      <View className={`mt-2.5 flex-row items-center rounded-full px-3 ${night ? "border border-[#14532D] bg-[#1A2E24]" : "border border-[#D1FAE5] bg-white"}`}>
+      <View className={`mt-2 flex-row items-center rounded-2xl px-3 ${night ? "border border-[#14532D] bg-[#1A2E24]" : "border border-[#D1FAE5] bg-white"}`}>
         <Ionicons name="search" size={16} color="#059669" />
         <TextInput
           value={find}
@@ -282,7 +282,7 @@ function ShopPane({
           placeholderTextColor="#98A2B3"
           returnKeyType="search"
           accessibilityRole="search"
-          className="ml-2 h-10 flex-1 bg-transparent text-sm text-ink"
+          className="ml-2 h-9 flex-1 bg-transparent text-sm text-ink"
           style={{ padding: 0 }}
         />
         {find.trim() ? (
@@ -293,23 +293,29 @@ function ShopPane({
       </View>
       {catalog ? <FreeDeliveryNote min={catalog.config.freeDeliveryMin} quote={quote} /> : null}
 
-      <View className="mt-3 overflow-hidden rounded-3xl bg-[#065F46] px-4 py-4">
-        <View className="flex-row items-center">
+      <View className="mt-2.5 overflow-hidden rounded-2xl bg-[#065F46]">
+        <View className="absolute -right-6 -top-8 h-24 w-24 rounded-full bg-[#047857]" />
+        <View className="absolute -bottom-10 right-8 h-20 w-20 rounded-full bg-[#059669]/40" />
+        <View className="flex-row items-center px-3.5 py-2.5">
           <View className="min-w-0 flex-1 pr-2">
-            <Text className="text-[11px] font-semibold text-[#6EE7B7]">{t("city.tile_market")}</Text>
-            <Text className="mt-1 text-base font-bold text-white">{t("market.banner_title")}</Text>
-            <Text className="mt-1 text-xs leading-4 text-white/70">{t("market.banner_body")}</Text>
+            <Text className="text-[10px] font-semibold uppercase tracking-wide text-[#6EE7B7]">{t("city.tile_market")}</Text>
+            <Text className="mt-0.5 text-[14px] font-bold leading-5 text-white" numberOfLines={2}>
+              {t("market.banner_title")}
+            </Text>
+            <Text className="mt-0.5 text-[11px] leading-4 text-white/75" numberOfLines={2}>
+              {t("market.banner_body")}
+            </Text>
           </View>
-          <View className="flex-row items-center">
+          <View className="ml-1 flex-row items-center">
             {(catalog?.products ?? []).slice(0, 3).map((product, index) => (
               <Image
                 key={product.id}
                 source={product.image}
                 style={{
-                  width: 46,
-                  height: 46,
-                  borderRadius: 14,
-                  marginLeft: index === 0 ? 0 : -10,
+                  width: 36,
+                  height: 36,
+                  borderRadius: 10,
+                  marginLeft: index === 0 ? 0 : -8,
                   borderWidth: 2,
                   borderColor: "#065F46",
                 }}
@@ -320,12 +326,19 @@ function ShopPane({
         </View>
       </View>
 
-      <View className="mt-4 flex-row flex-wrap" style={{ gap: 8 }}>
+      <ScrollView
+        horizontal
+        nestedScrollEnabled
+        keyboardShouldPersistTaps="handled"
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -16, marginTop: 12, flexGrow: 0 }}
+        contentContainerStyle={{ paddingHorizontal: 16, gap: 8, alignItems: "center" }}
+      >
         <Chip label={t("build.all")} selected={cat === "all"} onPress={() => onCat("all")} />
         {(catalog?.categories ?? []).map((item) => (
           <Chip key={item.id} label={t(item.nameKey)} selected={cat === item.id} onPress={() => onCat(item.id)} />
         ))}
-      </View>
+      </ScrollView>
 
       {loadError ? <Text className="mt-4 text-sm text-red-600">{loadError}</Text> : null}
       {!catalog && !loadError ? (
@@ -608,9 +621,9 @@ function FreeDeliveryNote({ min, quote }: { min: number; quote: ReturnType<typeo
         ? t("market.free_congrats")
         : t("market.free_left", { money: formatMoney(quote?.remaining ?? Math.max(0, min - spent)) });
   return (
-    <View className={`mt-2.5 rounded-2xl px-3 py-2.5 ${night ? "bg-[#1A2E24]" : "bg-[#ECFDF5]"}`}>
-      <Text className={`text-xs font-semibold ${night ? "text-[#6EE7B7]" : "text-[#047857]"}`}>{label}</Text>
-      <View className={`mt-2 h-1.5 overflow-hidden rounded-full ${night ? "bg-[#14532D]" : "bg-[#A7F3D0]"}`}>
+    <View className={`mt-2 rounded-2xl px-3 py-2 ${night ? "bg-[#1A2E24]" : "bg-[#ECFDF5]"}`}>
+      <Text className={`text-[12px] font-semibold ${night ? "text-[#6EE7B7]" : "text-[#047857]"}`}>{label}</Text>
+      <View className={`mt-1.5 h-1 overflow-hidden rounded-full ${night ? "bg-[#14532D]" : "bg-[#A7F3D0]"}`}>
         <View style={{ width: `${Math.round(ratio * 100)}%`, height: "100%", backgroundColor: reached ? "#059669" : "#34D399" }} />
       </View>
     </View>
@@ -618,15 +631,16 @@ function FreeDeliveryNote({ min, quote }: { min: number; quote: ReturnType<typeo
 }
 
 function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  const night = useNight();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      className={`rounded-full px-3 py-2 ${selected ? "bg-[#059669]" : night ? "bg-[#3A3A3A]" : "bg-slate-100"}`}
+      className={`shrink-0 rounded-full px-3.5 py-2 ${selected ? "bg-[#059669]" : "bg-[#374151]"}`}
     >
-      <Text className={`text-sm font-semibold ${selected ? "text-white" : "text-ink"}`}>{label}</Text>
+      <Text className="text-sm font-semibold text-white" numberOfLines={1}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
