@@ -472,7 +472,6 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
                   art={tiles.market}
                   title={t("city.tile_market")}
                   body={t("home.market_d")}
-                  badge={t("home.market_free")}
                   width={boardWidth}
                   height={Math.max(tileH, 118)}
                   light={!night}
@@ -796,7 +795,6 @@ function MarketHomeTile({
   art,
   title,
   body,
-  badge,
   width,
   height,
   light = false,
@@ -805,7 +803,6 @@ function MarketHomeTile({
   art: number;
   title: string;
   body: string;
-  badge: string;
   width: number;
   height: number;
   light?: boolean;
@@ -815,7 +812,7 @@ function MarketHomeTile({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${title}. ${body}. ${badge}`}
+      accessibilityLabel={`${title}. ${body}`}
       style={{ width, height, backgroundColor: light ? "#D6DEEB" : "#000000" }}
       className="overflow-hidden rounded-[18px] active:opacity-90"
     >
@@ -824,11 +821,8 @@ function MarketHomeTile({
         <Text numberOfLines={1} className="text-[15px] font-bold" style={{ color: light ? "#171717" : "#FFFFFF" }}>
           {title}
         </Text>
-        <Text numberOfLines={1} className="mt-0.5 text-xs" style={{ color: light ? "#344054" : "rgba(255,255,255,0.8)" }}>
+        <Text numberOfLines={1} className="mt-0.5 text-xs font-bold" style={{ color: light ? "#344054" : "rgba(255,255,255,0.8)" }}>
           {body}
-        </Text>
-        <Text numberOfLines={1} className="mt-0.5 text-xs font-semibold" style={{ color: light ? "#171717" : "#FFFFFF" }}>
-          {badge}
         </Text>
       </View>
     </Pressable>

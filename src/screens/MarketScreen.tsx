@@ -382,8 +382,8 @@ function CartPane({
     );
   }
   return (
-    <>
-      <Text className="mt-4 text-base font-bold text-ink">{t("market.cart")}</Text>
+    <View className="mt-3 rounded-3xl bg-canvas px-4 py-4">
+      <Text className="text-base font-bold text-ink">{t("market.cart")}</Text>
       {lines.map((product) => {
         const qty = items[product.id] ?? 0;
         return (
@@ -404,7 +404,7 @@ function CartPane({
       <Pressable onPress={onCheckout} accessibilityRole="button" className="mt-4 items-center rounded-2xl bg-[#FF8A00] py-4 active:opacity-90">
         <Text className="text-base font-bold text-[#171717]">{t("market.checkout")}</Text>
       </Pressable>
-    </>
+    </View>
   );
 }
 
@@ -481,8 +481,8 @@ function CheckoutPane({
   }
 
   return (
-    <>
-      <Text className="mt-4 text-base font-bold text-ink">{t("market.checkout")}</Text>
+    <View className="mt-3 rounded-3xl bg-canvas px-4 py-4">
+      <Text className="text-base font-bold text-ink">{t("market.checkout")}</Text>
       <View className="mt-3">
         <Field label={t("market.address")} value={address} onChangeText={setAddress} placeholder={t("market.address_ph")} />
         <Field
@@ -538,7 +538,7 @@ function CheckoutPane({
           {busy ? t("market.placing") : t("market.place")}
         </Text>
       </Pressable>
-    </>
+    </View>
   );
 }
 

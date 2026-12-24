@@ -4,7 +4,7 @@ import { canCancelMarketOrder, canMoveMarketStatus, cartCount, quoteMarket } fro
 import type { MarketConfig } from "../types";
 
 const config: MarketConfig = {
-  freeDeliveryMin: 50_000,
+  freeDeliveryMin: 100_000,
   deliveryFee: 10_000,
   slots: ["09:00-12:00"],
 };
@@ -21,8 +21,8 @@ test("savat summasi va bepul yetkazish chegarasi", () => {
   assert.equal(low.deliveryFee, 10_000);
   assert.equal(low.total, 20_000);
   assert.equal(low.free, false);
-  const high = quoteMarket({ potato: 8, tomato: 1 }, products, config);
-  assert.equal(high.goodsTotal, 52_000);
+  const high = quoteMarket({ potato: 18, tomato: 1 }, products, config);
+  assert.equal(high.goodsTotal, 102_000);
   assert.equal(high.deliveryFee, 0);
   assert.equal(high.free, true);
   assert.equal(quoteMarket({}, products, config).deliveryFee, 0);
