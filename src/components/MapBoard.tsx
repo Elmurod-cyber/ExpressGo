@@ -22,7 +22,7 @@ function WebMapBoard({ pins, height = 240, fill = false }: { pins: MapPin[]; hei
     webRef.current?.injectJavaScript(`setPins(${payload}); true;`);
   }, [payload]);
 
-  const box = fill ? "flex-1 bg-[#E8EEF5]" : "overflow-hidden rounded-2xl bg-[#E8EEF5]";
+  const box = fill ? "flex-1 bg-[#E8EEF5]" : "rounded-2xl bg-[#E8EEF5]";
 
   if (Platform.OS === "web") {
     return (

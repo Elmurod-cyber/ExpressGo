@@ -792,7 +792,7 @@ export function CourierHomeScreen() {
 
         {page === "map" && !profileOpen ? (
           <View className="mt-3 flex-1">
-            <View className="flex-1 overflow-hidden rounded-2xl">
+            <View className="flex-1 rounded-2xl bg-[#E8EEF5]">
               <MapBoard
                 pins={board.pins}
                 fill

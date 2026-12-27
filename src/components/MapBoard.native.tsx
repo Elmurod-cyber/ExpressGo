@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
-import { Animated, Pressable, View } from "react-native";
-import MapView, { AnimatedRegion, Marker, type Details, type LatLng, type Region } from "react-native-maps";
+import { Animated, Platform, Pressable, View } from "react-native";
+import MapView, { AnimatedRegion, Marker, PROVIDER_GOOGLE, type Details, type LatLng, type Region } from "react-native-maps";
 import * as Location from "expo-location";
 import { Ionicons } from "@expo/vector-icons";
 import { t } from "../i18n";
@@ -339,10 +339,11 @@ function NativeMapBoard({ pins, height = 240, fill = false, followUser = false, 
   }, [followUser, navigate, drive]);
 
   return (
-    <View style={fill ? { flex: 1, backgroundColor: "#E8EEF5" } : { height, overflow: "hidden", borderRadius: 16, backgroundColor: "#E8EEF5" }}>
+    <View style={fill ? { flex: 1, backgroundColor: "#E8EEF5" } : { height, borderRadius: 16, backgroundColor: "#E8EEF5" }}>
       <MapView
         ref={mapRef}
-        style={{ flex: 1 }}
+        provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
+        style={{ flex: 1, borderRadius: fill ? 0 : 16 }}
         initialRegion={start}
         rotateEnabled
         pitchEnabled={false}

@@ -102,7 +102,13 @@
         }
       ],
       "@react-native-firebase/app",
-      "@react-native-firebase/auth"
+      "@react-native-firebase/auth",
+      [
+        "react-native-maps",
+        {
+          "androidGoogleMapsApiKey": "AIzaSyAgTaoIxRLzXE7qh_LDnwj82QRMFymtAp0"
+        }
+      ]
     ],
     "extra": {
       "eas": {
