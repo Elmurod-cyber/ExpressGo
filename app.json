@@ -18,7 +18,7 @@
       }
     },
     "android": {
-      "versionCode": 2,
+      "versionCode": 5,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -46,12 +46,16 @@
     },
     "plugins": [
       "expo-updates",
+      "./plugins/withMavenCentralMirror",
       [
         "expo-build-properties",
         {
           "android": {
             "blockedPermissions": [
               "android.permission.ACCESS_BACKGROUND_LOCATION"
+            ],
+            "extraMavenRepos": [
+              "https://maven-central.storage-download.googleapis.com/maven2"
             ]
           }
         }

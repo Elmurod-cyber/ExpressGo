@@ -1,34 +1,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, AppState, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import * as Location from "expo-location";
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MapBoard } from "../components/MapBoard";
 import { Screen } from "../components/Screen";
 import { StatusPill } from "../components/StatusPill";
 import { statusLabel } from "../components/orderStatus";
 import { useSession } from "../context/Session";
 import { alertPing } from "../services/alert";
 import { api } from "../services/api";
-import { stopBackgroundGps } from "../services/backgroundGps";
 import { isDemoToken } from "../services/demoAuth";
 import { formatMoney } from "../services/money";
+import { openMapsChooser } from "../services/maps";
 import { takeProofPhoto } from "../services/photo";
 import { getSessionToken } from "../services/sessionToken";
 import type { MapPoint } from "../services/distance";
-import { VEHICLE_LABEL, lastDropoff, listRadiusKm } from "../server/rules";
-import type { Account, CourierBoard, CourierOrder, ErrandJob, ErrandOffer } from "../types";
+import { VEHICLE_LABEL, etaMinutes, guessDistrict, lastDropoff, listRadiusKm } from "../server/rules";
+import type { CourierBoard, CourierOrder, ErrandJob, ErrandOffer } from "../types";
 import { OrderDetailSheet, actionLabel, stopViews } from "../components/OrderDetailSheet";
 import { CourierKassaCard } from "../components/CourierKassaCard";
 import { BrandSheet } from "../components/BrandSheet";
+import { CourierHomeDesk, type HomeActiveCard, type HomeNextCard } from "../components/CourierHomeDesk";
+import { InboxPanel } from "../components/InboxPanel";
 import { ProfilePanel } from "../components/ProfilePanel";
 import { RoleSwitcher } from "../components/RoleSwitcher";
 import { AdminEntry } from "../components/DemoDock";
 import { CourierTabBar, type CourierPage } from "../components/CourierTabBar";
+import { WorkShiftSlider } from "../components/WorkShiftSlider";
 import { HistoryStats } from "../components/HistoryStats";
+import { useCourierHeartbeat } from "../hooks/useCourierHeartbeat";
 import { useInbox } from "../hooks/useInbox";
-import { useInk } from "../services/theme";
 
 function confirmRelease(
   penalty: number,
@@ -90,17 +91,18 @@ function useMsLeft(until: number | null): number {
 
 export function CourierHomeScreen() {
   const { account, replaceAccount, t } = useSession();
-  const ink = useInk();
   const insets = useSafeAreaInsets();
   const userId = account?.id;
-  const { inbox } = useInbox(userId);
+  const { inbox, markRead } = useInbox(userId);
   const [board, setBoard] = useState<CourierBoard>(emptyBoard);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<ListTab>("active");
-  const [page, setPage] = useState<CourierPage>("map");
-  const [profileOpen, setProfileOpen] = useState(false);
+  const [page, setPage] = useState<CourierPage>("home");
+  const [inboxOpen, setInboxOpen] = useState(false);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [draft, setDraft] = useState<ProofDraft | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pingPlayer = useAudioPlayer(offerSound);
 
@@ -124,6 +126,8 @@ export function CourierHomeScreen() {
       setError(null);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Buyurtmalar ochilmadi.");
+    } finally {
+      setLoaded(true);
     }
   }, [userId, replaceAccount]);
 
@@ -131,49 +135,11 @@ export function CourierHomeScreen() {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    if (!userId || isDemoToken(getSessionToken())) return;
-    const id = userId;
-    let cancelled = false;
-    async function beat() {
-      try {
-        const permission = await Location.requestForegroundPermissionsAsync();
-        if (permission.status !== "granted" || cancelled) return;
-        const here = await Location.getCurrentPositionAsync({});
-        if (cancelled) return;
-        const next = await api.pingLocation(id, here.coords.latitude, here.coords.longitude, AppState.currentState === "active");
-        if (!cancelled) {
-          setBoard(next);
-          setError(null);
-        }
-      } catch {
-        if (!cancelled) {
-          try {
-            const next = await api.getCourierBoard(id, AppState.currentState === "active");
-            if (!cancelled) setBoard(next);
-          } catch {
-            // Keyingi urinishda.
-          }
-        }
-      }
-    }
-    void beat();
-    const gps = setInterval(() => void beat(), 10_000);
-    const poll = setInterval(() => {
-      void api.getCourierBoard(id, AppState.currentState === "active").then((next) => {
-        if (!cancelled) setBoard(next);
-      });
-    }, 2000);
-    return () => {
-      cancelled = true;
-      clearInterval(gps);
-      clearInterval(poll);
-    };
-  }, [userId]);
-
-  useEffect(() => {
-    void stopBackgroundGps();
+  const onBoard = useCallback((next: CourierBoard) => {
+    setBoard(next);
+    setError(null);
   }, []);
+  useCourierHeartbeat(userId, onBoard);
 
   const pingShown = useRef<string | null>(null);
 
@@ -192,9 +158,8 @@ export function CourierHomeScreen() {
     if (!incoming) return;
     if (pingShown.current === incoming.id) return;
     pingShown.current = incoming.id;
-    setProfileOpen(false);
-    setPage("orders");
-    setOpened({ kind: incomingOrder ? "order" : "errand", id: incoming.id });
+    setInboxOpen(false);
+    setPage("home");
     void alertPing(pingPlayer);
   }, [board.ping, board.errandPing, pingPlayer]);
 
@@ -206,7 +171,10 @@ export function CourierHomeScreen() {
     setDraft((prev) => (prev?.id === opened.id ? prev : { id: opened.id }));
   }, [opened]);
 
-  async function run(work: () => Promise<CourierBoard>) {
+  async function run(work: () => Promise<CourierBoard>, preview?: CourierBoard | null) {
+    const snap = board;
+    if (preview) setBoard(preview);
+    setBusy(true);
     try {
       setBoard(await work());
       if (account) {
@@ -215,32 +183,32 @@ export function CourierHomeScreen() {
       setError(null);
       return true;
     } catch (caught) {
+      setBoard(snap);
       setError(caught instanceof Error ? caught.message : t("fail.generic"));
       return false;
+    } finally {
+      setBusy(false);
     }
   }
 
-  async function saveProfile(work: () => Promise<Account>) {
+  async function toggleShift(on: boolean): Promise<boolean> {
     if (!account) return false;
+    if (!account.docs?.ready) {
+      setPage("profile");
+      return false;
+    }
+    const snap = account;
+    replaceAccount({ ...account, shiftOn: on, shiftStartedAt: on ? Date.now() : null });
+    if (isDemoToken(getSessionToken())) return true;
     try {
-      const next = await work();
-      if (next) replaceAccount(next);
-      if (userId) setBoard(await api.getCourierBoard(userId));
+      replaceAccount(await api.setShift(account.id, on));
       setError(null);
       return true;
     } catch (caught) {
+      replaceAccount(snap);
       setError(caught instanceof Error ? caught.message : t("fail.generic"));
       return false;
     }
-  }
-
-  async function toggleShift(on: boolean) {
-    if (!account) return;
-    if (isDemoToken(getSessionToken())) {
-      replaceAccount({ ...account, shiftOn: on, shiftStartedAt: on ? Date.now() : null });
-      return;
-    }
-    await saveProfile(() => api.setShift(account.id, on));
   }
 
   const needle = "";
@@ -374,7 +342,7 @@ export function CourierHomeScreen() {
       clearTimeout(closeTimer.current);
       closeTimer.current = null;
     }
-    setProfileOpen(false);
+    setInboxOpen(false);
     setOpened(next);
     setPage("orders");
   }
@@ -535,43 +503,189 @@ export function CourierHomeScreen() {
     );
   }
 
-  const fill = !profileOpen && (page === "map" || (page === "orders" && sheetOpen));
-  const pageTitle = profileOpen
-    ? t("nav.profile")
-    : page === "orders"
-      ? t("nav.jobs")
-      : t("tab.map");
+  const profileOpen = page === "profile";
+  const fill = page === "orders" && sheetOpen;
+  const firstName = (account?.name ?? "").trim().split(/\s+/)[0] || "kuryer";
+  const homeActive = homeActiveCard(board, t);
+  const homeNext = homeNextCard(board);
+  const dayStart = startOfLocalDay();
+  const todayJobs = [
+    ...board.completed,
+    ...board.completedErrands,
+    ...(board.active ? [board.active] : []),
+    ...(board.activeErrand ? [board.activeErrand] : []),
+  ];
+  const todayCount = todayJobs.filter((job) => jobDay(job) >= dayStart).length;
+  const doneToday = [...board.completed, ...board.completedErrands].filter(
+    (job) => job.status === "delivered" && (job.deliveredAt ?? 0) >= dayStart,
+  );
+  const todayIncome = formatMoney(
+    doneToday.reduce((sum, job) => {
+      if ("courierPayout" in job) return sum + job.courierPayout;
+      return sum + (job.collectFromCustomer - job.productPrice);
+    }, 0),
+  );
+
+  async function advanceHome() {
+    if (!account) return;
+    if (board.ping && !board.active) {
+      const ok = await run(() => api.acceptOrder(account.id, board.ping!.id));
+      if (ok) stopOfferSound();
+      return;
+    }
+    if (board.errandPing && !board.activeErrand) {
+      const ok = await run(() => api.acceptErrand(account.id, board.errandPing!.id));
+      if (ok) stopOfferSound();
+      return;
+    }
+    const job = board.active;
+    if (job) {
+      if (job.status === "accepted") {
+        if (job.arriveAllowed) {
+          await run(() => api.markArrived(account.id, job.id), { ...board, active: { ...job, arriveAllowed: false } });
+          return;
+        }
+        await run(
+          () => api.markPickedUp(account.id, job.id, job.pickupPhoto ?? ""),
+          { ...board, active: { ...job, status: "picked_up" } },
+        );
+        return;
+      }
+      if (job.status === "picked_up") {
+        await run(
+          () => api.markDelivered(account.id, job.id, job.dropoffPhoto ?? "", job.signature),
+          { ...board, active: { ...job, status: "delivered" } },
+        );
+      }
+      return;
+    }
+    const errand = board.activeErrand;
+    if (!errand) return;
+    if (errand.status === "accepted") {
+      if (errand.arriveAllowed) {
+        await run(() => api.markArrived(account.id, errand.id));
+        return;
+      }
+      await run(
+        () => api.markErrandPickedUp(account.id, errand.id, errand.pickupPhoto ?? ""),
+        { ...board, activeErrand: { ...errand, status: "picked_up" } },
+      );
+      return;
+    }
+    if (errand.status === "picked_up") {
+      await run(
+        () => api.markErrandDelivered(account.id, errand.id, errand.dropoffPhoto ?? "", errand.signature),
+        { ...board, activeErrand: { ...errand, status: "delivered" } },
+      );
+    }
+  }
+
+  function openHomeNavigator() {
+    const job = board.active;
+    if (job) {
+      const goingDrop = job.status === "picked_up";
+      const dest = goingDrop
+        ? mapPoint(job.dropoffs[job.stopIndex]?.lat ?? job.dropoffLat, job.dropoffs[job.stopIndex]?.lng ?? job.dropoffLng)
+        : mapPoint(job.pickupLat, job.pickupLng);
+      if (!dest) return;
+      openMapsChooser(dest, goingDrop ? job.dropoff : job.pickup, goingDrop ? mapPoint(job.pickupLat, job.pickupLng) : null);
+      return;
+    }
+    const errand = board.activeErrand;
+    if (errand) {
+      const goingDrop = errand.status === "picked_up";
+      const dest = goingDrop ? mapPoint(errand.dropoffLat, errand.dropoffLng) : mapPoint(errand.pickupLat, errand.pickupLng);
+      if (!dest) return;
+      openMapsChooser(dest, goingDrop ? errand.dropoff : errand.pickup, goingDrop ? mapPoint(errand.pickupLat, errand.pickupLng) : null);
+      return;
+    }
+    const ping = board.ping ?? board.errandPing;
+    if (!ping) return;
+    const dest = mapPoint(ping.pickupLat, ping.pickupLng);
+    if (dest) openMapsChooser(dest, ping.pickup);
+  }
 
   return (
     <View className="flex-1">
-    <Screen scroll={!fill} compact={profileOpen}>
-      <View className={fill ? "flex-1 px-4 pt-3" : "px-4 pt-3"}>
-        <View className="flex-row items-center">
-          <BrandSheet />
-          <View className="ml-3 flex-1">
-            <Text className="text-base font-semibold text-ink" numberOfLines={1}>
-              {pageTitle}
-            </Text>
-            {!profileOpen && account?.name ? (
-              <Text className="text-lg font-bold text-ink" numberOfLines={1}>
-                {account.name.toLocaleUpperCase("uz-UZ")}
-              </Text>
-            ) : null}
+    <Screen
+      scroll={!fill}
+      compact={profileOpen}
+      onRefresh={page === "home" ? () => void load() : undefined}
+      footer={
+        page === "home" && !inboxOpen ? (
+          <View className="bg-canvas px-4 pb-3 pt-2">
+            <WorkShiftSlider
+              online={Boolean(account?.shiftOn)}
+              disabled={busy}
+              startLabel={t("home.work_start")}
+              endLabel={t("home.work_end")}
+              accessibilityHint={account?.shiftOn ? t("home.work_end_hint") : t("home.work_start_hint")}
+              onToggle={(on) => toggleShift(on)}
+            />
           </View>
-          <Pressable
-            onPress={() => setProfileOpen((open) => !open)}
-            accessibilityRole="button"
-            accessibilityLabel={profileOpen ? t("close") : t("nav.profile")}
-            className="h-10 w-10 items-center justify-center rounded-full bg-card"
-          >
-            <Ionicons name={profileOpen ? "close" : "person-circle-outline"} size={22} color={ink} />
-          </Pressable>
-        </View>
-        {error && !profileOpen ? <Text className="mt-2 text-sm text-[#DC4545]">{error}</Text> : null}
+        ) : undefined
+      }
+    >
+      <View className={fill ? "flex-1 px-4 pt-3" : page === "home" ? "flex-1 pt-1" : "px-4 pt-3"}>
+        {page !== "home" ? (
+          <View className="flex-row items-center">
+            <BrandSheet size={44} />
+            <View className="ml-3 flex-1">
+              <Text className="text-base font-semibold text-ink" numberOfLines={1}>
+                {profileOpen ? t("nav.profile") : t("nav.jobs")}
+              </Text>
+              {account?.name && !profileOpen ? (
+                <Text className="text-lg font-bold text-ink" numberOfLines={1}>
+                  {account.name.toLocaleUpperCase("uz-UZ")}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
+        {error && !profileOpen ? <Text className={`${page === "home" ? "px-4" : ""} mt-2 text-sm text-[#DC4545]`}>{error}</Text> : null}
+
+        {page === "home" && !inboxOpen ? (
+          <CourierHomeDesk
+            firstName={firstName}
+            online={Boolean(account?.shiftOn)}
+            unread={inbox.unread}
+            loading={!loaded}
+            active={homeActive}
+            next={homeNext}
+            todayCount={todayCount}
+            doneCount={doneToday.length}
+            income={todayIncome}
+            busy={busy}
+            onBell={() => setInboxOpen(true)}
+            onOpenActive={() => {
+              if (homeActive) openJob({ kind: homeActive.kind, id: homeActive.id });
+            }}
+            onOpenNext={() => {
+              if (homeNext) openJob({ kind: homeNext.kind, id: homeNext.id });
+            }}
+            onSeeAll={() => {
+              setTab("active");
+              setPage("orders");
+            }}
+            onNavigator={openHomeNavigator}
+            onPrimary={() => void advanceHome()}
+          />
+        ) : null}
+
+        {page === "home" && inboxOpen ? (
+          <View className="px-4">
+            <InboxPanel
+              notes={inbox.notes}
+              onOpen={(note) => void markRead(note.id)}
+              onReadAll={() => void markRead()}
+              onClose={() => setInboxOpen(false)}
+            />
+          </View>
+        ) : null}
 
         {profileOpen && account ? (
           <>
-            <ProfilePanel onClose={() => setProfileOpen(false)} />
+            <ProfilePanel onClose={() => setPage("home")} />
             <CourierKassaCard
               userId={account.id}
               onChanged={async () => {
@@ -584,7 +698,7 @@ export function CourierHomeScreen() {
           </>
         ) : null}
 
-        {page === "orders" && !profileOpen && liveOrder ? (
+        {page === "orders" && liveOrder ? (
           <OrderDetailSheet
             item={liveOrder.item}
             who={liveOrder.senderName}
@@ -688,7 +802,7 @@ export function CourierHomeScreen() {
           />
         ) : null}
 
-        {page === "orders" && !profileOpen && liveErrand ? (
+        {page === "orders" && liveErrand ? (
           <OrderDetailSheet
             item={liveErrand.item}
             who={errandJob ? errandJob.district : errandOffer!.district}
@@ -790,41 +904,7 @@ export function CourierHomeScreen() {
           />
         ) : null}
 
-        {page === "map" && !profileOpen ? (
-          <View className="mt-3 flex-1">
-            <View className="flex-1 rounded-2xl bg-[#E8EEF5]">
-              <MapBoard
-                pins={board.pins}
-                fill
-                followUser
-                navigate={
-                  (board.active?.status === "picked_up" && courierRoute(board.active, t) != null) ||
-                  (board.activeErrand?.status === "picked_up" && errandRoute(board.activeErrand, null, t) != null)
-                }
-              />
-              <View style={{ position: "absolute", left: 16, right: 16, bottom: 16, alignItems: "center", pointerEvents: "box-none" }}>
-                <Pressable
-                  onPress={() => {
-                    if (!account?.docs?.ready) {
-                      setProfileOpen(true);
-                      return;
-                    }
-                    void toggleShift(!account.shiftOn);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={account?.shiftOn ? t("partner.line_off") : t("partner.line_on")}
-                  className={`items-center rounded-full px-8 py-5 ${account?.shiftOn ? "bg-card" : "bg-[#16A36A]"}`}
-                >
-                  <Text className={`text-center text-base font-extrabold ${account?.shiftOn ? "text-[#16A36A]" : "text-white"}`}>
-                    {account?.shiftOn ? t("partner.line_off") : t("partner.line_on")}
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        ) : null}
-
-        {page === "orders" && !profileOpen && !sheetOpen ? (
+        {page === "orders" && !sheetOpen ? (
           <>
             <View className="mt-4 flex-row">
               <Segment label={t("tab.active")} icon="list" selected={tab === "active"} onPress={() => setTab("active")} />
@@ -897,7 +977,7 @@ export function CourierHomeScreen() {
         ) : null}
       </View>
     </Screen>
-    {activeJump && !showingActive ? (
+    {activeJump && !showingActive && page !== "home" ? (
       <Pressable
         onPress={() => openJob(activeJump)}
         accessibilityRole="button"
@@ -921,7 +1001,8 @@ export function CourierHomeScreen() {
       page={page}
       unread={inbox.unread}
       onChange={(next) => {
-        setProfileOpen(false);
+        setInboxOpen(false);
+        setOpened(null);
         setPage(next);
       }}
     />
@@ -937,6 +1018,124 @@ function matches(needle: string, ...parts: string[]) {
 function mapPoint(lat: number | null | undefined, lng: number | null | undefined): MapPoint | null {
   if (typeof lat !== "number" || typeof lng !== "number" || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   return { lat, lng };
+}
+
+function shortOrderNo(id: string): string {
+  const digits = id.replace(/\D/g, "");
+  if (digits.length >= 4) return digits.slice(-4);
+  return id.replace(/-/g, "").slice(-4).toUpperCase();
+}
+
+function startOfLocalDay(now = Date.now()): number {
+  const d = new Date(now);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+function jobDay(job: { acceptedAt: number | null; deliveredAt: number | null; cancelledAt: number | null; readyAt?: number }): number {
+  return job.deliveredAt ?? job.acceptedAt ?? job.cancelledAt ?? job.readyAt ?? 0;
+}
+
+function formatWindow(readyAt: number): string {
+  const start = new Date(readyAt);
+  const end = new Date(readyAt + 30 * 60 * 1000);
+  const hh = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return `${hh(start)}-${hh(end)}`;
+}
+
+function homeActiveCard(
+  board: CourierBoard,
+  t: (key: string, vars?: Record<string, string | number>) => string,
+): HomeActiveCard | null {
+  if (board.ping && !board.active) {
+    const ping = board.ping;
+    return {
+      kind: "order",
+      id: ping.id,
+      orderNo: shortOrderNo(ping.id),
+      status: ping.status,
+      pickup: ping.pickup,
+      dropoff: ping.dropoff,
+      etaMin: etaMinutes(ping.courierKm),
+      primaryLabel: actionLabel("posted"),
+      primaryDisabled: !ping.acceptAllowed,
+    };
+  }
+  if (board.errandPing && !board.activeErrand) {
+    const ping = board.errandPing;
+    return {
+      kind: "errand",
+      id: ping.id,
+      orderNo: shortOrderNo(ping.id),
+      status: "posted",
+      pickup: ping.pickup,
+      dropoff: t("sheet.hidden"),
+      etaMin: etaMinutes(ping.courierKm),
+      primaryLabel: actionLabel("posted"),
+      primaryDisabled: !ping.acceptAllowed,
+    };
+  }
+  if (board.active) {
+    const job = board.active;
+    const label =
+      job.status === "accepted" && job.arriveAllowed
+        ? t("action.arrived")
+        : job.status === "picked_up" && !lastDropoff(job.dropoffs, job.stopIndex)
+          ? t("action.drop_n", { a: job.stopIndex + 1, b: job.dropoffs.length })
+          : actionLabel(job.status);
+    return {
+      kind: "order",
+      id: job.id,
+      orderNo: shortOrderNo(job.id),
+      status: job.status,
+      pickup: job.pickup,
+      dropoff: job.dropoff,
+      etaMin: etaMinutes(job.courierKm),
+      primaryLabel: label,
+      primaryDisabled: false,
+    };
+  }
+  if (!board.activeErrand) return null;
+  const errand = board.activeErrand;
+  const label =
+    errand.status === "accepted" && errand.arriveAllowed ? t("action.arrived") : actionLabel(errand.status);
+  return {
+    kind: "errand",
+    id: errand.id,
+    orderNo: shortOrderNo(errand.id),
+    status: errand.status,
+    pickup: errand.pickup,
+    dropoff: errand.dropoff,
+    etaMin: etaMinutes(errand.courierKm),
+    primaryLabel: label,
+    primaryDisabled: false,
+  };
+}
+
+function homeNextCard(board: CourierBoard): HomeNextCard | null {
+  const skip = new Set(
+    [board.active?.id, board.activeErrand?.id, board.ping?.id, board.errandPing?.id].filter(Boolean) as string[],
+  );
+  const order = board.waiting.find((item) => !skip.has(item.id)) ?? board.nearby.find((item) => !skip.has(item.id));
+  if (order) {
+    return {
+      kind: "order",
+      id: order.id,
+      orderNo: shortOrderNo(order.id),
+      window: formatWindow(order.readyAt),
+      place: guessDistrict(order.pickup) ?? order.pickup,
+    };
+  }
+  const errand =
+    board.waitingErrands.find((item) => !skip.has(item.id)) ?? board.errands.find((item) => !skip.has(item.id));
+  if (!errand) return null;
+  return {
+    kind: "errand",
+    id: errand.id,
+    orderNo: shortOrderNo(errand.id),
+    window: formatWindow(errand.readyAt),
+    place: errand.district || errand.pickup,
+  };
 }
 
 function courierRoute(
