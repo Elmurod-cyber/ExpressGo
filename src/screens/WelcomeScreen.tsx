@@ -22,6 +22,8 @@ import { RegisterScreen } from "./RegisterScreen";
 import { SenderApp } from "./SenderHomeScreen";
 import { IntercityScreen, TripEntry } from "./IntercityScreen";
 import { FoodOrders, FoodScreen } from "../components/FoodBoard";
+import { cartFromFoodTicket } from "../components/orders/foodOrderView";
+import { saveFoodCartSnap } from "../services/foodProfile";
 import { BuildScreen } from "./BuildScreen";
 import { CareScreen } from "./CareScreen";
 import { MarketScreen } from "./MarketScreen";
@@ -56,6 +58,7 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
   const [query, setQuery] = useState("");
   const [foodPlace, setFoodPlace] = useState<string | null>(null);
   const [foodDish, setFoodDish] = useState<string | null>(null);
+  const [foodOpenCart, setFoodOpenCart] = useState(false);
   const [careOffer, setCareOffer] = useState<string | null>(null);
   const [marketProduct, setMarketProduct] = useState<string | null>(null);
   const { inbox } = useInbox(account?.id, true);
@@ -87,6 +90,7 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
     setDetail(null);
     setFoodPlace(null);
     setFoodDish(null);
+    setFoodOpenCart(false);
     setCareOffer(null);
     setMarketProduct(null);
     if (feed === next) {
@@ -137,6 +141,7 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
     setDetail(null);
     setFoodPlace(null);
     setFoodDish(null);
+    setFoodOpenCart(false);
     setCareOffer(null);
     setMarketProduct(null);
     if (hit.go === "job" && hit.ref) {
@@ -249,7 +254,17 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
   if (ordersHere && feed === "food") {
     return dock(
       <ScreenEnter>
-        <FoodOrders onBack={() => setOrdersHere(false)} />
+        <FoodOrders
+          onBack={() => setOrdersHere(false)}
+          onBrowse={() => setOrdersHere(false)}
+          onReorder={(ticket) => {
+            void saveFoodCartSnap(cartFromFoodTicket(ticket)).then(() => {
+              setFoodPlace(ticket.placeId);
+              setFoodOpenCart(true);
+              setOrdersHere(false);
+            });
+          }}
+        />
       </ScreenEnter>,
     );
   }
@@ -324,9 +339,11 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
         <FoodScreen
           startPlaceId={foodPlace}
           startDishId={foodDish}
+          startOpenCart={foodOpenCart}
           onBack={() => {
             setFoodPlace(null);
             setFoodDish(null);
+            setFoodOpenCart(false);
             setFeed("all");
           }}
         />

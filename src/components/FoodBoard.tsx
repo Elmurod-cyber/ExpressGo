@@ -4,6 +4,8 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { DayPlaceWash } from "./DayPlaceWash";
 import { Screen } from "./Screen";
+import { OrderCard } from "./orders/OrderCard";
+import { foodInHistory } from "./orders/foodOrderView";
 import { keyboardFrameTop, useKeyboardOverlap } from "../services/keyboardInset";
 import { FoodHeader } from "./FoodHeader";
 import { api } from "../services/api";
@@ -12,7 +14,6 @@ import { getSessionToken } from "../services/sessionToken";
 import { FOOD_PLACES, type FoodDish, type FoodPlace } from "../data/foodPlaces";
 import { formatMoney } from "../services/money";
 import { useNight } from "../services/theme";
-import { tashkentDayStart } from "../services/tashkentDay";
 import { describePoint } from "../services/geo";
 import { useSession, useT } from "../context/Session";
 import { useActivePoll } from "../hooks/useActivePoll";
@@ -22,6 +23,8 @@ import { useHardwareBack } from "../hooks/useHardwareBack";
 import { foldSearch, rankMatches } from "../services/uzbekAddress";
 import type { FoodTicket, KitchenDesk } from "../types";
 import type { RefObject } from "react";
+
+export { FoodOrders } from "./orders/FoodOrdersScreen";
 
 function FoodFind({
   value,
@@ -78,10 +81,12 @@ export function FoodScreen({
   onBack,
   startPlaceId = null,
   startDishId = null,
+  startOpenCart = false,
 }: {
   onBack: () => void;
   startPlaceId?: string | null;
   startDishId?: string | null;
+  startOpenCart?: boolean;
 }) {
   const t = useT();
   const night = useNight();
@@ -97,7 +102,7 @@ export function FoodScreen({
   const findRef = useRef<TextInput>(null);
   const [profileReady, setProfileReady] = useState(false);
   const [cart, setCart] = useState<FoodCartSnap>({ restaurantId: "", items: {} });
-  const [openCart, setOpenCart] = useState(false);
+  const [openCart, setOpenCart] = useState(startOpenCart);
   const [askLogin, setAskLogin] = useState(false);
   const cartCount = Object.values(cart.items).reduce((sum, qty) => sum + qty, 0);
   useEffect(() => {
@@ -811,55 +816,6 @@ function Qty({ qty, onChange }: { qty: number; onChange: (next: number) => void 
   );
 }
 
-const FOOD_DONE = new Set<FoodTicket["status"]>(["rejected", "sent", "cancelled"]);
-
-function foodInHistory(ticket: FoodTicket, now = Date.now()): boolean {
-  const finished = ticket.status === "ready" || FOOD_DONE.has(ticket.status);
-  if (!finished) return false;
-  const stamp = ticket.status === "ready" ? ticket.at : (ticket.closedAt ?? ticket.at);
-  return stamp < tashkentDayStart(now);
-}
-
-export function FoodOrders({ onBack }: { onBack?: () => void }) {
-  const t = useT();
-  const [section, setSection] = useState<"active" | "history">("active");
-  useHardwareBack(() => {
-    if (section === "history") {
-      setSection("active");
-      return true;
-    }
-    if (!onBack) return false;
-    onBack();
-    return true;
-  });
-  return (
-    <Screen>
-      <View className="px-4 pt-3">
-        <Text className="text-xl font-bold text-ink">{t("food.mine")}</Text>
-        <View className="mt-3 flex-row">
-          <Pressable
-            onPress={() => setSection("active")}
-            accessibilityRole="button"
-            accessibilityState={{ selected: section === "active" }}
-            className={`mr-2 flex-1 items-center rounded-2xl py-3 ${section === "active" ? "bg-[#C2410C]" : "bg-card"}`}
-          >
-            <Text className={`text-sm font-bold ${section === "active" ? "text-white" : "text-ink"}`}>{t("tab.active")}</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setSection("history")}
-            accessibilityRole="button"
-            accessibilityState={{ selected: section === "history" }}
-            className={`flex-1 items-center rounded-2xl py-3 ${section === "history" ? "bg-[#C2410C]" : "bg-card"}`}
-          >
-            <Text className={`text-sm font-bold ${section === "history" ? "text-white" : "text-ink"}`}>{t("tab.history")}</Text>
-          </Pressable>
-        </View>
-        <FoodMine token={getSessionToken()} section={section} showEmpty />
-      </View>
-    </Screen>
-  );
-}
-
 export function FoodMine({
   token,
   section = "active",
@@ -878,14 +834,9 @@ export function FoodMine({
   onExpired?: () => void;
 }) {
   const t = useT();
-  const night = useNight();
   const [rows, setRows] = useState<FoodTicket[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [editId, setEditId] = useState<string | null>(null);
-  const [drop, setDrop] = useState("");
-  const [lines, setLines] = useState<{ name: string; qty: number }[]>([]);
 
   const expiredRef = useRef(onExpired);
   expiredRef.current = onExpired;
@@ -906,37 +857,6 @@ export function FoodMine({
   useEffect(() => {
     void load();
   }, [load]);
-
-  async function save(ticket: FoodTicket) {
-    setBusy(ticket.id);
-    setError(null);
-    try {
-      await api.updateMyFood(token, ticket.id, {
-        dropoff: drop,
-        handoff: ticket.handoff,
-        lines,
-      });
-      setEditId(null);
-      await load();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t("fail.generic"));
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function cancel(id: string) {
-    setBusy(id);
-    setError(null);
-    try {
-      await api.cancelMyFood(token, id);
-      await load();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t("fail.generic"));
-    } finally {
-      setBusy(null);
-    }
-  }
 
   const shown = rows.filter((ticket) => (section === "history" ? foodInHistory(ticket) : !foodInHistory(ticket)));
   useEffect(() => {
@@ -962,73 +882,8 @@ export function FoodMine({
       ) : null}
       {!loading && shown.length === 0 ? <Text className="mt-3 text-sm text-muted">{t("orders.none")}</Text> : null}
       {shown.map((ticket) => (
-        <View key={ticket.id} className={`mt-3 rounded-2xl px-3 py-3 ${night ? "border border-[#3A3A3A] bg-[#2C2C2C]" : "bg-[#FFF7ED]"}`}>
-          <Text className={`text-sm font-bold ${night ? "text-[#F4F6FB]" : "text-[#171717]"}`}>{ticket.placeName}</Text>
-          <Text className={`mt-1 text-xs font-bold ${night ? "text-[#FF7A40]" : "text-[#C2410C]"}`}>{t(`food.status_${ticket.status}`)}</Text>
-          {(editId === ticket.id ? lines : ticket.lines).map((line) => (
-            <View key={`${ticket.id}-${line.name}`} className="mt-2 flex-row items-center">
-              <Text className={`flex-1 text-sm ${night ? "text-[#F4F6FB]" : "text-[#171717]"}`}>{line.name}</Text>
-              {editId === ticket.id ? (
-                <View className="flex-row items-center">
-                  <Pressable
-                    onPress={() => setLines((prev) => prev.map((item) => (item.name === line.name ? { ...item, qty: Math.max(1, item.qty - 1) } : item)))}
-                    accessibilityRole="button"
-                    className="h-8 w-8 items-center justify-center"
-                  >
-                    <Text className="text-lg font-bold text-[#C2410C]">-</Text>
-                  </Pressable>
-                  <Text className={`text-sm font-bold ${night ? "text-[#F4F6FB]" : "text-[#171717]"}`}>{line.qty}</Text>
-                  <Pressable
-                    onPress={() => setLines((prev) => prev.map((item) => (item.name === line.name ? { ...item, qty: Math.min(20, item.qty + 1) } : item)))}
-                    accessibilityRole="button"
-                    className="h-8 w-8 items-center justify-center"
-                  >
-                    <Text className="text-lg font-bold text-[#C2410C]">+</Text>
-                  </Pressable>
-                </View>
-              ) : (
-                <Text className={`text-sm font-semibold ${night ? "text-[#F4F6FB]" : "text-[#171717]"}`}>{line.qty}</Text>
-              )}
-            </View>
-          ))}
-          {editId === ticket.id && ticket.handoff === "courier" ? (
-            <TextInput
-              value={drop}
-              onChangeText={setDrop}
-              placeholder={t("food.drop")}
-              placeholderTextColor="#98A2B3"
-              className="mt-2 rounded-2xl bg-card px-3 py-2 text-sm text-ink"
-            />
-          ) : (
-            <>
-              <Text className={`mt-2 text-sm ${night ? "text-[#C8C8C8]" : "text-[#667085]"}`}>{ticket.handoff === "pickup" ? t("food.pickup_self") : ticket.dropoff}</Text>
-              <Text className={`mt-1 text-sm font-semibold ${night ? "text-[#F4F6FB]" : "text-[#171717]"}`}>{ticket.pay === "card" ? t("food.pay_card") : t("food.pay_cash")}</Text>
-            </>
-          )}
-          {ticket.status === "new" ? (
-            <View className="mt-3 flex-row">
-              {editId === ticket.id ? (
-                <Pressable onPress={() => void save(ticket)} disabled={busy === ticket.id} accessibilityRole="button" className="mr-2 flex-1 items-center rounded-2xl bg-[#C2410C] py-3">
-                  <Text className="text-sm font-bold text-white">{t("trip.save")}</Text>
-                </Pressable>
-              ) : (
-                <Pressable
-                  onPress={() => {
-                    setEditId(ticket.id);
-                    setDrop(ticket.dropoff);
-                    setLines(ticket.lines.map((line) => ({ name: line.name, qty: line.qty })));
-                  }}
-                  accessibilityRole="button"
-                  className="mr-2 flex-1 items-center rounded-2xl bg-[#1290F9] py-3"
-                >
-                  <Text className="text-sm font-bold text-white">{t("trip.edit")}</Text>
-                </Pressable>
-              )}
-              <Pressable onPress={() => void cancel(ticket.id)} disabled={busy === ticket.id} accessibilityRole="button" className={`flex-1 items-center rounded-2xl py-3 ${night ? "bg-[#3A3A3A]" : "bg-[#121212]"}`}>
-                <Text className="text-sm font-bold text-white">{t("food.cancel")}</Text>
-              </Pressable>
-            </View>
-          ) : null}
+        <View key={ticket.id} className="mt-3">
+          <OrderCard ticket={ticket} history={section === "history"} compact />
         </View>
       ))}
     </View>
