@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 import { Ionicons } from "@expo/vector-icons";
 import { DayHeadBar, DayScreen } from "../components/DayPlaceWash";
 import { statusLabel } from "../components/orderStatus";
@@ -24,6 +25,10 @@ export function DeliveryEntry({
 }) {
   const t = useT();
   const night = useNight();
+  useHardwareBack(() => {
+    onBack();
+    return true;
+  });
   return (
     <DayScreen place="delivery" compact>
       <View className="px-4 pb-6 pt-2">

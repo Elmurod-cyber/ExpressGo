@@ -18,6 +18,7 @@ import { useSession, useT } from "../context/Session";
 import { useActivePoll } from "../hooks/useActivePoll";
 import { RegisterScreen } from "../screens/RegisterScreen";
 import { useDebounced } from "../hooks/useDebounced";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 import { foldSearch, rankMatches } from "../services/uzbekAddress";
 import type { FoodTicket, KitchenDesk } from "../types";
 import type { RefObject } from "react";
@@ -125,6 +126,19 @@ export function FoodScreen({
       return { restaurantId, items };
     });
   }
+  useHardwareBack(() => {
+    if (askLogin && !account) {
+      setAskLogin(false);
+      return true;
+    }
+    if (placeId) {
+      setDishFocus(null);
+      setPlaceId(null);
+      return true;
+    }
+    onBack();
+    return true;
+  });
   if (askLogin && !account) {
     return <RegisterScreen role="sender" onBack={() => setAskLogin(false)} />;
   }
@@ -297,6 +311,19 @@ function PlaceMenu({
         .map((row) => row.dish);
   const count = lines.reduce((sum, line) => sum + line.qty, 0);
   const total = lines.reduce((sum, line) => sum + line.qty * line.dish.price, 0);
+
+  useHardwareBack(() => {
+    if (askLogin && !customer) {
+      setAskLogin(false);
+      return true;
+    }
+    if (choice) {
+      setChoice(null);
+      return true;
+    }
+    onBack();
+    return true;
+  });
 
   useEffect(() => {
     if (!openCart) return;
@@ -793,9 +820,18 @@ function foodInHistory(ticket: FoodTicket, now = Date.now()): boolean {
   return stamp < tashkentDayStart(now);
 }
 
-export function FoodOrders() {
+export function FoodOrders({ onBack }: { onBack?: () => void }) {
   const t = useT();
   const [section, setSection] = useState<"active" | "history">("active");
+  useHardwareBack(() => {
+    if (section === "history") {
+      setSection("active");
+      return true;
+    }
+    if (!onBack) return false;
+    onBack();
+    return true;
+  });
   return (
     <Screen>
       <View className="px-4 pt-3">

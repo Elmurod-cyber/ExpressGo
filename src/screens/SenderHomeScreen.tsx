@@ -18,6 +18,7 @@ import { BrandMark } from "../components/BrandMark";
 import { InboxPanel } from "../components/InboxPanel";
 import { ProfilePanel } from "../components/ProfilePanel";
 import { useInbox } from "../hooks/useInbox";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 import { HistoryStats } from "../components/HistoryStats";
 import { ChatBox } from "../components/ChatBox";
 import { SenderTabBar, type SenderPage } from "../components/SenderTabBar";
@@ -157,6 +158,24 @@ export function SenderApp({
     const timer = setTimeout(() => setSent(false), 3000);
     return () => clearTimeout(timer);
   }, [sent]);
+
+  useHardwareBack(() => {
+    if (composer) return false;
+    if (opened) {
+      setOpened(null);
+      return true;
+    }
+    const root = focus ?? "home";
+    if (page !== root) {
+      setPage(root);
+      return true;
+    }
+    if (onBack) {
+      onBack();
+      return true;
+    }
+    return false;
+  });
 
   if (composer) {
     return (

@@ -16,6 +16,7 @@ import { COURIER_VEHICLES, MAX_DROPOFFS, READY_SLOTS, VEHICLE_LABEL, formatReady
 import type { SenderOrder, VehicleKind } from "../types";
 import { BrandMark } from "../components/BrandMark";
 import { useNight } from "../services/theme";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 
 type CreateMode = "create" | "edit" | "repeat";
 
@@ -78,6 +79,11 @@ export function CreateOrderScreen({ onDone, mode = "create", draft = null }: Cre
   const [pickupHits, setPickupHits] = useState<PlaceHit[]>([]);
   const [pickupOpen, setPickupOpen] = useState(false);
   const skipPickup = useRef<string | null>(null);
+
+  useHardwareBack(() => {
+    onDone();
+    return true;
+  });
   const pickupBlur = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pickupToken = useRef(0);
   const skipDropText = useRef<string | null>(null);

@@ -16,6 +16,7 @@ import { formatMoney } from "../services/money";
 import { formatUzPhone } from "../services/phoneMask";
 import { uploadJobImage } from "../services/jobImage";
 import { useActivePoll } from "../hooks/useActivePoll";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 import { useNight } from "../services/theme";
 import type { BuilderCard, BuilderKind, BuilderPay, BuilderTerm } from "../types";
 
@@ -67,6 +68,11 @@ export function BuildScreen({ onBack, onNeedAccount, mineOnly = false }: { onBac
     }
     onBack();
   }
+
+  useHardwareBack(() => {
+    leave();
+    return true;
+  });
 
   function enter() {
     if (!profile) {

@@ -29,6 +29,7 @@ import { DeliveryEntry } from "./DeliveryEntry";
 import { CityTabBar, type CityBarTab, type CityTab } from "../components/CityTabBar";
 import { useInbox } from "../hooks/useInbox";
 import { useActivePoll } from "../hooks/useActivePoll";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 import type { SenderPage } from "../components/SenderTabBar";
 
 type Gate = "sender" | "rider";
@@ -176,6 +177,26 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
     if (!alive) setDetail(null);
   }, [detail, jobs, trips]);
 
+  useHardwareBack(() => {
+    if (detail) {
+      setDetail(null);
+      return true;
+    }
+    if (ordersHere && feed === "food") {
+      setOrdersHere(false);
+      return true;
+    }
+    if (feed === "trips" && tripDoor === "list" && gate === null && !ordersHere) {
+      setTripDoor("gate");
+      return true;
+    }
+    if (query.trim() && feed === "all" && gate === null && !ordersHere) {
+      setQuery("");
+      return true;
+    }
+    return false;
+  });
+
   const inDelivery = account?.role === "sender" && (feed === "jobs" || gate === "sender");
   const sectionFeed = feed === "food" || feed === "trips" || feed === "builder" || feed === "barber" || feed === "market";
   const barTab: CityBarTab = ordersHere
@@ -228,7 +249,7 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
   if (ordersHere && feed === "food") {
     return dock(
       <ScreenEnter>
-        <FoodOrders />
+        <FoodOrders onBack={() => setOrdersHere(false)} />
       </ScreenEnter>,
     );
   }
@@ -345,7 +366,10 @@ export function WelcomeScreen({ onCityTab, onProfile }: { onCityTab?: (tab: City
         <DeliveryEntry
           jobs={localJobs}
           onBack={() => {
-            setDetail(null);
+            if (detail) {
+              setDetail(null);
+              return;
+            }
             setFeed("all");
             setSenderFocus("home");
           }}

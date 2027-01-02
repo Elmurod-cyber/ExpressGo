@@ -15,6 +15,7 @@ import { findPlace } from "../services/geo";
 import { RegisterScreen } from "./RegisterScreen";
 import type { TripCard } from "../types";
 import { useActivePoll } from "../hooks/useActivePoll";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 
 type Side = "pick" | "rider";
 type RiderPane = "home" | "post" | "mine";
@@ -111,6 +112,16 @@ export function IntercityScreen({
     else setSide(start);
   }
 
+  useHardwareBack(() => {
+    if (askLogin && !account) {
+      pendingPane.current = null;
+      setAskLogin(false);
+      return true;
+    }
+    leave();
+    return true;
+  });
+
   if (askLogin && !account) {
     return (
       <RegisterScreen
@@ -185,6 +196,10 @@ export function TripEntry({
   onRider: () => void;
 }) {
   const t = useT();
+  useHardwareBack(() => {
+    onBack();
+    return true;
+  });
   return (
     <DayScreen place="trip" compact>
       <View className="px-4 pt-2 pb-6">

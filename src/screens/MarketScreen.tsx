@@ -28,6 +28,7 @@ import { formatMoney } from "../services/money";
 import { editUzPhone, formatUzPhone } from "../services/phoneMask";
 import { tashkentDayStart } from "../services/tashkentDay";
 import { useNight } from "../services/theme";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 import { RegisterScreen } from "./RegisterScreen";
 import type { MarketCategoryId, MarketOrder } from "../types";
 
@@ -110,6 +111,36 @@ export function MarketScreen({
   const dockCart = Boolean(account) && shopCart;
   const guestCart = !account && shopCart;
 
+  function goBack() {
+    if (mineOnly) {
+      onBack();
+      return;
+    }
+    if (askLogin && !account) {
+      setAskLogin(false);
+      return;
+    }
+    if (placed && page === "done") {
+      setPlaced(null);
+      setPage("shop");
+      return;
+    }
+    if (page === "checkout") {
+      setPage("cart");
+      return;
+    }
+    if (page === "cart") {
+      setPage("shop");
+      return;
+    }
+    onBack();
+  }
+
+  useHardwareBack(() => {
+    goBack();
+    return true;
+  });
+
   if (mineOnly) {
     return <MarketOrders onBack={onBack} />;
   }
@@ -129,17 +160,7 @@ export function MarketScreen({
     );
   }
 
-  const headerBack = () => {
-    if (page === "checkout") {
-      setPage("cart");
-      return;
-    }
-    if (page === "cart") {
-      setPage("shop");
-      return;
-    }
-    onBack();
-  };
+  const headerBack = goBack;
 
   return (
     <DayScreen
@@ -679,6 +700,11 @@ export function MarketOrders({ onBack }: { onBack?: () => void }) {
   const t = useT();
   const { account } = useSession();
   const night = useNight();
+  useHardwareBack(() => {
+    if (!onBack) return false;
+    onBack();
+    return true;
+  }, Boolean(onBack));
   const [rows, setRows] = useState<MarketOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

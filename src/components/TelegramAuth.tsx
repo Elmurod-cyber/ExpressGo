@@ -8,6 +8,7 @@ import { useSession, useT } from "../context/Session";
 import { api } from "../services/api";
 import { cardDigits, editCardPhone } from "../services/phoneMask";
 import { useKeyboardOverlap } from "../services/keyboardInset";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 import type { OtpChallenge, Role } from "../types";
 
 type Step = "form" | "wait";
@@ -158,6 +159,24 @@ export function TelegramAuth({ role, username, onBack }: TelegramAuthProps) {
   const bottom = (keyboard ? 8 : Math.max(insets.bottom, 16)) + overlap;
   const phoneReady = gate === "phone" && otp ? code.length >= codeNeed : canContinue;
   const footerDisabled = step === "form" && !phoneReady;
+
+  useHardwareBack(() => {
+    if (doc) {
+      setDoc(null);
+      return true;
+    }
+    if (step === "wait") {
+      setStep("form");
+      return true;
+    }
+    if (otp) {
+      setOtp(null);
+      setCode("");
+      return true;
+    }
+    onBack();
+    return true;
+  });
 
   if (doc) {
     const title = doc === "terms" ? t("auth.terms_title") : t("auth.privacy_title");

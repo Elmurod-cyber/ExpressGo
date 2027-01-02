@@ -10,6 +10,7 @@ import { api } from "../services/api";
 import { editUzPhone, formatUzPhone } from "../services/phoneMask";
 import { keyboardFrameTop, liftAboveKeyboard, useKeyboardOverlap } from "../services/keyboardInset";
 import { useNight } from "../services/theme";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 import type { OtpChallenge } from "../types";
 
 export function ProfilePanel({
@@ -30,6 +31,23 @@ export function ProfilePanel({
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  useHardwareBack(() => {
+    if (!account) return false;
+    if (editing) {
+      setEditing(false);
+      return true;
+    }
+    if (onClose) {
+      onClose();
+      return true;
+    }
+    if (onBack) {
+      onBack();
+      return true;
+    }
+    return false;
+  }, Boolean(account));
 
   if (!account) return null;
 
@@ -295,6 +313,15 @@ function EditProfile({
   const overlap = useKeyboardOverlap();
   const scrollRef = useRef<ScrollView>(null);
   const scrollY = useRef(0);
+  useHardwareBack(() => {
+    if (challenge) {
+      setChallenge(null);
+      setCode("");
+      return true;
+    }
+    onCancel();
+    return true;
+  });
   useEffect(() => {
     let first: ReturnType<typeof setTimeout> | undefined;
     let again: ReturnType<typeof setTimeout> | undefined;

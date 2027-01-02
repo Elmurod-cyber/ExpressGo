@@ -6,6 +6,7 @@ import { useSession, useT } from "../context/Session";
 import { CARE_MONTH, CARE_OFFERS, CARE_TIMES, CARE_WEEK, careDayKey, careUpcoming, type CareOffer } from "../data/careOffers";
 import { bookCare, cancelCareBooking, readCareBookings, type CareBooking } from "../services/careBookings";
 import { useNight } from "../services/theme";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 
 export function CareScreen({ onBack, mineOnly = false, startOfferId = null }: { onBack: () => void; mineOnly?: boolean; startOfferId?: string | null }) {
   const t = useT();
@@ -25,6 +26,15 @@ export function CareScreen({ onBack, mineOnly = false, startOfferId = null }: { 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useHardwareBack(() => {
+    if (!mineOnly && offer) {
+      setOffer(null);
+      return true;
+    }
+    onBack();
+    return true;
+  });
 
   function labelDay(key: string) {
     const today = careDayKey(new Date());

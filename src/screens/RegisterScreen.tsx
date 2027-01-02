@@ -4,6 +4,7 @@ import { Screen } from "../components/Screen";
 import { TelegramAuth } from "../components/TelegramAuth";
 import { useT } from "../context/Session";
 import { api } from "../services/api";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 import type { Role } from "../types";
 
 type RegisterScreenProps = {
@@ -15,6 +16,11 @@ type RegisterScreenProps = {
 export function RegisterScreen({ role, onBack }: RegisterScreenProps) {
   const t = useT();
   const [bot, setBot] = useState<string | null>(null);
+
+  useHardwareBack(() => {
+    onBack();
+    return true;
+  }, bot === null);
 
   useEffect(() => {
     let stop = false;

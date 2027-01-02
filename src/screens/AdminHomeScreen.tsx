@@ -26,6 +26,7 @@ import { ProfilePanel } from "../components/ProfilePanel";
 import { useInbox } from "../hooks/useInbox";
 import { useSession } from "../context/Session";
 import { useActivePoll } from "../hooks/useActivePoll";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 import { useNight } from "../services/theme";
 
 type AdminTab = "jobs" | "users" | "docs" | "checks" | "ads" | "sms" | "push" | "subs";
@@ -92,6 +93,15 @@ export function AdminHomeScreen() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useHardwareBack(() => {
+    if (panel) {
+      setPanel(null);
+      return true;
+    }
+    setDock(account?.role === "courier" ? "courier" : "sender");
+    return true;
+  });
 
   async function credit(courierId: string, amount: number) {
     setBusy(true);

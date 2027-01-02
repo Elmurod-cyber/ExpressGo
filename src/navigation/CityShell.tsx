@@ -8,6 +8,7 @@ import { WelcomeScreen } from "../screens/WelcomeScreen";
 import { RegisterScreen } from "../screens/RegisterScreen";
 import { HomeOrders } from "../screens/HomeOrders";
 import { ScreenEnter } from "../components/ScreenEnter";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 
 export function CityShell() {
   const { account } = useSession();
@@ -30,6 +31,12 @@ export function CityShell() {
     if (next === "home") setHomeKey((key) => key + 1);
     setTab(next);
   }
+
+  useHardwareBack(() => {
+    if (tab === "home") return false;
+    setTab("home");
+    return true;
+  });
 
   return (
     <View className="flex-1 bg-canvas">

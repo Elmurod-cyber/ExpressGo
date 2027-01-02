@@ -13,6 +13,7 @@ import { editUzPhone, formatUzPhone } from "../services/phoneMask";
 import { COURIER_VEHICLES, DISTRICTS, READY_SLOTS, VEHICLE_LABEL, formatReadyAt, guessDistrict, type ReadySlotId } from "../server/rules";
 import type { SavedAddresses, SavedSlot, VehicleKind } from "../types";
 import { useT } from "../context/Session";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 
 type CreateErrandScreenProps = {
   onDone: (phone: string) => void;
@@ -46,6 +47,11 @@ export function CreateErrandScreen({ onDone, onBack }: CreateErrandScreenProps) 
   const [busy, setBusy] = useState(false);
   const [finding, setFinding] = useState(false);
   const [places, setPlaces] = useState<SavedAddresses>({ home: null, shop: null });
+
+  useHardwareBack(() => {
+    onBack();
+    return true;
+  });
 
   async function applyPoint(point: MapPoint, mode: PinMode = pin, keptLabel?: string) {
     const label = keptLabel ?? (await describePoint(point));
