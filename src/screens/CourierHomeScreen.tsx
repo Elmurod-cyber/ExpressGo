@@ -29,6 +29,7 @@ import { CourierTabBar, type CourierPage } from "../components/CourierTabBar";
 import { WorkShiftSlider } from "../components/WorkShiftSlider";
 import { HistoryStats } from "../components/HistoryStats";
 import { useCourierHeartbeat } from "../hooks/useCourierHeartbeat";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 import { useInbox } from "../hooks/useInbox";
 
 function confirmRelease(
@@ -142,6 +143,23 @@ export function CourierHomeScreen() {
   useCourierHeartbeat(userId, onBoard);
 
   const pingShown = useRef<string | null>(null);
+
+  const onHardwareBack = useCallback(() => {
+    if (opened) {
+      setOpened(null);
+      return true;
+    }
+    if (inboxOpen) {
+      setInboxOpen(false);
+      return true;
+    }
+    if (page !== "home") {
+      setPage("home");
+      return true;
+    }
+    return false;
+  }, [opened, inboxOpen, page]);
+  useHardwareBack(onHardwareBack);
 
   useEffect(() => {
     void setAudioModeAsync({

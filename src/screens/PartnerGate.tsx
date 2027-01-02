@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AppState, Linking, Pressable, Text, TextInput, View } from "react-native";
 import { FontAwesome5, Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
@@ -14,6 +14,7 @@ import { cardDigits, editCardPhone } from "../services/phoneMask";
 import { setSessionToken } from "../services/sessionToken";
 import type { PartnerRole } from "../services/partner";
 import type { OtpChallenge } from "../types";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 
 type Step = "phone" | "telegram" | "role" | "name";
 type Channel = "phone" | "telegram";
@@ -252,6 +253,38 @@ export function PartnerGate() {
       setBusy(false);
     }
   }
+
+  const onHardwareBack = useCallback(() => {
+    if (doc) {
+      setDoc(null);
+      return true;
+    }
+    if (step === "name") {
+      setStep("role");
+      setError(null);
+      return true;
+    }
+    if (step === "role") {
+      setRole(null);
+      setError(null);
+      setStep(challengeId ? "telegram" : "phone");
+      return true;
+    }
+    if (step === "telegram") {
+      setStep("phone");
+      setError(null);
+      return true;
+    }
+    if (sms) {
+      setSms(null);
+      setCode("");
+      setSmsProof("");
+      setError(null);
+      return true;
+    }
+    return false;
+  }, [doc, step, challengeId, sms]);
+  useHardwareBack(onHardwareBack);
 
   if (doc) return <LegalDocScreen doc={doc} onClose={() => setDoc(null)} />;
 

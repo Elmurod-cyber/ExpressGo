@@ -16,6 +16,7 @@ import { pickAvatarPhoto } from "../services/photo";
 import { placeGroups } from "../server/places";
 import { useInk } from "../services/theme";
 import type { BuilderCard, MasterPass } from "../types";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 
 const BOARD_POLL_MS = 45_000;
 
@@ -96,6 +97,19 @@ export function MasterDesk() {
   const days = pass?.until ? Math.max(0, Math.ceil((pass.until - Date.now()) / 86_400_000)) : 0;
   const gallery = partner?.gallery ?? [];
   const placeLabel = [card?.region, card?.area].filter(Boolean).join(" · ");
+
+  const onHardwareBack = useCallback(() => {
+    if (editing) {
+      setEditing(false);
+      return true;
+    }
+    if (profileOpen) {
+      setProfileOpen(false);
+      return true;
+    }
+    return false;
+  }, [editing, profileOpen]);
+  useHardwareBack(onHardwareBack);
 
   function startEdit() {
     if (!editing) {
@@ -335,8 +349,11 @@ export function MasterDesk() {
         animationType="fade"
         statusBarTranslucent
         onRequestClose={() => {
+          if (openRegion) {
+            setOpenRegion(null);
+            return;
+          }
           setPickingArea(null);
-          setOpenRegion(null);
         }}
       >
         <View className={Platform.OS === "web" ? "flex-1 items-center" : "flex-1"}>

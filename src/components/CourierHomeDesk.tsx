@@ -155,9 +155,9 @@ export function CourierHomeDesk({
           ) : null}
         </View>
       ) : (
-        <View className="mt-5 rounded-3xl bg-card px-5 py-7">
-          <Text className="text-lg font-bold text-ink">{t("home.wait")}</Text>
-          {online ? <Text className="mt-2 text-sm text-muted">{t("home.wait_online")}</Text> : null}
+        <View className="mt-5 items-center justify-center rounded-3xl bg-card px-5 py-10">
+          <Text className="text-center text-lg font-bold text-ink">{t("home.wait")}</Text>
+          {online ? <Text className="mt-2 text-center text-sm text-muted">{t("home.wait_online")}</Text> : null}
         </View>
       )}
 

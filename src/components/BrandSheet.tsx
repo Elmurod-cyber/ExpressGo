@@ -37,7 +37,19 @@ export function BrandSheet({ size = 52 }: { size?: number }) {
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="ExpressGo Partner">
         <BrandMark size={size} />
       </Pressable>
-      <Modal visible={open} transparent animationType="none" statusBarTranslucent onRequestClose={close}>
+      <Modal
+        visible={open}
+        transparent
+        animationType="none"
+        statusBarTranslucent
+        onRequestClose={() => {
+          if (doc) {
+            setDoc(null);
+            return;
+          }
+          close();
+        }}
+      >
         <View className={Platform.OS === "web" ? "flex-1 items-center" : "flex-1"}>
           <View
             className={Platform.OS === "web" ? "h-full w-full max-w-md flex-1" : "flex-1"}

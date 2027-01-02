@@ -24,6 +24,7 @@ import { HeaderActions } from "../components/HeaderActions";
 import { BrandSheet } from "../components/BrandSheet";
 import { InboxPanel } from "../components/InboxPanel";
 import { ProfilePanel } from "../components/ProfilePanel";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 import { useInbox } from "../hooks/useInbox";
 import { useSession } from "../context/Session";
 
@@ -272,6 +273,24 @@ export function AdminHomeScreen() {
       },
     ];
   }, [board, t]);
+
+  const onHardwareBack = useCallback(() => {
+    if (panel) {
+      setPanel(null);
+      return true;
+    }
+    if (jobView === "map") {
+      setJobView("active");
+      return true;
+    }
+    if (tab !== "jobs") {
+      setTab("jobs");
+      return true;
+    }
+    setDock(account?.role === "courier" ? "courier" : "sender");
+    return true;
+  }, [panel, jobView, tab, account?.role, setDock]);
+  useHardwareBack(onHardwareBack);
 
   return (
     <Screen>

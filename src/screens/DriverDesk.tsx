@@ -12,6 +12,7 @@ import { pickAvatarPhoto } from "../services/photo";
 import { PLACES, namesMatch, placeGroups, type Place } from "../server/places";
 import { useInk } from "../services/theme";
 import type { TripCard, TripPass } from "../types";
+import { useHardwareBack } from "../hooks/useHardwareBack";
 
 type PlacePick = "from" | "to" | "filterFrom" | "filterTo";
 
@@ -156,6 +157,19 @@ export function DriverDesk() {
       setError(caught instanceof Error ? caught.message : t("fail.generic"));
     }
   }
+
+  const onHardwareBack = useCallback(() => {
+    if (open) {
+      setOpen(false);
+      return true;
+    }
+    if (profileOpen) {
+      setProfileOpen(false);
+      return true;
+    }
+    return false;
+  }, [open, profileOpen]);
+  useHardwareBack(onHardwareBack);
 
   async function choosePhoto() {
     if (!partner) return;
@@ -349,8 +363,11 @@ export function DriverDesk() {
         animationType="fade"
         statusBarTranslucent
         onRequestClose={() => {
+          if (openRegion) {
+            setOpenRegion(null);
+            return;
+          }
           setPicking(null);
-          setOpenRegion(null);
         }}
       >
         <View className={Platform.OS === "web" ? "flex-1 items-center" : "flex-1"}>
