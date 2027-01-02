@@ -1,7 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { join } from "node:path";
 import { kitchenByPhone, kitchenMenu } from "./kitchens";
 import {
   foodPlaceOpen,
@@ -118,54 +116,6 @@ export function kitchenOrderHtml(info: Notice): string {
     .join("\n");
 }
 
-let kitchenAlertFileId: string | null = null;
-
-async function sendKitchenAudio(chatId: number, caption: string, replyMarkup: unknown): Promise<TelegramResult> {
-  const token = botToken();
-  if (!token) return null;
-  const audioCaption = caption.length > 1024 ? "🔔 <b>Yangi buyurtma</b>" : caption;
-  if (kitchenAlertFileId) {
-    return telegram("sendAudio", {
-      chat_id: chatId,
-      audio: kitchenAlertFileId,
-      caption: audioCaption,
-      parse_mode: "HTML",
-      disable_notification: false,
-      title: "Yangi buyurtma",
-      performer: "Express Go",
-      reply_markup: replyMarkup,
-    });
-  }
-  try {
-    const bytes = await readFile(join(process.cwd(), "assets/sounds/order_alert.mp3"));
-    const form = new FormData();
-    form.append("chat_id", String(chatId));
-    form.append("caption", audioCaption);
-    form.append("parse_mode", "HTML");
-    form.append("disable_notification", "false");
-    form.append("title", "Yangi buyurtma");
-    form.append("performer", "Express Go");
-    if (replyMarkup) form.append("reply_markup", JSON.stringify(replyMarkup));
-    form.append("audio", new Blob([new Uint8Array(bytes)], { type: "audio/mpeg" }), "order_alert.mp3");
-    const response = await fetch(`https://api.telegram.org/bot${token}/sendAudio`, { method: "POST", body: form });
-    const json = (await response.json()) as {
-      ok?: boolean;
-      description?: string;
-      result?: { message_id?: number; audio?: { file_id?: string } } & Record<string, unknown>;
-    };
-    if (!response.ok || !json.ok || !json.result) {
-      console.warn(`Telegram sendAudio javob bermadi: ${json.description ?? response.status}`);
-      return null;
-    }
-    const fileId = json.result.audio?.file_id;
-    if (fileId) kitchenAlertFileId = fileId;
-    return json.result;
-  } catch {
-    console.warn("Telegram ovoz yuborilmadi.");
-    return null;
-  }
-}
-
 function kitchenMarkup(origin: string): unknown {
   if (!origin.startsWith("https://")) return undefined;
   return { inline_keyboard: [[{ text: "Oshxona", web_app: { url: `${origin}/partner` } }]] };
@@ -174,28 +124,15 @@ function kitchenMarkup(origin: string): unknown {
 export async function notifyKitchen(info: Notice): Promise<void> {
   const chatId = kitchenChatForPhone(info.staffPhone);
   if (!chatId) return;
-  const text = kitchenOrderHtml(info);
-  const replyMarkup = kitchenMarkup(publicOrigin());
-  const sent =
-    (await sendKitchenAudio(chatId, text, replyMarkup)) ??
-    (await telegram("sendMessage", {
-      chat_id: chatId,
-      text,
-      parse_mode: "HTML",
-      disable_notification: false,
-      reply_markup: replyMarkup,
-    }));
+  const sent = await telegram("sendMessage", {
+    chat_id: chatId,
+    text: kitchenOrderHtml(info),
+    parse_mode: "HTML",
+    disable_notification: false,
+    reply_markup: kitchenMarkup(publicOrigin()),
+  });
   const messageId = sent && typeof sent.message_id === "number" ? sent.message_id : null;
   if (messageId == null) return;
-  if (text.length > 1024 && sent.audio) {
-    await telegram("sendMessage", {
-      chat_id: chatId,
-      text,
-      parse_mode: "HTML",
-      disable_notification: true,
-      reply_markup: replyMarkup,
-    });
-  }
   await telegram("pinChatMessage", {
     chat_id: chatId,
     message_id: messageId,
