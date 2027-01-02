@@ -1,10 +1,30 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
-import { verifyInitData } from "./partner";
+import { kitchenOrderHtml, verifyInitData } from "./partner";
 import { kitchenReport, kitchenStep, linkKitchenChat, listKitchenForPhone, placeFoodOrder, requestGuestCode, setKitchenOpen, verifyGuestCode } from "./store";
 import { readDevOtp, resetSmsBudget } from "./sms";
 test.beforeEach(() => resetSmsBudget());
+
+test("oshxona buyurtma xabari bildirishnoma matnini yig'adi", () => {
+  const html = kitchenOrderHtml({
+    ticketId: "f1",
+    placeName: "Shahrixon <Fastfood>",
+    staffPhone: "998902223377",
+    customerName: "Ali & Vali",
+    dropoff: "Shahrixon markaz",
+    handoff: "pickup",
+    pay: "cash",
+    lines: [{ name: "Lavash", qty: 2 }],
+    total: 56000,
+  });
+  assert.match(html, /🔔 <b>Yangi buyurtma<\/b>/);
+  assert.match(html, /Shahrixon &lt;Fastfood&gt;/);
+  assert.match(html, /Ali &amp; Vali/);
+  assert.match(html, /2× Lavash/);
+  assert.match(html, /Mijoz o'zi olib ketadi/);
+  assert.equal(html.includes("disable_notification"), false);
+});
 
 test("telegram imzosi restoran chatini ajratadi", () => {
   const token = "test-token";
