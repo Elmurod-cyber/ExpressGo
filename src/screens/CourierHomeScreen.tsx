@@ -613,7 +613,7 @@ export function CourierHomeScreen() {
       onRefresh={page === "home" ? () => void load() : undefined}
       footer={
         page === "home" && !inboxOpen ? (
-          <View className="bg-canvas px-4 pb-3 pt-2">
+          <View className="bg-canvas items-center px-4 pb-3 pt-2">
             <WorkShiftSlider
               online={Boolean(account?.shiftOn)}
               disabled={busy}

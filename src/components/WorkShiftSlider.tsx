@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, PanResponder, Text, View, type LayoutChangeEvent } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-const HEIGHT = 56;
-const KNOB = 48;
+const HEIGHT = 52;
+const KNOB = 44;
 const PAD = 4;
 const THRESHOLD = 0.78;
 const GREEN = "#16A36A";
@@ -151,8 +151,15 @@ export function WorkShiftSlider({
       onAccessibilityAction={() => {
         if (!disabled) void onToggle(!online);
       }}
-      className="w-full overflow-hidden rounded-2xl"
-      style={{ height: HEIGHT, backgroundColor: GREEN, opacity: disabled ? 0.55 : 1 }}
+      className="overflow-hidden"
+      style={{
+        height: HEIGHT,
+        width: "72%",
+        maxWidth: 280,
+        borderRadius: HEIGHT / 2,
+        backgroundColor: GREEN,
+        opacity: disabled ? 0.55 : 1,
+      }}
       {...pan.panHandlers}
     >
       <Animated.View
@@ -166,8 +173,8 @@ export function WorkShiftSlider({
           backgroundColor: RED,
         }}
       />
-      <View pointerEvents="none" className="absolute inset-0 items-center justify-center px-14">
-        <Text className="text-base font-extrabold text-white" numberOfLines={1}>
+      <View pointerEvents="none" className="absolute inset-0 items-center justify-center px-12">
+        <Text className="text-sm font-extrabold uppercase text-white" numberOfLines={1}>
           {label}
         </Text>
       </View>
@@ -186,7 +193,7 @@ export function WorkShiftSlider({
           transform: [{ translateX: x }],
         }}
       >
-        <Ionicons name={online ? "chevron-back" : "chevron-forward"} size={22} color={online ? RED : GREEN} />
+        <Ionicons name={online ? "chevron-back" : "chevron-forward"} size={18} color={online ? RED : GREEN} />
       </Animated.View>
     </View>
   );

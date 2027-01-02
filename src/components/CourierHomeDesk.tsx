@@ -1,7 +1,7 @@
 import { ImageBackground, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useT } from "../context/Session";
-import { BrandMark } from "./BrandMark";
+import { BrandSheet } from "./BrandSheet";
 import type { OrderStatus } from "../types";
 
 const promoArt = require("../../assets/brand/promo-registon.jpg");
@@ -65,7 +65,7 @@ export function CourierHomeDesk({
   return (
     <View className="flex-1 px-4 pb-3 pt-2">
       <View className="flex-row items-center">
-        <BrandMark size={44} />
+        <BrandSheet size={44} />
         <View className="ml-3 min-w-0 flex-1">
           <Text className="text-lg font-extrabold text-ink" numberOfLines={1}>
             {t("home.hi", { name: firstName })}
@@ -157,7 +157,7 @@ export function CourierHomeDesk({
       ) : (
         <View className="mt-5 rounded-3xl bg-card px-5 py-7">
           <Text className="text-lg font-bold text-ink">{t("home.wait")}</Text>
-          <Text className="mt-2 text-sm text-muted">{online ? t("home.wait_online") : t("home.wait_off")}</Text>
+          {online ? <Text className="mt-2 text-sm text-muted">{t("home.wait_online")}</Text> : null}
         </View>
       )}
 
